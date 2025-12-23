@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Copy, Film, Sparkles, RefreshCw } from "lucide-react";
 import type { Scene } from "@/types";
-import { generateSceneImage, regenerateSceneImage } from "@/services/imageGenerationService";
+import { generateImage } from "@/services/imageGenerationService";
 import { useToast } from "@/hooks/use-toast";
 
 interface ScriptEditorProps {
@@ -45,8 +45,11 @@ export function ScriptEditor({
       const updatedScenes = await Promise.all(
         scenes.map(async (scene) => {
           try {
-            const result = await generateSceneImage(scene.description, scene.id);
-            return { ...scene, imageUrl: result.imageUrl };
+            const imageUrl = await generateImage({
+              prompt: scene.description,
+              aspectRatio: "9:16",
+            });
+            return { ...scene, imageUrl };
           } catch (error) {
             console.error(`Failed to generate image for scene ${scene.id}:`, error);
             return scene;
@@ -78,10 +81,13 @@ export function ScriptEditor({
       const scene = scenes.find((s) => s.id === sceneId);
       if (!scene) return;
 
-      const result = await regenerateSceneImage(scene.description, sceneId);
+      const imageUrl = await generateImage({
+        prompt: scene.description,
+        aspectRatio: "9:16",
+      });
 
       const updatedScenes = scenes.map((s) =>
-        s.id === sceneId ? { ...s, imageUrl: result.imageUrl } : s
+        s.id === sceneId ? { ...s, imageUrl } : s
       );
 
       onScenesChange(updatedScenes);
