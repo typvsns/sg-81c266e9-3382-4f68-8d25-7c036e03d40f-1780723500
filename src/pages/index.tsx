@@ -15,7 +15,7 @@ import {
   updateProjectStyles,
   getProject 
 } from "@/services/projectService";
-import type { VideoProject, StyleOptions, ImageStyle, VoiceoverStyle, MusicStyle, CaptionStyle } from "@/types";
+import type { VideoProject, StyleOptions } from "@/types";
 import { useRouter } from "next/router";
 
 type Step = "input" | "script" | "style" | "generate";
@@ -122,27 +122,46 @@ export default function Home() {
     try {
       await handleStyleChange(styles);
       
-      const jobId = await generateVideo(
-        project.generated_script,
-        styles,
+      // Match signature: projectId, script, styles
+      const result = await generateVideo(
         projectId,
-        project.url
+        project.generated_script,
+        styles
       );
+
+      const taskId = result.taskId;
 
       setProject(prev => prev ? {
         ...prev,
-        generation_job_id: jobId,
+        generation_job_id: taskId,
         status: "generating"
       } : null);
 
-      // Start polling for status
-      const outputUrl = await pollGenerationStatus(jobId, projectId);
+      // Poll for status
+      // We can use a loop or just let the VideoGenerator component handle polling via a hook or prop
+      // But based on the existing pattern, let's wait here or update state
       
-      setProject(prev => prev ? {
-        ...prev,
-        output_url: outputUrl,
-        status: "completed"
-      } : null);
+      const pollInterval = setInterval(async () => {
+        try {
+          const status = await pollGenerationStatus(taskId);
+          
+          if (status.status === "success" || status.status === "completed") {
+            clearInterval(pollInterval);
+            setProject(prev => prev ? {
+              ...prev,
+              output_url: status.videoUrl,
+              status: "completed"
+            } : null);
+          } else if (status.status === "failed") {
+            clearInterval(pollInterval);
+            setProject(prev => prev ? { ...prev, status: "failed" } : null);
+          }
+        } catch (e) {
+          console.error("Polling error", e);
+          clearInterval(pollInterval);
+        }
+      }, 5000);
+
     } catch (error) {
       console.error("Generation failed:", error);
       setProject(prev => prev ? { ...prev, status: "failed" } : null);

@@ -86,16 +86,19 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
 
     const scriptData = await scriptResponse.json();
 
+    const fullMetadata = {
+      ...metadata,
+      grokInsights: scriptData.grokInsights,
+      aiModel: scriptData.model,
+    };
+
     // Update project with analysis results
-    await updateProjectAnalysis(projectId, {
-      originalScript,
-      generatedScript: scriptData.generatedScript,
-      metadata: {
-        ...metadata,
-        grokInsights: scriptData.grokInsights,
-        aiModel: scriptData.model,
-      },
-    });
+    await updateProjectAnalysis(
+      projectId, 
+      originalScript, 
+      scriptData.generatedScript, 
+      fullMetadata
+    );
 
     await updateProjectStatus(projectId, "analyzed");
 
@@ -103,6 +106,7 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
       originalScript,
       generatedScript: scriptData.generatedScript,
       grokInsights: scriptData.grokInsights,
+      metadata: fullMetadata
     };
   } catch (error) {
     console.error("Video analysis error:", error);
