@@ -10,7 +10,7 @@ import { analyzeVideo } from "@/services/videoAnalysis";
 import { generateVideo, pollGenerationStatus } from "@/services/videoGeneration";
 import { createProject, updateProjectStyles } from "@/services/projectService";
 import Link from "next/link";
-import { User, FolderOpen } from "lucide-react";
+import { User, FolderOpen, FileText } from "lucide-react";
 
 type Step = "url" | "script" | "style" | "review" | "generate";
 
@@ -189,30 +189,18 @@ export default function Home() {
 
       <div className="min-h-screen bg-gradient-to-br from-[#39077e] to-[#6a0aef]">
         {/* Header */}
-        <header className="border-b border-gray-200 bg-white shadow-sm">
+        <header className="border-b border-gray-300 shadow" style={{ backgroundColor: "#bbbbbb" }}>
           <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-[#39077e] to-[#6a0aef] rounded-lg flex items-center justify-center shadow-lg">
-                <span className="text-white font-bold text-xl">C</span>
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900 font-['Outfit']">
-                ClipPost
-              </h1>
-            </Link>
-            
-            <div className="flex items-center gap-2">
-              <Link 
-                href="/projects"
-                className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
-              >
-                <FolderOpen className="w-5 h-5 text-gray-900" />
-              </Link>
-              <Link 
-                href="/profile"
-                className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
-              >
-                <User className="w-5 h-5 text-gray-900" />
-              </Link>
+            <h1 className="text-2xl font-bold text-gray-900">ClipPost</h1>
+            <div className="flex items-center gap-4">
+              <button className="flex items-center gap-2 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-900 rounded-lg transition-colors">
+                <FileText size={20} />
+                <span>Projects</span>
+              </button>
+              <button className="flex items-center gap-2 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-900 rounded-lg transition-colors">
+                <User size={20} />
+                <span>Profile</span>
+              </button>
             </div>
           </div>
         </header>
@@ -329,9 +317,9 @@ export default function Home() {
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-gray-200 bg-white shadow-sm mt-20">
-          <div className="container mx-auto px-4 py-6 text-center text-gray-700">
-            <p className="font-['JetBrains_Mono']">© 2025 ClipPost. AI-Powered Video Transformation.</p>
+        <footer className="border-t border-gray-300 py-8 mt-16 shadow-inner" style={{ backgroundColor: "#bbbbbb" }}>
+          <div className="container mx-auto px-4 text-center text-gray-700">
+            <p>&copy; {new Date().getFullYear()} ClipPost. All rights reserved.</p>
           </div>
         </footer>
       </div>

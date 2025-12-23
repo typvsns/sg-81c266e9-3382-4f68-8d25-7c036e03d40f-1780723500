@@ -45,6 +45,16 @@ function calculateTargetDuration(originalDuration?: number): string {
   return `around ${originalDuration} seconds`;
 }
 
+// Calculate optimal number of scenes based on duration
+function calculateSceneCount(durationSeconds: number): { minScenes: number; maxScenes: number } {
+  // Each scene should be 5-10 seconds for optimal pacing
+  // Minimum 5s per scene = max scenes, Maximum 10s per scene = min scenes
+  const minScenes = Math.ceil(durationSeconds / 10);
+  const maxScenes = Math.ceil(durationSeconds / 5);
+  
+  return { minScenes, maxScenes };
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<AnalyzeScriptResponse | { error: string }>
@@ -191,7 +201,10 @@ CRITICAL DURATION REQUIREMENTS:
 - Count approximate speaking time: ~150 words per minute average
 
 SCENE BREAKDOWN REQUIREMENTS:
-- Break the script into 5-8 distinct scenes (every 5-10 seconds)
+- Break the script into ${minScenes}-${maxScenes} distinct scenes (based on ${Math.round(estimatedDuration)}s duration)
+- Each scene should be 5-10 seconds long (NEVER exceed 10 seconds)
+- Generate as many scenes as needed to cover the entire script duration
+- For longer scripts, create MORE scenes rather than longer individual scenes
 - For each scene, provide detailed visual description
 - Include camera angles, lighting, mood, and specific imagery
 - Make visuals compelling and platform-appropriate
@@ -209,6 +222,7 @@ ${grokInsights ? `EXPERT ANALYSIS:\n${grokInsights}\n\n` : ""}
 OUTPUT FORMAT (JSON):
 {
   "script": "The complete voiceover script text...",
+  "estimatedDuration": 65,
   "scenes": [
     {
       "sceneNumber": 1,
@@ -224,7 +238,15 @@ OUTPUT FORMAT (JSON):
   ]
 }
 
-REQUIREMENTS:
+CRITICAL SCENE REQUIREMENTS:
+1. ⏱️ DURATION-BASED SCENES: Create ${minScenes}-${maxScenes} scenes for ~${Math.round(estimatedDuration)}s video
+2. 🎬 MAX 10 SECONDS PER SCENE: Each individual scene must be 5-10 seconds (NEVER longer)
+3. 📊 FULL COVERAGE: Generate enough scenes to cover the ENTIRE script from start to finish
+4. 🔄 SCENE VARIETY: Each scene should have distinct visuals to maintain engagement
+5. ⏲️ ACCURATE TIMESTAMPS: Use precise start-end times (e.g., "0:00-0:05", "0:05-0:12", etc.)
+6. 📈 PACING: Faster cuts (5-7s scenes) for high-energy content, slower (8-10s) for storytelling
+
+SCRIPT REQUIREMENTS:
 1. ⚡ HOOK (0-3s): Start with an IMMEDIATE pattern interrupt or bold statement
 2. 📈 EMOTIONAL ARC: Build tension, create peaks and valleys, deliver satisfying resolution
 3. 🎯 ENGAGEMENT: Use direct "you" language, questions, suspense, calls-to-action
@@ -233,7 +255,7 @@ REQUIREMENTS:
 6. 📱 ${platform.toUpperCase()} OPTIMIZATION: Fast-paced, trendy language, platform-specific style
 7. 🎬 VISUAL STORYTELLING: Each scene should be visually distinct and compelling
 
-Generate ONLY valid JSON with the script and detailed scene breakdowns.`
+Generate ONLY valid JSON with the script and UNLIMITED scene breakdowns (as many as needed for full coverage).`
           }
         ],
         temperature: 0.85,
@@ -247,6 +269,15 @@ Generate ONLY valid JSON with the script and detailed scene breakdowns.`
         const parsed = JSON.parse(responseContent);
         generatedScript = parsed.script || originalScript;
         scenes = parsed.scenes || [];
+        
+        // Validate and enforce 10-second max per scene
+        scenes = scenes.map((scene: SceneDescription) => {
+          if (scene.duration > 10) {
+            console.warn(`Scene ${scene.sceneNumber} exceeds 10s (${scene.duration}s), capping at 10s`);
+            return { ...scene, duration: 10 };
+          }
+          return scene;
+        });
       } catch (parseError) {
         console.error("Failed to parse AI response:", parseError);
         generatedScript = originalScript;
@@ -262,7 +293,7 @@ Generate ONLY valid JSON with the script and detailed scene breakdowns.`
     }
 
     // Add metadata comment at the end (for debugging, not spoken)
-    const metadata = `\n\n[Target: ${targetDuration}${videoDuration ? ` | Original: ${videoDuration}s` : ""}]`;
+    const metadata = `\n\n[Target: ${targetDuration}${videoDuration ? ` | Original: ${videoDuration}s` : ""} | Scenes: ${scenes.length}]`;
     
     return res.status(200).json({
       generatedScript: generatedScript + metadata,
