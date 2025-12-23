@@ -135,7 +135,7 @@ export async function updateProjectStyles(projectId: string, styles: StyleOption
       voiceover_style: styles.voiceoverStyle,
       music: styles.music, // Column name is 'music', not 'music_style'
       caption_style: captionConfig as any, // Cast to any/Json to satisfy Supabase types
-      status: "editing"
+      status: "analyzed"
     })
     .eq("id", projectId);
 
