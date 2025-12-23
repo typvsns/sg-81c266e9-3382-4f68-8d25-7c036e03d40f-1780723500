@@ -59,7 +59,7 @@ export interface VideoProject {
   // Analysis data
   original_script?: string;
   generated_script?: string;
-  scenes?: SceneDescription[];
+  scenes?: Scene[];
   metadata?: Record<string, any>;
   
   // Video Metadata (from analysis)
@@ -94,6 +94,7 @@ export interface Scene {
   duration: number;
   movement: string;
   imageUrl?: string;
+  narration?: string;
 }
 
 export interface VideoGenerationRequest {
