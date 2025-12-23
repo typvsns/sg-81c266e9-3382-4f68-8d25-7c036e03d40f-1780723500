@@ -64,40 +64,32 @@ export default async function handler(
         "base64"
       ).toString("utf-8");
       
-      console.log("📋 Raw decoded JSON length:", credentialsJson.length);
-      
       credentials = JSON.parse(credentialsJson);
       
       console.log("✅ Credentials parsed successfully");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
-      console.log("Private Key exists:", !!credentials.private_key);
-      console.log("Private Key length:", credentials.private_key?.length || 0);
+      console.log("Private Key type:", credentials.type);
       
-      // Simple approach - just replace escaped newlines with actual newlines
-      if (credentials.private_key) {
-        const originalKey = credentials.private_key;
-        console.log("🔍 Original key first 100 chars:", originalKey.substring(0, 100));
-        console.log("🔍 Original key last 100 chars:", originalKey.substring(originalKey.length - 100));
-        
-        // Replace literal \n with actual newlines
-        credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
-        
-        console.log("✅ After newline replacement:");
-        console.log("🔍 Key first 100 chars:", credentials.private_key.substring(0, 100));
-        console.log("🔍 Key last 100 chars:", credentials.private_key.substring(credentials.private_key.length - 100));
-        console.log("🔍 Key has real newlines:", credentials.private_key.includes('\n'));
-        
-        // Verify PEM structure
-        const hasBeginHeader = credentials.private_key.includes('-----BEGIN PRIVATE KEY-----');
-        const hasEndHeader = credentials.private_key.includes('-----END PRIVATE KEY-----');
-        console.log("✅ Has BEGIN header:", hasBeginHeader);
-        console.log("✅ Has END header:", hasEndHeader);
-        
-        if (!hasBeginHeader || !hasEndHeader) {
-          throw new Error("Private key missing PEM headers");
-        }
+      // Verify all required fields are present
+      if (!credentials.project_id || !credentials.client_email || !credentials.private_key) {
+        throw new Error("Missing required credential fields");
       }
+      
+      // Ensure the credentials object has all required fields for GoogleAuth
+      credentials = {
+        type: credentials.type || "service_account",
+        project_id: credentials.project_id,
+        private_key_id: credentials.private_key_id,
+        private_key: credentials.private_key,
+        client_email: credentials.client_email,
+        client_id: credentials.client_id,
+        auth_uri: credentials.auth_uri || "https://accounts.google.com/o/oauth2/auth",
+        token_uri: credentials.token_uri || "https://oauth2.googleapis.com/token",
+        auth_provider_x509_cert_url: credentials.auth_provider_x509_cert_url || "https://www.googleapis.com/oauth2/v1/certs",
+        client_x509_cert_url: credentials.client_x509_cert_url
+      };
+      
     } catch (error) {
       console.error("❌ Failed to decode credentials:", error);
       return res.status(500).json({ 
@@ -122,10 +114,12 @@ export default async function handler(
       }
 
       accessToken = tokenResponse.token;
+      console.log("✅ Successfully obtained access token");
     } catch (authError) {
-      console.error("Authentication error:", authError);
+      console.error("❌ Authentication error:", authError);
       return res.status(500).json({ 
-        error: `Authentication failed: ${authError instanceof Error ? authError.message : "Unknown error"}` 
+        error: `Authentication failed: ${authError instanceof Error ? authError.message : "Unknown error"}`,
+        details: authError instanceof Error ? authError.stack : undefined
       });
     }
 
