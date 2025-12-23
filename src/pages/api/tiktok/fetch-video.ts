@@ -154,9 +154,22 @@ export default async function handler(
       video.video?.downloadAddr ||
       video.downloadUrl ||
       video.play ||
+      video.video_url ||
       "";
 
-    console.log("Successfully extracted video data");
+    console.log("📊 Extracted video data:");
+    console.log("  - Title:", title);
+    console.log("  - Description:", description?.substring(0, 100));
+    console.log("  - Download URL:", downloadUrl);
+    console.log("  - Thumbnail:", thumbnail?.substring(0, 100));
+    console.log("  - Author:", author);
+    
+    if (!downloadUrl) {
+      console.warn("⚠️ No download URL found in video data!");
+      console.log("Full video object structure:", JSON.stringify(video, null, 2).substring(0, 500));
+    }
+
+    console.log("✅ Successfully extracted video data");
 
     return res.status(200).json({
       title,
@@ -165,6 +178,8 @@ export default async function handler(
       duration,
       author,
       downloadUrl,
+      videoUrl: downloadUrl, // Ensure both fields are set
+      username: author,
     });
 
   } catch (error) {

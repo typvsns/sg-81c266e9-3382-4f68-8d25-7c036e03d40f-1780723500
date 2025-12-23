@@ -73,24 +73,40 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
       }
       
       const data = await response.json();
+      console.log("🎬 TikTok API Response:", JSON.stringify(data, null, 2));
+      
       originalScript = data.transcript || data.description || "";
       metadata = {
         title: data.title,
         description: data.description,
         thumbnail: data.thumbnail,
-        username: data.username,
-        videoUrl: data.downloadUrl,
+        username: data.username || data.author,
+        videoUrl: data.videoUrl || data.downloadUrl || data.play || data.video_url,
+        downloadUrl: data.downloadUrl || data.videoUrl || data.play || data.video_url,
         originalData: data
       };
+      
+      console.log("📦 Metadata created:", {
+        hasVideoUrl: !!metadata.videoUrl,
+        videoUrl: metadata.videoUrl,
+        hasDescription: !!metadata.description,
+        description: metadata.description?.substring(0, 100)
+      });
     }
 
     // Validate that we have content to work with
     if (!originalScript || originalScript.trim().length === 0) {
-      console.log("No transcript found, attempting speech-to-text transcription...");
+      console.log("⚠️ No transcript found, attempting speech-to-text transcription...");
+      console.log("📍 Current metadata state:", {
+        hasVideoUrl: !!metadata.videoUrl,
+        videoUrlValue: metadata.videoUrl,
+        hasDescription: !!metadata.description,
+        descriptionLength: metadata.description?.length || 0
+      });
       
       // Fallback 1: Use speech-to-text transcription (PRIORITY 2)
       if (metadata.videoUrl) {
-        console.log("Transcribing audio from video URL...");
+        console.log("🎙️ Transcribing audio from video URL:", metadata.videoUrl);
         
         try {
           const transcribeResponse = await fetch("/api/transcribe-audio", {
