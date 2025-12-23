@@ -1,56 +1,64 @@
 import { StyleOptions } from "@/types";
+import { updateProjectStatus } from "./projectService";
 
 export interface VideoGenerationRequest {
   script: string;
   styles: StyleOptions;
-  videoId: string;
+  projectId: string;
 }
 
 export interface VideoGenerationResponse {
   jobId: string;
-  status: "queued" | "processing" | "completed" | "failed";
+  estimatedTime: number;
+}
+
+export interface GenerationStatus {
+  status: "pending" | "processing" | "completed" | "failed";
   progress: number;
   outputUrl?: string;
+  error?: string;
 }
 
-export async function generateVideo(
-  request: VideoGenerationRequest
-): Promise<VideoGenerationResponse> {
-  try {
-    const response = await fetch("/api/generate-video", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(request),
-    });
+export async function generateVideo(request: VideoGenerationRequest): Promise<VideoGenerationResponse> {
+  // Update status to generating
+  await updateProjectStatus(request.projectId, "generating", 0);
 
-    if (!response.ok) {
-      throw new Error(`Generation failed: ${response.statusText}`);
-    }
+  const response = await fetch("/api/generate-video", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(request),
+  });
 
-    return await response.json();
-  } catch (error) {
-    console.error("Video generation error:", error);
-    throw error;
+  if (!response.ok) {
+    await updateProjectStatus(request.projectId, "error");
+    throw new Error(`Generation failed: ${response.statusText}`);
   }
+
+  const result: VideoGenerationResponse = await response.json();
+
+  // Update project with job ID
+  await updateProjectStatus(request.projectId, "generating", 0, result.jobId);
+
+  return result;
 }
 
-export async function checkGenerationStatus(
-  jobId: string
-): Promise<VideoGenerationResponse> {
-  try {
-    const response = await fetch(`/api/generate-video/status?jobId=${jobId}`, {
-      method: "GET",
-    });
+export async function checkGenerationStatus(jobId: string, projectId: string): Promise<GenerationStatus> {
+  const response = await fetch(`/api/generate-video/status?jobId=${jobId}`);
 
-    if (!response.ok) {
-      throw new Error(`Status check failed: ${response.statusText}`);
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error("Status check error:", error);
-    throw error;
+  if (!response.ok) {
+    throw new Error(`Status check failed: ${response.statusText}`);
   }
+
+  const status: GenerationStatus = await response.json();
+
+  // Update project status based on generation status
+  if (status.status === "completed" && status.outputUrl) {
+    await updateProjectStatus(projectId, "completed", 100, jobId, status.outputUrl);
+  } else if (status.status === "failed") {
+    await updateProjectStatus(projectId, "error", status.progress, jobId);
+  } else {
+    await updateProjectStatus(projectId, "generating", status.progress, jobId);
+  }
+
+  return status;
 }

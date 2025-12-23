@@ -7,6 +7,7 @@ import { VideoGenerator } from "@/components/VideoGenerator";
 import { VideoProject, StyleOptions } from "@/types";
 import { analyzeVideo } from "@/services/videoAnalysis";
 import { generateVideo, checkGenerationStatus } from "@/services/videoGeneration";
+import { createProject, updateProjectScript, updateProjectStyles } from "@/services/projectService";
 import { Sparkles } from "lucide-react";
 
 type Step = "input" | "script" | "style" | "generate";
@@ -26,16 +27,24 @@ export default function Home() {
       },
     },
   });
-  const [generationJobId, setGenerationJobId] = useState<string | null>(null);
 
   const handleAnalyze = async (url: string, platform: "youtube" | "instagram" | "tiktok") => {
     setProject({ ...project, status: "analyzing" });
 
     try {
-      const result = await analyzeVideo({ url, platform });
+      // Create project in Supabase
+      const newProject = await createProject(url, platform);
+      
+      // Analyze video
+      const result = await analyzeVideo({ 
+        url, 
+        platform,
+        projectId: newProject.id!
+      });
 
       setProject({
         ...project,
+        id: newProject.id,
         analysis: {
           id: result.id,
           url,
@@ -45,7 +54,7 @@ export default function Home() {
           metadata: result.metadata,
           createdAt: new Date(),
         },
-        status: undefined,
+        status: "analyzed",
       });
 
       setCompletedSteps(new Set(["input", "script"]));
@@ -56,24 +65,41 @@ export default function Home() {
     }
   };
 
-  const handleScriptUpdate = (script: string) => {
-    if (project.analysis) {
-      setProject({
-        ...project,
-        analysis: {
-          ...project.analysis,
-          generatedScript: script,
-        },
-      });
+  const handleScriptUpdate = async (script: string) => {
+    if (project.analysis && project.id) {
+      try {
+        // Update script in Supabase
+        await updateProjectScript(project.id, script);
+        
+        setProject({
+          ...project,
+          analysis: {
+            ...project.analysis,
+            generatedScript: script,
+          },
+        });
+      } catch (error) {
+        console.error("Script update failed:", error);
+      }
     }
   };
 
-  const handleStyleChange = (styles: StyleOptions) => {
-    setProject({ ...project, styles });
+  const handleStyleChange = async (styles: StyleOptions) => {
+    if (project.id) {
+      try {
+        // Update styles in Supabase
+        await updateProjectStyles(project.id, styles);
+        setProject({ ...project, styles });
+      } catch (error) {
+        console.error("Style update failed:", error);
+      }
+    } else {
+      setProject({ ...project, styles });
+    }
   };
 
   const handleGenerate = async () => {
-    if (!project.analysis || !project.styles) return;
+    if (!project.analysis || !project.styles || !project.id) return;
 
     setCurrentStep("generate");
     setCompletedSteps(new Set(["input", "script", "style", "generate"]));
@@ -83,10 +109,10 @@ export default function Home() {
       const result = await generateVideo({
         script: project.analysis.generatedScript,
         styles: project.styles,
-        videoId: project.analysis.id,
+        projectId: project.id,
       });
 
-      setGenerationJobId(result.jobId);
+      setProject(prev => ({ ...prev, generationJobId: result.jobId }));
     } catch (error) {
       console.error("Generation failed:", error);
       setProject({ ...project, status: "error" });
@@ -95,13 +121,13 @@ export default function Home() {
 
   // Poll for generation status
   useEffect(() => {
-    if (!generationJobId || project.status === "completed" || project.status === "error") {
+    if (!project.generationJobId || !project.id || project.status === "completed" || project.status === "error") {
       return;
     }
 
     const interval = setInterval(async () => {
       try {
-        const status = await checkGenerationStatus(generationJobId);
+        const status = await checkGenerationStatus(project.generationJobId!, project.id!);
 
         setProject((prev) => ({
           ...prev,
@@ -121,12 +147,11 @@ export default function Home() {
     }, 2000);
 
     return () => clearInterval(interval);
-  }, [generationJobId, project.status]);
+  }, [project.generationJobId, project.id, project.status]);
 
   const handleReset = () => {
     setCurrentStep("input");
     setCompletedSteps(new Set(["input"]));
-    setGenerationJobId(null);
     setProject({
       styles: {
         imageStyle: "cinematic",

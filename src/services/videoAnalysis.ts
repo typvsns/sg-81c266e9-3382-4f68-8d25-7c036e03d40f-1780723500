@@ -1,6 +1,9 @@
+import { updateProjectAnalysis, updateProjectStatus } from "./projectService";
+
 export interface VideoAnalysisRequest {
   url: string;
   platform: "youtube" | "instagram" | "tiktok";
+  projectId: string;
 }
 
 export interface VideoAnalysisResponse {
@@ -8,21 +11,22 @@ export interface VideoAnalysisResponse {
   originalScript: string;
   generatedScript: string;
   metadata: {
-    title: string;
-    duration: number;
-    thumbnail: string;
+    title?: string;
+    duration?: number;
+    thumbnail?: string;
+    views?: number;
+    author?: string;
   };
 }
 
-export async function analyzeVideo(
-  request: VideoAnalysisRequest
-): Promise<VideoAnalysisResponse> {
+export async function analyzeVideo(request: VideoAnalysisRequest): Promise<VideoAnalysisResponse> {
+  // Update status to analyzing
+  await updateProjectStatus(request.projectId, "analyzing");
+
   try {
     const response = await fetch("/api/analyze-video", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request),
     });
 
@@ -30,9 +34,20 @@ export async function analyzeVideo(
       throw new Error(`Analysis failed: ${response.statusText}`);
     }
 
-    return await response.json();
+    const result: VideoAnalysisResponse = await response.json();
+
+    // Update project with analysis results
+    await updateProjectAnalysis(
+      request.projectId,
+      result.originalScript,
+      result.generatedScript,
+      result.metadata
+    );
+
+    return result;
   } catch (error) {
-    console.error("Video analysis error:", error);
+    // Update status to error
+    await updateProjectStatus(request.projectId, "error");
     throw error;
   }
 }
