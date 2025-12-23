@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { GoogleAuth } from "google-auth-library";
 
 interface ImagenRequest {
   prompt: string;
@@ -39,7 +40,6 @@ export default async function handler(
     const credentials = JSON.parse(credentialsJson);
 
     // Get access token using service account
-    const { GoogleAuth } = require("google-auth-library");
     const auth = new GoogleAuth({
       credentials,
       scopes: ["https://www.googleapis.com/auth/cloud-platform"],
