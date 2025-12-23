@@ -27,9 +27,9 @@
     --ring: 240 5.9% 10%;
     --radius: 0.5rem;
     
-    /* Custom brand colors */
-    --brand-purple: 270 80% 60%;
-    --brand-cyan: 180 80% 60%;
+    /* Custom brand colors - Darker Purple and Cyan */
+    --brand-purple: 270 95% 25%;
+    --brand-cyan: 190 95% 25%;
   }
 
   .dark {
@@ -62,6 +62,10 @@
   body {
     @apply bg-background text-foreground;
     font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    /* Darker gradient background */
+    background: linear-gradient(135deg, #1a0b2e 0%, #0f172a 50%, #0a192f 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
   }
   code, pre {
     font-family: 'JetBrains Mono', 'Courier New', monospace;
@@ -70,20 +74,20 @@
 
 /* Glassmorphism effect */
 .glass {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-
-.glass-dark {
-  background: rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Gradient text */
+.glass-dark {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Gradient text - Darker purple to darker cyan */
 .gradient-text {
-  background: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, #6b21a8 0%, #0e7490 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -95,14 +99,30 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(26, 11, 46, 0.5);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #a855f7 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, #6b21a8 0%, #0e7490 100%);
   border-radius: 5px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #9333ea 0%, #0891b2 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #0891b2 100%);
+}
+
+/* Animated gradient border */
+@keyframes gradient-border {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.gradient-border {
+  background: linear-gradient(90deg, #6b21a8, #0e7490, #6b21a8);
+  background-size: 200% 200%;
+  animation: gradient-border 3s ease infinite;
 }

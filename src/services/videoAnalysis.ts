@@ -13,7 +13,7 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
     let originalScript = "";
     let metadata: Record<string, any> = {};
 
-    // 1. Fetch Video Data
+    // 1. Fetch Video Data based on platform
     if (platform === "youtube") {
       const response = await fetch("/api/youtube/fetch-video", {
         method: "POST",
@@ -21,7 +21,10 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
         body: JSON.stringify({ url }),
       });
 
-      if (!response.ok) throw new Error("Failed to fetch YouTube video");
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to fetch YouTube video");
+      }
       
       const data = await response.json();
       originalScript = data.transcript;
@@ -34,10 +37,50 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
         views: data.viewCount,
         originalData: data
       };
-    } else {
-      // Mock for others for now
-      originalScript = `Content from ${url}`;
-      metadata = { platform, url };
+    } else if (platform === "instagram") {
+      const response = await fetch("/api/instagram/fetch-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to fetch Instagram video");
+      }
+      
+      const data = await response.json();
+      originalScript = data.transcript || data.description || "";
+      metadata = {
+        title: data.title,
+        description: data.description,
+        thumbnail: data.thumbnail,
+        username: data.username,
+        videoUrl: data.videoUrl,
+        originalData: data
+      };
+    } else if (platform === "tiktok") {
+      const response = await fetch("/api/tiktok/fetch-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || "Failed to fetch TikTok video");
+      }
+      
+      const data = await response.json();
+      originalScript = data.transcript || data.description || "";
+      metadata = {
+        title: data.title,
+        description: data.description,
+        thumbnail: data.thumbnail,
+        username: data.username,
+        videoUrl: data.videoUrl,
+        originalData: data
+      };
     }
 
     // 2. AI Analysis & Script Generation
@@ -51,7 +94,10 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
       }),
     });
 
-    if (!aiResponse.ok) throw new Error("Failed to analyze script");
+    if (!aiResponse.ok) {
+      const errorData = await aiResponse.json();
+      throw new Error(errorData.error || "Failed to analyze script");
+    }
     
     const aiData = await aiResponse.json();
     const fullMetadata = { ...metadata, ...aiData.grokInsights };
@@ -71,7 +117,6 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
       // Return specific fields for easy UI access
       title: metadata.title,
       description: metadata.description,
-      duration: metadata.duration,
       thumbnail: metadata.thumbnail
     };
   } catch (error) {
