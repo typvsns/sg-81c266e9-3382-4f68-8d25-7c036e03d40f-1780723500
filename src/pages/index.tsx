@@ -228,10 +228,7 @@ export default function Home() {
           <div className="max-w-4xl mx-auto">
             {currentStep === "url" && (
               <div className="animate-slide-in">
-                <VideoUrlInput
-                  onSubmit={handleUrlSubmit}
-                  isLoading={isAnalyzing}
-                />
+                <VideoUrlInput onSubmit={handleUrlSubmit} />
               </div>
             )}
 
