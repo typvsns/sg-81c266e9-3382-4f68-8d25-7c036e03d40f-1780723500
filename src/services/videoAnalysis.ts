@@ -1,53 +1,112 @@
 import { updateProjectAnalysis, updateProjectStatus } from "./projectService";
 
-export interface VideoAnalysisRequest {
+export interface AnalyzeVideoParams {
+  projectId: string;
   url: string;
   platform: "youtube" | "instagram" | "tiktok";
-  projectId: string;
 }
 
-export interface VideoAnalysisResponse {
-  id: string;
-  originalScript: string;
-  generatedScript: string;
-  metadata: {
-    title?: string;
-    duration?: number;
-    thumbnail?: string;
-    views?: number;
-    author?: string;
-  };
-}
-
-export async function analyzeVideo(request: VideoAnalysisRequest): Promise<VideoAnalysisResponse> {
-  // Update status to analyzing
-  await updateProjectStatus(request.projectId, "analyzing");
-
+// Extract video ID from URL
+function extractVideoId(url: string, platform: string): string | null {
   try {
-    const response = await fetch("/api/analyze-video", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
-    });
+    if (platform === "youtube") {
+      // Handle youtube.com and youtu.be URLs
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/,
+        /youtube\.com\/embed\/([^&\n?#]+)/,
+        /youtube\.com\/v\/([^&\n?#]+)/,
+      ];
+      
+      for (const pattern of patterns) {
+        const match = url.match(pattern);
+        if (match) return match[1];
+      }
+    } else if (platform === "instagram") {
+      const match = url.match(/instagram\.com\/(?:p|reel|tv)\/([^/?#&]+)/);
+      return match ? match[1] : null;
+    } else if (platform === "tiktok") {
+      const match = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/);
+      return match ? match[1] : null;
+    }
+  } catch (error) {
+    console.error("Error extracting video ID:", error);
+  }
+  return null;
+}
 
-    if (!response.ok) {
-      throw new Error(`Analysis failed: ${response.statusText}`);
+export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoParams) {
+  try {
+    await updateProjectStatus(projectId, "analyzing");
+
+    let originalScript = "";
+    let metadata: Record<string, unknown> = {};
+
+    // YouTube analysis
+    if (platform === "youtube") {
+      const videoId = extractVideoId(url, platform);
+      if (!videoId) {
+        throw new Error("Invalid YouTube URL");
+      }
+
+      const response = await fetch("/api/youtube/fetch-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoId }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch YouTube video");
+      }
+
+      const data = await response.json();
+      originalScript = data.transcript;
+      metadata = data.details;
+    } 
+    // Instagram/TikTok would use different APIs or scraping services
+    else {
+      // For now, use mock data for Instagram/TikTok
+      originalScript = "Mock transcript for " + platform + " video. This would be replaced with actual transcript extraction.";
+      metadata = { platform, url };
     }
 
-    const result: VideoAnalysisResponse = await response.json();
+    // Generate improved script using AI
+    const scriptResponse = await fetch("/api/ai/analyze-script", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        originalScript,
+        platform,
+        videoMetadata: metadata,
+      }),
+    });
+
+    if (!scriptResponse.ok) {
+      throw new Error("Failed to generate script");
+    }
+
+    const scriptData = await scriptResponse.json();
 
     // Update project with analysis results
-    await updateProjectAnalysis(
-      request.projectId,
-      result.originalScript,
-      result.generatedScript,
-      result.metadata
-    );
+    await updateProjectAnalysis(projectId, {
+      originalScript,
+      generatedScript: scriptData.generatedScript,
+      metadata: {
+        ...metadata,
+        grokInsights: scriptData.grokInsights,
+        aiModel: scriptData.model,
+      },
+    });
 
-    return result;
+    await updateProjectStatus(projectId, "analyzed");
+
+    return {
+      originalScript,
+      generatedScript: scriptData.generatedScript,
+      grokInsights: scriptData.grokInsights,
+    };
   } catch (error) {
-    // Update status to error
-    await updateProjectStatus(request.projectId, "error");
+    console.error("Video analysis error:", error);
+    await updateProjectStatus(projectId, "failed");
     throw error;
   }
 }

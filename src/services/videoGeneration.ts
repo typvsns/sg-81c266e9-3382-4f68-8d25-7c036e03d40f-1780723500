@@ -1,73 +1,82 @@
-import { StyleOptions } from "@/types";
+import type { StyleOptions } from "@/types";
 import { updateProjectStatus } from "./projectService";
 
-export interface VideoGenerationRequest {
-  script: string;
-  styles: StyleOptions;
-  projectId: string;
-  sourceUrl: string;
-}
-
-export interface GenerationStatusResponse {
-  jobId: string;
-  status: "pending" | "processing" | "completed" | "failed";
-  progress: number;
-  outputUrl?: string;
-}
-
 export async function generateVideo(
-  script: string,
-  styles: StyleOptions,
   projectId: string,
-  sourceUrl: string
-): Promise<string> {
-  // Simulate API call to start generation
-  const response = await fetch("/api/generate-video", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      script,
-      styles,
-      projectId,
-      sourceUrl
-    })
-  });
+  script: string,
+  styles: StyleOptions
+) {
+  try {
+    await updateProjectStatus(projectId, "generating", null, "Generating voiceover...");
 
-  if (!response.ok) {
-    throw new Error("Failed to start video generation");
+    // Step 1: Generate voiceover with ElevenLabs
+    const voiceResponse = await fetch("/api/elevenlabs/generate-voice", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        script,
+        voiceStyle: styles.voiceoverStyle,
+      }),
+    });
+
+    if (!voiceResponse.ok) {
+      throw new Error("Failed to generate voiceover");
+    }
+
+    const voiceData = await voiceResponse.json();
+    
+    await updateProjectStatus(projectId, "generating", null, "Creating visuals with AI...");
+
+    // Step 2: Generate video with RunwayML
+    const videoResponse = await fetch("/api/runwayml/generate-video", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        script,
+        imageStyle: styles.imageStyle,
+        audioUrl: voiceData.audioUrl,
+      }),
+    });
+
+    if (!videoResponse.ok) {
+      throw new Error("Failed to start video generation");
+    }
+
+    const videoData = await videoResponse.json();
+    const taskId = videoData.taskId;
+
+    await updateProjectStatus(projectId, "generating", taskId, "Processing video...");
+
+    // Return task ID for polling
+    return {
+      taskId,
+      status: "processing",
+    };
+  } catch (error) {
+    console.error("Video generation error:", error);
+    await updateProjectStatus(projectId, "failed");
+    throw error;
   }
-
-  const data = await response.json();
-  return data.jobId;
 }
 
-export async function pollGenerationStatus(jobId: string, projectId: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const poll = async () => {
-      try {
-        const response = await fetch(`/api/generate-video/status?jobId=${jobId}`);
-        const data = await response.json();
+export async function pollGenerationStatus(taskId: string) {
+  try {
+    const response = await fetch(`/api/runwayml/check-status?taskId=${taskId}`);
+    
+    if (!response.ok) {
+      throw new Error("Failed to check generation status");
+    }
 
-        // Update local project status if needed
-        if (data.status === "processing") {
-          await updateProjectStatus(projectId, "generating", data.progress);
-        }
+    const data = await response.json();
 
-        if (data.status === "completed" && data.outputUrl) {
-          await updateProjectStatus(projectId, "completed", 100, data.outputUrl);
-          resolve(data.outputUrl);
-        } else if (data.status === "failed") {
-          await updateProjectStatus(projectId, "error");
-          reject(new Error("Video generation failed"));
-        } else {
-          // Continue polling
-          setTimeout(poll, 2000);
-        }
-      } catch (error) {
-        reject(error);
-      }
+    return {
+      status: data.status,
+      progress: data.progress,
+      videoUrl: data.videoUrl,
+      error: data.error,
     };
-
-    poll();
-  });
+  } catch (error) {
+    console.error("Status polling error:", error);
+    throw error;
+  }
 }
