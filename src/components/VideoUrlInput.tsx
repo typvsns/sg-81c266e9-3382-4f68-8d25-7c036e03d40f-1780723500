@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Smartphone, Monitor, Square, Youtube, Instagram, Music2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { generateImage } from "@/services/imageGenerationService";
+import { createProject, updateProjectAnalysis } from "@/services/projectService";
 
 interface VideoUrlInputProps {
   onAnalysisComplete: (data: any) => void;
@@ -67,6 +68,9 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
     });
 
     try {
+      // Create project in database first
+      const project = await createProject(url, platform);
+      
       // Simulate fetching video data
       await new Promise(resolve => setTimeout(resolve, 1500));
       setAnalysisProgress({
@@ -174,6 +178,14 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         progress: 98,
       });
 
+      // Update project in database with analysis results
+      await updateProjectAnalysis(
+        project.id,
+        data.originalScript || "",
+        data.generatedScript || "",
+        { scenes: processedScenes, aspectRatio }
+      );
+
       // Complete
       await new Promise(resolve => setTimeout(resolve, 500));
       setAnalysisProgress({
@@ -187,6 +199,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       
       onAnalysisComplete({
         ...data,
+        projectId: project.id,
         scenes: processedScenes,
         videoUrl: url,
         platform,
