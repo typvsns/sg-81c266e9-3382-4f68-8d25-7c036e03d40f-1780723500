@@ -59,11 +59,25 @@ export default async function handler(
     // Validate and parse credentials JSON
     let credentials;
     try {
-      // Trim whitespace and validate JSON structure
-      const trimmedJson = credentialsJson.trim();
+      // Trim whitespace and remove escape characters
+      let trimmedJson = credentialsJson.trim();
+      
+      // Handle escaped JSON (common when copy-pasting into environment variables)
+      // Remove leading/trailing quotes if present
+      if ((trimmedJson.startsWith('"') && trimmedJson.endsWith('"')) || 
+          (trimmedJson.startsWith("'") && trimmedJson.endsWith("'"))) {
+        trimmedJson = trimmedJson.slice(1, -1);
+      }
+      
+      // Replace escaped quotes with regular quotes
+      trimmedJson = trimmedJson.replace(/\\"/g, '"');
+      
+      // Replace escaped newlines in private key
+      trimmedJson = trimmedJson.replace(/\\n/g, '\n');
       
       if (!trimmedJson.startsWith("{") || !trimmedJson.endsWith("}")) {
         console.error("Invalid credentials format: must be valid JSON object");
+        console.error("First 100 chars:", trimmedJson.substring(0, 100));
         return res.status(500).json({ 
           error: "Invalid credentials format. Please check GOOGLE_APPLICATION_CREDENTIALS_JSON in environment variables." 
         });
@@ -80,6 +94,7 @@ export default async function handler(
       }
     } catch (parseError) {
       console.error("Failed to parse GOOGLE_APPLICATION_CREDENTIALS_JSON:", parseError);
+      console.error("Credentials preview:", credentialsJson.substring(0, 200));
       return res.status(500).json({ 
         error: `Invalid JSON in credentials: ${parseError instanceof Error ? parseError.message : "Unknown error"}` 
       });
