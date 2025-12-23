@@ -59,43 +59,63 @@ export default async function handler(
     // Decode base64 credentials
     let credentials;
     try {
-      const credentialsJson = Buffer.from(credentialsBase64, "base64").toString("utf-8");
-      credentials = JSON.parse(credentialsJson);
-
-      // Validate required fields exist
-      const requiredFields = ["type", "project_id", "private_key", "client_email"];
-      const missingFields = requiredFields.filter(field => !credentials[field]);
+      const credentialsJson = Buffer.from(
+        process.env.GOOGLE_APPLICATION_CREDENTIALS_BASE64 || "",
+        "base64"
+      ).toString("utf-8");
       
-      if (missingFields.length > 0) {
-        console.error("Missing required fields:", missingFields);
-        console.error("Available fields:", Object.keys(credentials));
-        return res.status(500).json({ 
-          error: `Missing required credential fields: ${missingFields.join(", ")}` 
-        });
-      }
-
-      // CRITICAL FIX: Replace literal \n with actual newlines in private_key
+      credentials = JSON.parse(credentialsJson);
+      
+      // CRITICAL FIX: Properly format the private key for Google Auth
       if (credentials.private_key) {
-        // Handle both escaped newlines (\\n) and literal \n
-        credentials.private_key = credentials.private_key
-          .replace(/\\n/g, "\n")
-          .replace(/\n\s+/g, "\n")  // Remove any extra whitespace after newlines
-          .trim();
+        // Step 1: Replace all variations of newline representations
+        let privateKey = credentials.private_key;
         
-        console.log("Private key first 50 chars:", credentials.private_key.substring(0, 50));
-        console.log("Private key last 50 chars:", credentials.private_key.substring(credentials.private_key.length - 50));
-        console.log("Private key contains \\n?", credentials.private_key.includes("\\n"));
-        console.log("Private key contains actual newlines?", credentials.private_key.includes("\n"));
+        // Replace literal \n strings with actual newlines
+        privateKey = privateKey.replace(/\\n/g, "\n");
+        
+        // Step 2: Ensure proper PEM format
+        // Remove all existing newlines and whitespace first
+        privateKey = privateKey.replace(/\r?\n/g, "").replace(/\s+/g, " ").trim();
+        
+        // Step 3: Reconstruct with proper PEM structure
+        const pemHeader = "-----BEGIN PRIVATE KEY-----";
+        const pemFooter = "-----END PRIVATE KEY-----";
+        
+        // Extract just the key content (remove headers if present)
+        let keyContent = privateKey;
+        if (keyContent.includes(pemHeader)) {
+          keyContent = keyContent.split(pemHeader)[1];
+        }
+        if (keyContent.includes(pemFooter)) {
+          keyContent = keyContent.split(pemFooter)[0];
+        }
+        
+        // Remove any remaining whitespace from the key content
+        keyContent = keyContent.replace(/\s+/g, "");
+        
+        // Step 4: Add line breaks every 64 characters (standard PEM format)
+        const lines = [];
+        for (let i = 0; i < keyContent.length; i += 64) {
+          lines.push(keyContent.slice(i, i + 64));
+        }
+        
+        // Step 5: Reconstruct the properly formatted PEM key
+        credentials.private_key = `${pemHeader}\n${lines.join("\n")}\n${pemFooter}\n`;
+        
+        console.log("✅ Private key properly formatted for PEM");
+        console.log("Key starts with:", credentials.private_key.substring(0, 50));
+        console.log("Key ends with:", credentials.private_key.substring(credentials.private_key.length - 50));
       }
-
-      console.log("Credentials decoded and parsed successfully");
+      
+      console.log("✅ Credentials decoded successfully");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
-      
-    } catch (parseError) {
-      console.error("Failed to decode/parse credentials:", parseError);
+    } catch (error) {
+      console.error("❌ Failed to decode credentials:", error);
       return res.status(500).json({ 
-        error: `Invalid credentials format: ${parseError instanceof Error ? parseError.message : "Unknown parsing error"}` 
+        error: "Invalid Google credentials configuration",
+        details: error instanceof Error ? error.message : String(error)
       });
     }
 
