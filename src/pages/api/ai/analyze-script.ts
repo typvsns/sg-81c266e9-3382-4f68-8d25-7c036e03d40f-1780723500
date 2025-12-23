@@ -102,7 +102,7 @@ export default async function handler(
     try {
       const scriptCompletion = await Promise.race([
         openai.chat.completions.create({
-          model: "gpt-4-turbo-preview",
+          model: "gpt-4o",
           messages: [
             {
               role: "system",
@@ -141,7 +141,7 @@ Respond with ONLY valid JSON, no markdown.`,
           max_tokens: 2000,
         }),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("OpenAI timeout")), 25000)
+          setTimeout(() => reject(new Error("OpenAI timeout")), 45000)
         ),
       ]);
 
