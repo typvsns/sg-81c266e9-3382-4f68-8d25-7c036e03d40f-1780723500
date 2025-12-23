@@ -5,7 +5,7 @@ import { ScriptEditor } from "@/components/ScriptEditor";
 import { StyleCustomizer } from "@/components/StyleCustomizer";
 import { ReviewConfirmation } from "@/components/ReviewConfirmation";
 import { VideoGenerator } from "@/components/VideoGenerator";
-import type { VideoProject, StyleOptions, SceneDescription, ImageStyle, VoiceoverStyle, MusicStyle, CaptionPosition, CaptionSize, CaptionStyle, AspectRatio } from "@/types";
+import type { VideoProject, StyleOptions, Scene, SceneDescription, ImageStyle, VoiceoverStyle, MusicStyle, CaptionPosition, CaptionSize, CaptionStyle, AspectRatio } from "@/types";
 import { analyzeVideo } from "@/services/videoAnalysis";
 import { generateVideo, pollGenerationStatus } from "@/services/videoGeneration";
 import { createProject, updateProjectStyles } from "@/services/projectService";
@@ -18,7 +18,7 @@ export default function Home() {
   const [currentStep, setCurrentStep] = useState<Step>("url");
   const [project, setProject] = useState<VideoProject | null>(null);
   const [editedScript, setEditedScript] = useState("");
-  const [editedScenes, setEditedScenes] = useState<SceneDescription[]>([]);
+  const [editedScenes, setEditedScenes] = useState<Scene[]>([]);
   const [selectedStyles, setSelectedStyles] = useState<StyleOptions>({
     imageStyle: "cinematic",
     voiceoverStyle: "professional",
@@ -51,6 +51,15 @@ export default function Home() {
         platform,
       });
 
+      // Map SceneDescription to Scene format
+      const mappedScenes: Scene[] = (analysis.scenes || []).map((sceneDesc: SceneDescription, index: number) => ({
+        id: `scene-${index + 1}-${Date.now()}`,
+        description: sceneDesc.visualDescription,
+        duration: sceneDesc.duration,
+        movement: sceneDesc.cameraAngle || "Smooth cinematic movement",
+        imageUrl: undefined,
+      }));
+
       setProject(prev => prev ? {
         ...prev,
         original_script: analysis.originalScript,
@@ -63,7 +72,7 @@ export default function Home() {
       } : null);
 
       setEditedScript(analysis.generatedScript);
-      setEditedScenes(analysis.scenes || []);
+      setEditedScenes(mappedScenes);
       setCompletedSteps(prev => new Set([...prev, "script"]));
       setCurrentStep("script");
     } catch (error) {
@@ -74,11 +83,11 @@ export default function Home() {
     }
   };
 
-  const handleScriptConfirm = (script: string, scenes: SceneDescription[]) => {
+  const handleScriptConfirm = (script: string, scenes: Scene[]) => {
     setEditedScript(script);
     setEditedScenes(scenes);
     if (project) {
-      setProject({ ...project, generated_script: script, scenes });
+      setProject({ ...project, generated_script: script });
       setCompletedSteps(prev => new Set([...prev, "style"]));
       setCurrentStep("style");
     }
@@ -267,15 +276,9 @@ export default function Home() {
                   originalScript={project.original_script || ""}
                   generatedScript={editedScript}
                   scenes={editedScenes}
-                  metadata={{
-                    title: project.video_title || "Untitled Project",
-                    description: project.video_description || "",
-                    thumbnail: project.video_thumbnail || "",
-                    platform: project.platform,
-                    originalUrl: project.url
-                  }}
-                  onContinue={handleScriptConfirm}
-                  onBack={() => setCurrentStep("url")}
+                  onScriptChange={setEditedScript}
+                  onScenesChange={setEditedScenes}
+                  onNext={() => handleScriptConfirm(editedScript, editedScenes)}
                 />
               </div>
             )}
