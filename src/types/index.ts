@@ -87,3 +87,22 @@ export interface VideoProject {
   created_at: string;
   updated_at?: string;
 }
+
+export interface Scene {
+  id: string;
+  description: string;
+  duration: number;
+  movement: string;
+  imageUrl?: string;
+}
+
+export interface VideoGenerationRequest {
+  script: string;
+  scenes: Scene[];
+  imageStyle: string;
+  voiceoverStyle: string;
+  music: string;
+  captionStyle: string;
+  captionPosition: string;
+  captionSize: string;
+}

@@ -1,246 +1,266 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import type { VideoMetadata, SceneDescription } from "@/types";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Copy, Film, Sparkles, RefreshCw } from "lucide-react";
+import type { Scene } from "@/types";
+import { generateSceneImage, regenerateSceneImage } from "@/services/imageGenerationService";
+import { useToast } from "@/hooks/use-toast";
 
 interface ScriptEditorProps {
   originalScript: string;
   generatedScript: string;
-  scenes: SceneDescription[];
-  metadata: VideoMetadata;
-  onContinue: (editedScript: string, editedScenes: SceneDescription[]) => void;
-  onBack: () => void;
+  scenes: Scene[];
+  onScriptChange: (script: string) => void;
+  onScenesChange: (scenes: Scene[]) => void;
+  onNext: () => void;
 }
 
 export function ScriptEditor({
   originalScript,
   generatedScript,
-  scenes: initialScenes,
-  metadata,
-  onContinue,
-  onBack,
+  scenes,
+  onScriptChange,
+  onScenesChange,
+  onNext,
 }: ScriptEditorProps) {
-  const [editedScript, setEditedScript] = useState(generatedScript);
-  const [editedScenes, setEditedScenes] = useState<SceneDescription[]>(initialScenes);
-  const [showOriginal, setShowOriginal] = useState(false);
-  const [activeTab, setActiveTab] = useState<"script" | "scenes">("script");
+  const [activeTab, setActiveTab] = useState("script");
+  const [generatingImages, setGeneratingImages] = useState<Set<string>>(new Set());
+  const { toast } = useToast();
 
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(editedScript);
+  const handleCopyScript = () => {
+    navigator.clipboard.writeText(generatedScript);
+    toast({
+      title: "Script copied!",
+      description: "The script has been copied to your clipboard.",
+    });
   };
 
-  const handleSceneUpdate = (index: number, field: keyof SceneDescription, value: string | number) => {
-    const updated = [...editedScenes];
-    updated[index] = { ...updated[index], [field]: value };
-    setEditedScenes(updated);
+  const handleGenerateAllImages = async () => {
+    setGeneratingImages(new Set(scenes.map((s) => s.id)));
+
+    try {
+      const updatedScenes = await Promise.all(
+        scenes.map(async (scene) => {
+          try {
+            const result = await generateSceneImage(scene.description, scene.id);
+            return { ...scene, imageUrl: result.imageUrl };
+          } catch (error) {
+            console.error(`Failed to generate image for scene ${scene.id}:`, error);
+            return scene;
+          }
+        })
+      );
+
+      onScenesChange(updatedScenes);
+
+      toast({
+        title: "Images generated!",
+        description: `Successfully generated images for ${updatedScenes.filter((s) => s.imageUrl).length} scenes.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate some images. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setGeneratingImages(new Set());
+    }
   };
+
+  const handleRegenerateImage = async (sceneId: string) => {
+    setGeneratingImages((prev) => new Set(prev).add(sceneId));
+
+    try {
+      const scene = scenes.find((s) => s.id === sceneId);
+      if (!scene) return;
+
+      const result = await regenerateSceneImage(scene.description, sceneId);
+
+      const updatedScenes = scenes.map((s) =>
+        s.id === sceneId ? { ...s, imageUrl: result.imageUrl } : s
+      );
+
+      onScenesChange(updatedScenes);
+
+      toast({
+        title: "Image regenerated!",
+        description: "The scene image has been updated.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to regenerate image. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setGeneratingImages((prev) => {
+        const next = new Set(prev);
+        next.delete(sceneId);
+        return next;
+      });
+    }
+  };
+
+  const hasAnyImages = scenes.some((s) => s.imageUrl);
+  const allImagesGenerated = scenes.every((s) => s.imageUrl);
 
   return (
-    <div className="w-full space-y-6">
-      {/* Video Info Card */}
-      <div className="card-enhanced rounded-xl p-6 space-y-4">
-        <div className="flex items-start gap-4">
-          {metadata.thumbnail && (
-            <img
-              src={metadata.thumbnail}
-              alt={metadata.title}
-              className="w-32 h-20 object-cover rounded-lg border-2 border-purple-300 shadow-lg"
-            />
-          )}
-          <div className="flex-1 min-w-0">
-            <h3 className="font-bold text-xl text-gray-900 mb-1 line-clamp-2">
-              {metadata.title}
-            </h3>
-            <p className="text-sm text-gray-600">
-              {metadata.channel || metadata.username}
-            </p>
-          </div>
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">Edit Script & Scenes</h2>
+          <p className="text-muted-foreground">
+            Review and customize the AI-generated script and scene breakdown
+          </p>
         </div>
+        <Button onClick={handleCopyScript} variant="outline" size="sm">
+          <Copy className="mr-2 h-4 w-4" />
+          Copy Script
+        </Button>
       </div>
 
-      {/* Tab Navigation */}
-      <div className="flex gap-2 border-b-2 border-white/30">
-        <button
-          onClick={() => setActiveTab("script")}
-          className={`px-6 py-3 font-semibold transition-all ${
-            activeTab === "script"
-              ? "text-cyan-500 border-b-2 border-cyan-500 -mb-[2px]"
-              : "text-white/80 hover:text-white"
-          }`}
-        >
-          📝 Script
-        </button>
-        <button
-          onClick={() => setActiveTab("scenes")}
-          className={`px-6 py-3 font-semibold transition-all ${
-            activeTab === "scenes"
-              ? "text-cyan-500 border-b-2 border-cyan-500 -mb-[2px]"
-              : "text-white/80 hover:text-white"
-          }`}
-        >
-          🎬 Scenes ({editedScenes.length})
-        </button>
-      </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="script">
+            <Sparkles className="mr-2 h-4 w-4" />
+            Script Comparison
+          </TabsTrigger>
+          <TabsTrigger value="scenes">
+            <Film className="mr-2 h-4 w-4" />
+            Scene Breakdown ({scenes.length})
+          </TabsTrigger>
+        </TabsList>
 
-      {/* Script Tab */}
-      {activeTab === "script" && (
-        <>
+        <TabsContent value="script" className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Original Script</CardTitle>
+                <CardDescription>Extracted from the video</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="h-[400px] overflow-auto rounded-md border bg-muted/50 p-4">
+                  <p className="whitespace-pre-wrap text-sm">{originalScript}</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">AI-Generated Script</CardTitle>
+                <CardDescription>Optimized for viral content</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  value={generatedScript}
+                  onChange={(e) => onScriptChange(e.target.value)}
+                  className="h-[400px] resize-none font-mono text-sm"
+                  placeholder="AI-generated script will appear here..."
+                />
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="scenes" className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white drop-shadow">
-              {showOriginal ? "Original Script" : "AI-Generated Script"}
-            </h3>
+            <p className="text-sm text-muted-foreground">
+              {allImagesGenerated
+                ? "All scene images generated"
+                : hasAnyImages
+                ? `${scenes.filter((s) => s.imageUrl).length} of ${scenes.length} images generated`
+                : "Generate images for each scene"}
+            </p>
             <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowOriginal(!showOriginal)}
-              className="btn-secondary"
+              onClick={handleGenerateAllImages}
+              disabled={generatingImages.size > 0}
+              variant={allImagesGenerated ? "outline" : "default"}
             >
-              {showOriginal ? "Show Generated" : "Show Original"}
+              <Sparkles className="mr-2 h-4 w-4" />
+              {allImagesGenerated ? "Regenerate All Images" : "Generate All Images"}
             </Button>
           </div>
 
-          {showOriginal ? (
-            <div className="card-enhanced rounded-xl p-6">
-              <div className="prose prose-lg max-w-none">
-                <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
-                  {originalScript}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <Textarea
-                value={editedScript}
-                onChange={(e) => setEditedScript(e.target.value)}
-                className="input-enhanced min-h-[400px] text-base leading-relaxed resize-none"
-                placeholder="Edit your script here..."
-              />
-              <div className="flex justify-end">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleCopy}
-                  className="text-white/80 hover:text-white hover:bg-white/10"
-                >
-                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  Copy Script
-                </Button>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+          <div className="space-y-4">
+            {scenes.map((scene, index) => {
+              const isGenerating = generatingImages.has(scene.id);
 
-      {/* Scenes Tab */}
-      {activeTab === "scenes" && (
-        <div className="space-y-4">
-          {editedScenes.length === 0 ? (
-            <div className="card-enhanced rounded-xl p-8 text-center">
-              <p className="text-gray-600">No scenes generated yet. AI will create scene breakdowns during analysis.</p>
-            </div>
-          ) : (
-            editedScenes.map((scene, index) => (
-              <div key={scene.sceneNumber} className="card-enhanced rounded-xl p-6 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-lg text-gray-900">
-                    Scene {scene.sceneNumber} <span className="text-sm text-gray-500 ml-2">{scene.timestamp}</span>
-                  </h4>
-                  <span className="text-sm text-cyan-600 font-bold bg-cyan-100 px-3 py-1 rounded-full">{scene.duration}s</span>
-                </div>
-
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Narration</label>
-                    <Textarea
-                      value={scene.narration}
-                      onChange={(e) => handleSceneUpdate(index, "narration", e.target.value)}
-                      className="input-enhanced min-h-[80px] text-sm"
-                      placeholder="What's being said in this scene..."
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">Visual Description</label>
-                    <Textarea
-                      value={scene.visualDescription}
-                      onChange={(e) => handleSceneUpdate(index, "visualDescription", e.target.value)}
-                      className="input-enhanced min-h-[100px] text-sm"
-                      placeholder="Describe what's shown on screen..."
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Image Style</label>
-                      <input
-                        type="text"
-                        value={scene.imageStyle}
-                        onChange={(e) => handleSceneUpdate(index, "imageStyle", e.target.value)}
-                        className="input-enhanced w-full text-sm"
-                        placeholder="cinematic, vibrant, etc."
-                      />
+              return (
+                <Card key={scene.id} className="overflow-hidden">
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div className="space-y-1">
+                        <CardTitle className="text-base">
+                          Scene {index + 1}
+                          <Badge variant="secondary" className="ml-2">
+                            {scene.duration}s
+                          </Badge>
+                        </CardTitle>
+                        <CardDescription>{scene.movement}</CardDescription>
+                      </div>
+                      {scene.imageUrl && (
+                        <Button
+                          onClick={() => handleRegenerateImage(scene.id)}
+                          disabled={isGenerating}
+                          variant="outline"
+                          size="sm"
+                        >
+                          <RefreshCw className={`mr-2 h-4 w-4 ${isGenerating ? "animate-spin" : ""}`} />
+                          {isGenerating ? "Generating..." : "Regenerate"}
+                        </Button>
+                      )}
                     </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Camera Angle</label>
-                      <input
-                        type="text"
-                        value={scene.cameraAngle}
-                        onChange={(e) => handleSceneUpdate(index, "cameraAngle", e.target.value)}
-                        className="input-enhanced w-full text-sm"
-                        placeholder="close-up, wide shot, etc."
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Lighting</label>
-                      <input
-                        type="text"
-                        value={scene.lighting}
-                        onChange={(e) => handleSceneUpdate(index, "lighting", e.target.value)}
-                        className="input-enhanced w-full text-sm"
-                        placeholder="dramatic, bright, etc."
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">Mood</label>
-                      <input
-                        type="text"
-                        value={scene.mood}
-                        onChange={(e) => handleSceneUpdate(index, "mood", e.target.value)}
-                        className="input-enhanced w-full text-sm"
-                        placeholder="exciting, mysterious, etc."
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      )}
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">Description</p>
+                        <p className="text-sm text-muted-foreground">{scene.description}</p>
+                      </div>
 
-      {/* Action Buttons */}
-      <div className="flex gap-3 pt-4">
-        <Button
-          variant="outline"
-          onClick={onBack}
-          className="btn-secondary flex-1 py-6 text-base"
-        >
-          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          Back
-        </Button>
-        <Button
-          onClick={() => onContinue(editedScript, editedScenes)}
-          disabled={!editedScript.trim()}
-          className="btn-primary flex-1 py-6 text-base"
-        >
-          Continue to Styling
-          <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">Scene Image</p>
+                        {isGenerating ? (
+                          <div className="flex h-[200px] items-center justify-center rounded-lg border-2 border-dashed bg-muted/50">
+                            <div className="text-center">
+                              <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
+                              <p className="mt-2 text-sm text-muted-foreground">Generating image...</p>
+                            </div>
+                          </div>
+                        ) : scene.imageUrl ? (
+                          <img
+                            src={scene.imageUrl}
+                            alt={`Scene ${index + 1}`}
+                            className="h-[200px] w-full rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-[200px] items-center justify-center rounded-lg border-2 border-dashed bg-muted/50">
+                            <div className="text-center">
+                              <Sparkles className="mx-auto h-8 w-8 text-muted-foreground" />
+                              <p className="mt-2 text-sm text-muted-foreground">
+                                Click "Generate All Images" to create
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      <div className="flex justify-end">
+        <Button onClick={onNext} size="lg" disabled={!allImagesGenerated}>
+          Continue to Customization
+          <Sparkles className="ml-2 h-4 w-4" />
         </Button>
       </div>
     </div>
