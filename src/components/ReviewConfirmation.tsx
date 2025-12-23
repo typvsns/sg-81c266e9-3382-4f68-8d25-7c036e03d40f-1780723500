@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
-import type { VideoProject, SceneDescription, StyleOptions } from "@/types";
+import type { VideoProject, Scene, StyleOptions } from "@/types";
 
 interface ReviewConfirmationProps {
   project: VideoProject;
   script: string;
-  scenes: SceneDescription[];
+  scenes: Scene[];
   styles: StyleOptions;
   onGenerate: () => void;
   onBack: () => void;
@@ -106,29 +106,39 @@ export function ReviewConfirmation({
         <div className="card-enhanced rounded-xl p-6">
           <h3 className="text-xl font-bold text-gray-900 mb-4">🎬 Scenes ({scenes.length})</h3>
           <div className="space-y-3 max-h-[400px] overflow-y-auto">
-            {scenes.map((scene) => (
-              <div key={scene.sceneNumber} className="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-bold text-gray-900">
-                    Scene {scene.sceneNumber}
-                  </h4>
-                  <span className="text-xs text-cyan-600 font-bold bg-cyan-100 px-2 py-1 rounded-full">
-                    {scene.timestamp} ({scene.duration}s)
-                  </span>
-                </div>
-                <p className="text-sm text-gray-700 mb-2 line-clamp-2">
-                  {scene.visualDescription}
-                </p>
-                <div className="flex gap-2 text-xs flex-wrap">
-                  <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded">
-                    {scene.imageStyle}
-                  </span>
-                  <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded">
-                    {scene.cameraAngle}
-                  </span>
-                  <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded">
-                    {scene.mood}
-                  </span>
+            {scenes.map((scene, index) => (
+              <div key={scene.id} className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                <div className="flex gap-4">
+                  {/* Scene Image */}
+                  {scene.imageUrl && (
+                    <div className="flex-shrink-0">
+                      <img
+                        src={scene.imageUrl}
+                        alt={`Scene ${index + 1}`}
+                        className="w-32 h-32 object-cover rounded-lg border-2 border-purple-200"
+                      />
+                    </div>
+                  )}
+                  
+                  {/* Scene Details */}
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-bold text-gray-900">
+                        Scene {index + 1}
+                      </h4>
+                      <span className="text-xs text-cyan-600 font-bold bg-cyan-100 px-2 py-1 rounded-full">
+                        {scene.duration}s
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-700 mb-2 line-clamp-2">
+                      {scene.description}
+                    </p>
+                    <div className="flex gap-2 text-xs flex-wrap">
+                      <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded">
+                        {scene.movement}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
             ))}

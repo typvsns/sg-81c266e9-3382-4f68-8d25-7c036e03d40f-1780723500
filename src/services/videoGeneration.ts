@@ -1,9 +1,9 @@
-import type { StyleOptions, SceneDescription } from "@/types";
+import type { StyleOptions, Scene } from "@/types";
 
 interface GenerateVideoRequest {
   projectId: string;
   script: string;
-  scenes: SceneDescription[];
+  scenes: Scene[];
   styles: StyleOptions;
 }
 
@@ -15,7 +15,7 @@ interface GenerateVideoResponse {
 export async function generateVideo(
   projectId: string,
   script: string,
-  scenes: SceneDescription[],
+  scenes: Scene[],
   styles: StyleOptions
 ): Promise<GenerateVideoResponse> {
   const response = await fetch("/api/runwayml/generate-video", {
