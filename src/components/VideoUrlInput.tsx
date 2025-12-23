@@ -1,159 +1,150 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card } from "@/components/ui/card";
-import { Youtube, Instagram, Video, Loader2, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { videoUrlSchema, type VideoUrlInput as VideoUrlInputType } from "@/lib/validation";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Youtube, Instagram, Loader2, Link as LinkIcon, AlertCircle } from "lucide-react";
+import { videoUrlSchema } from "@/lib/validation";
+import { z } from "zod";
+import { cn } from "@/lib/utils";
+
+// Custom TikTok Icon
+const TikTok = ({ className }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    height="1em"
+    width="1em"
+    className={className}
+  >
+    <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-5.2 1.74 2.89 2.89 0 012.31-4.64 2.93 2.93 0 01.88.13V9.4a6.84 6.84 0 00-1-.05A6.33 6.33 0 005 20.1a6.34 6.34 0 0010.86-4.43v-7a8.16 8.16 0 004.77 1.52v-3.4a4.85 4.85 0 01-1-.1z" />
+  </svg>
+);
 
 interface VideoUrlInputProps {
-  onSubmit: (data: VideoUrlInputType) => Promise<void>;
+  onSubmit: (url: string, platform: "youtube" | "instagram" | "tiktok") => Promise<void>;
+  isLoading: boolean;
 }
 
-export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
+export function VideoUrlInput({ onSubmit, isLoading }: VideoUrlInputProps) {
   const [url, setUrl] = useState("");
-  const [platform, setPlatform] = useState<"youtube" | "instagram" | "tiktok">("youtube");
-  const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState<{ url?: string; platform?: string }>({});
+  const [error, setError] = useState<string | null>(null);
 
-  const validateAndSubmit = async () => {
+  const getPlatform = (url: string): "youtube" | "instagram" | "tiktok" | null => {
+    if (url.includes("youtube.com") || url.includes("youtu.be")) return "youtube";
+    if (url.includes("instagram.com")) return "instagram";
+    if (url.includes("tiktok.com")) return "tiktok";
+    return null;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
     try {
-      // Validate input
-      const validatedData = videoUrlSchema.parse({ url, platform }) as VideoUrlInputType;
-      setErrors({});
-      setIsLoading(true);
-      
-      await onSubmit(validatedData);
-    } catch (error) {
-      if (error instanceof Error && "errors" in error) {
-        const zodError = error as any;
-        const fieldErrors: { url?: string; platform?: string } = {};
-        zodError.errors.forEach((err: any) => {
-          if (err.path[0]) {
-            fieldErrors[err.path[0] as "url" | "platform"] = err.message;
-          }
-        });
-        setErrors(fieldErrors);
+      // 1. Validate format
+      const result = videoUrlSchema.safeParse({ url });
+      if (!result.success) {
+        setError(result.error.errors[0].message);
+        return;
       }
-    } finally {
-      setIsLoading(false);
+
+      // 2. Detect Platform
+      const platform = getPlatform(url);
+      if (!platform) {
+        setError("Could not detect platform. Please use a valid YouTube, Instagram, or TikTok URL.");
+        return;
+      }
+
+      await onSubmit(url, platform);
+    } catch (err) {
+      console.error(err);
+      setError("An unexpected error occurred");
     }
   };
 
-  const platforms = [
-    { id: "youtube", name: "YouTube", icon: Youtube, color: "text-red-500" },
-    { id: "instagram", name: "Instagram", icon: Instagram, color: "text-pink-500" },
-    { id: "tiktok", name: "TikTok", icon: Video, color: "text-cyan-500" }
-  ] as const;
+  const platform = getPlatform(url);
 
   return (
-    <Card className="p-8 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm border-2">
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold mb-2 bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent">
-            Paste Video URL
-          </h2>
-          <p className="text-gray-600 dark:text-gray-400">
-            Enter a URL from YouTube, Instagram, or TikTok to get started
-          </p>
+    <Card className="w-full max-w-2xl mx-auto bg-black/40 border-white/10 backdrop-blur-md text-white shadow-2xl">
+      <CardHeader className="text-center">
+        <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-cyan-400 rounded-2xl mx-auto mb-4 flex items-center justify-center shadow-lg shadow-purple-500/20">
+          <LinkIcon className="w-8 h-8 text-white" />
         </div>
-
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="platform" className="text-sm font-medium">
-              Select Platform
-            </Label>
-            <div className="grid grid-cols-3 gap-3">
-              {platforms.map((p) => {
-                const Icon = p.icon;
-                const isSelected = platform === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => {
-                      setPlatform(p.id);
-                      setErrors({ ...errors, platform: undefined });
-                    }}
-                    className={`
-                      flex flex-col items-center gap-2 p-4 rounded-lg border-2 transition-all
-                      ${isSelected 
-                        ? "border-purple-500 bg-purple-50 dark:bg-purple-900/20" 
-                        : "border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600"
-                      }
-                    `}
-                  >
-                    <Icon className={`w-6 h-6 ${isSelected ? p.color : "text-gray-400"}`} />
-                    <span className={`text-sm font-medium ${isSelected ? "text-purple-600 dark:text-purple-400" : "text-gray-600 dark:text-gray-400"}`}>
-                      {p.name}
-                    </span>
-                  </button>
-                );
-              })}
+        <CardTitle className="text-3xl font-bold font-['Outfit']">Start Your Project</CardTitle>
+        <CardDescription className="text-purple-200 text-lg">
+          Paste a video link to begin the transformation
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="relative group">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors duration-300">
+              {platform === "youtube" ? (
+                <Youtube className="h-5 w-5 text-red-500" />
+              ) : platform === "instagram" ? (
+                <Instagram className="h-5 w-5 text-pink-500" />
+              ) : platform === "tiktok" ? (
+                <TikTok className="h-5 w-5 text-cyan-400" />
+              ) : (
+                <LinkIcon className="h-5 w-5 text-white/40 group-focus-within:text-cyan-400" />
+              )}
             </div>
-            {errors.platform && (
-              <p className="text-sm text-red-500 mt-1 flex items-center gap-1">
-                <AlertCircle className="w-4 h-4" />
-                {errors.platform}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="videoUrl" className="text-sm font-medium">
-              Video URL
-            </Label>
             <Input
-              id="videoUrl"
-              type="url"
-              placeholder={`Paste ${platform === "youtube" ? "YouTube" : platform === "instagram" ? "Instagram" : "TikTok"} URL here...`}
+              type="text"
+              placeholder="Paste YouTube, Instagram, or TikTok URL here..."
+              className="pl-12 h-14 bg-white/5 border-white/10 text-white placeholder:text-white/30 focus:border-cyan-400/50 focus:bg-white/10 focus:ring-cyan-400/20 text-lg transition-all duration-300"
               value={url}
               onChange={(e) => {
                 setUrl(e.target.value);
-                setErrors({ ...errors, url: undefined });
+                if (error) setError(null);
               }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !isLoading) {
-                  validateAndSubmit();
-                }
-              }}
-              className={`h-12 ${errors.url ? "border-red-500 focus-visible:ring-red-500" : ""}`}
               disabled={isLoading}
             />
-            {errors.url && (
-              <p className="text-sm text-red-500 mt-1 flex items-center gap-1">
-                <AlertCircle className="w-4 h-4" />
-                {errors.url}
-              </p>
-            )}
           </div>
 
-          {Object.keys(errors).length > 0 && (
-            <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>
-                Please fix the errors above before continuing.
-              </AlertDescription>
-            </Alert>
+          {error && (
+            <div className="flex items-center gap-2 text-red-400 bg-red-500/10 p-4 rounded-lg border border-red-500/20 animate-in fade-in slide-in-from-top-2">
+              <AlertCircle className="h-5 w-5 flex-shrink-0" />
+              <p className="text-sm font-medium">{error}</p>
+            </div>
           )}
 
-          <Button
-            onClick={validateAndSubmit}
+          <Button 
+            type="submit" 
+            className={cn(
+              "w-full h-14 text-lg font-semibold transition-all duration-300 relative overflow-hidden",
+              isLoading 
+                ? "bg-white/10 cursor-not-allowed" 
+                : "bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 shadow-lg shadow-purple-500/25 hover:shadow-cyan-400/25 hover:scale-[1.02]"
+            )}
             disabled={isLoading || !url}
-            className="w-full h-12 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white font-semibold"
           >
             {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                Analyzing Video...
-              </>
+              <div className="flex items-center gap-2">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                <span>Analyzing Video...</span>
+              </div>
             ) : (
-              "Analyze Video"
+              "Transform Video"
             )}
           </Button>
-        </div>
-      </div>
+          
+          <div className="grid grid-cols-3 gap-4 text-center text-xs text-white/40">
+            <div className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-white/5 transition-colors">
+              <Youtube className="w-5 h-5 opacity-50" />
+              <span>YouTube</span>
+            </div>
+            <div className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-white/5 transition-colors">
+              <Instagram className="w-5 h-5 opacity-50" />
+              <span>Instagram</span>
+            </div>
+            <div className="flex flex-col items-center gap-2 p-2 rounded-lg hover:bg-white/5 transition-colors">
+              <TikTok className="w-5 h-5 opacity-50" />
+              <span>TikTok</span>
+            </div>
+          </div>
+        </form>
+      </CardContent>
     </Card>
   );
 }

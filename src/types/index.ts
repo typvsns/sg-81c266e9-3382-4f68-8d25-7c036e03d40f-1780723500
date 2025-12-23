@@ -12,6 +12,9 @@ export interface CaptionStyle {
   size: "small" | "medium" | "large";
 }
 
+export type CaptionPosition = "top" | "center" | "bottom";
+export type CaptionSize = "small" | "medium" | "large";
+
 export type ImageStyle = "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic";
 export type VoiceoverStyle = "professional" | "energetic" | "calm" | "dramatic" | "casual" | "authoritative";
 export type MusicStyle = "upbeat" | "ambient" | "epic" | "chill" | "corporate" | "none";
@@ -21,6 +24,8 @@ export interface StyleOptions {
   voiceoverStyle: VoiceoverStyle;
   music: MusicStyle;
   captionStyle: CaptionStyle;
+  captionPosition: CaptionPosition;
+  captionSize: CaptionSize;
 }
 
 // Flat structure matching Supabase DB row for easier frontend usage
@@ -35,11 +40,19 @@ export interface VideoProject {
   generated_script?: string;
   metadata?: Record<string, any>;
   
+  // Video Metadata (from analysis)
+  video_title?: string;
+  video_description?: string;
+  video_duration?: string;
+  video_thumbnail?: string;
+  
   // Style settings
   image_style?: ImageStyle;
   voiceover_style?: VoiceoverStyle;
-  music?: MusicStyle;
-  caption_style?: CaptionStyle;
+  music_style?: MusicStyle;
+  caption_style?: CaptionStyle; // Keep for backward compatibility or complex objects
+  caption_position?: CaptionPosition;
+  caption_size?: CaptionSize;
   
   // Generation status
   progress?: number;

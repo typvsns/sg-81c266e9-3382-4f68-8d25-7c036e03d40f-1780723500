@@ -6,71 +6,42 @@ export interface AnalyzeVideoParams {
   platform: "youtube" | "instagram" | "tiktok";
 }
 
-// Extract video ID from URL
-function extractVideoId(url: string, platform: string): string | null {
-  try {
-    if (platform === "youtube") {
-      // Handle youtube.com and youtu.be URLs
-      const patterns = [
-        /(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/,
-        /youtube\.com\/embed\/([^&\n?#]+)/,
-        /youtube\.com\/v\/([^&\n?#]+)/,
-      ];
-      
-      for (const pattern of patterns) {
-        const match = url.match(pattern);
-        if (match) return match[1];
-      }
-    } else if (platform === "instagram") {
-      const match = url.match(/instagram\.com\/(?:p|reel|tv)\/([^/?#&]+)/);
-      return match ? match[1] : null;
-    } else if (platform === "tiktok") {
-      const match = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/);
-      return match ? match[1] : null;
-    }
-  } catch (error) {
-    console.error("Error extracting video ID:", error);
-  }
-  return null;
-}
-
 export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoParams) {
   try {
     await updateProjectStatus(projectId, "analyzing");
 
     let originalScript = "";
-    let metadata: Record<string, unknown> = {};
+    let metadata: Record<string, any> = {};
 
-    // YouTube analysis
+    // 1. Fetch Video Data
     if (platform === "youtube") {
-      const videoId = extractVideoId(url, platform);
-      if (!videoId) {
-        throw new Error("Invalid YouTube URL");
-      }
-
       const response = await fetch("/api/youtube/fetch-video", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoId }),
+        body: JSON.stringify({ url }),
       });
 
-      if (!response.ok) {
-        throw new Error("Failed to fetch YouTube video");
-      }
-
+      if (!response.ok) throw new Error("Failed to fetch YouTube video");
+      
       const data = await response.json();
       originalScript = data.transcript;
-      metadata = data.details;
-    } 
-    // Instagram/TikTok would use different APIs or scraping services
-    else {
-      // For now, use mock data for Instagram/TikTok
-      originalScript = "Mock transcript for " + platform + " video. This would be replaced with actual transcript extraction.";
+      metadata = {
+        title: data.title,
+        description: data.description,
+        duration: data.duration,
+        thumbnail: data.thumbnail,
+        channel: data.channelTitle,
+        views: data.viewCount,
+        originalData: data
+      };
+    } else {
+      // Mock for others for now
+      originalScript = `Content from ${url}`;
       metadata = { platform, url };
     }
 
-    // Generate improved script using AI
-    const scriptResponse = await fetch("/api/ai/analyze-script", {
+    // 2. AI Analysis & Script Generation
+    const aiResponse = await fetch("/api/ai/analyze-script", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -80,33 +51,28 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
       }),
     });
 
-    if (!scriptResponse.ok) {
-      throw new Error("Failed to generate script");
-    }
+    if (!aiResponse.ok) throw new Error("Failed to analyze script");
+    
+    const aiData = await aiResponse.json();
+    const fullMetadata = { ...metadata, ...aiData.grokInsights };
 
-    const scriptData = await scriptResponse.json();
-
-    const fullMetadata = {
-      ...metadata,
-      grokInsights: scriptData.grokInsights,
-      aiModel: scriptData.model,
-    };
-
-    // Update project with analysis results
+    // 3. Update Project
     await updateProjectAnalysis(
-      projectId, 
-      originalScript, 
-      scriptData.generatedScript, 
+      projectId,
+      originalScript,
+      aiData.generatedScript,
       fullMetadata
     );
 
-    await updateProjectStatus(projectId, "analyzed");
-
     return {
       originalScript,
-      generatedScript: scriptData.generatedScript,
-      grokInsights: scriptData.grokInsights,
-      metadata: fullMetadata
+      generatedScript: aiData.generatedScript,
+      metadata: fullMetadata,
+      // Return specific fields for easy UI access
+      title: metadata.title,
+      description: metadata.description,
+      duration: metadata.duration,
+      thumbnail: metadata.thumbnail
     };
   } catch (error) {
     console.error("Video analysis error:", error);
