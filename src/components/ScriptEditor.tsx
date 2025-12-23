@@ -1,99 +1,150 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { FileEdit, Copy, Check, ArrowRight } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Copy, CheckCircle2, AlertCircle } from "lucide-react";
+import { scriptSchema } from "@/lib/validation";
 
 interface ScriptEditorProps {
   originalScript: string;
   generatedScript: string;
-  onScriptUpdate: (script: string) => void;
-  onContinue: () => void;
+  onScriptChange: (script: string) => void;
+  onNext: () => void;
 }
 
 export function ScriptEditor({
   originalScript,
   generatedScript,
-  onScriptUpdate,
-  onContinue,
+  onScriptChange,
+  onNext
 }: ScriptEditorProps) {
   const [editedScript, setEditedScript] = useState(generatedScript);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string>("");
+  const [charCount, setCharCount] = useState(generatedScript.length);
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(editedScript);
+  useEffect(() => {
+    setEditedScript(generatedScript);
+    setCharCount(generatedScript.length);
+  }, [generatedScript]);
+
+  const handleScriptChange = (value: string) => {
+    setEditedScript(value);
+    setCharCount(value.length);
+    onScriptChange(value);
+    
+    // Clear error when user starts typing
+    if (error) setError("");
+  };
+
+  const validateAndProceed = () => {
+    try {
+      scriptSchema.parse({ script: editedScript });
+      setError("");
+      onNext();
+    } catch (err) {
+      if (err instanceof Error && "errors" in err) {
+        const zodError = err as any;
+        setError(zodError.errors[0]?.message || "Invalid script");
+      }
+    }
+  };
+
+  const copyToClipboard = async () => {
+    await navigator.clipboard.writeText(editedScript);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleUpdate = () => {
-    onScriptUpdate(editedScript);
-  };
+  const isValid = charCount >= 10 && charCount <= 5000;
 
   return (
-    <Card className="p-6 bg-gradient-to-br from-purple-950/20 to-cyan-950/20 border-purple-500/20">
+    <Card className="p-8 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm border-2">
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <FileEdit className="w-6 h-6 text-cyan-400" />
-            <h3 className="text-xl font-bold text-white">AI-Generated Script</h3>
-          </div>
-          <Badge className="bg-green-500/20 text-green-400 border-green-500/50">
-            Ready to Edit
-          </Badge>
+        <div>
+          <h2 className="text-2xl font-bold mb-2 bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent">
+            Review & Edit Script
+          </h2>
+          <p className="text-gray-600 dark:text-gray-400">
+            Compare the original script with our AI-enhanced version
+          </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-400">Original Script</label>
-            <div className="bg-black/40 border border-gray-700 rounded-lg p-4 h-64 overflow-y-auto">
-              <p className="text-sm text-gray-300 whitespace-pre-wrap font-mono">
+            <Label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Original Script
+            </Label>
+            <div className="h-64 p-4 rounded-lg border bg-gray-50 dark:bg-gray-800 overflow-y-auto">
+              <p className="text-sm text-gray-600 dark:text-gray-400 whitespace-pre-wrap font-mono">
                 {originalScript}
               </p>
             </div>
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-400">Generated Script</label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="generated-script" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                AI-Generated Script
+              </Label>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={copyToClipboard}
+                className="h-8"
+              >
+                {copied ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 mr-1 text-green-500" />
+                    <span className="text-green-500">Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 mr-1" />
+                    Copy
+                  </>
+                )}
+              </Button>
+            </div>
             <Textarea
+              id="generated-script"
               value={editedScript}
-              onChange={(e) => setEditedScript(e.target.value)}
-              className="bg-black/40 border-purple-500/30 text-white h-64 font-mono resize-none"
+              onChange={(e) => handleScriptChange(e.target.value)}
+              className={`h-64 font-mono text-sm resize-none ${
+                error ? "border-red-500 focus-visible:ring-red-500" : ""
+              }`}
               placeholder="Edit your script here..."
             />
+            <div className="flex items-center justify-between text-xs">
+              <span className={`${
+                isValid ? "text-gray-500" : "text-red-500"
+              }`}>
+                {charCount} / 5000 characters (min: 10)
+              </span>
+              {!isValid && (
+                <span className="text-red-500 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {charCount < 10 ? "Too short" : "Too long"}
+                </span>
+              )}
+            </div>
+            {error && (
+              <p className="text-sm text-red-500 flex items-center gap-1">
+                <AlertCircle className="w-4 h-4" />
+                {error}
+              </p>
+            )}
           </div>
         </div>
 
-        <div className="flex gap-3 justify-end">
-          <Button
-            onClick={handleCopy}
-            variant="outline"
-            className="border-gray-600 text-gray-300 hover:bg-gray-800"
-          >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4 mr-2" />
-                Copied!
-              </>
-            ) : (
-              <>
-                <Copy className="w-4 h-4 mr-2" />
-                Copy Script
-              </>
-            )}
-          </Button>
-          <Button
-            onClick={() => {
-              handleUpdate();
-              onContinue();
-            }}
-            className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500"
-          >
-            Continue to Styling
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
-        </div>
+        <Button
+          onClick={validateAndProceed}
+          disabled={!isValid}
+          className="w-full h-12 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Continue to Style Selection
+        </Button>
       </div>
     </Card>
   );

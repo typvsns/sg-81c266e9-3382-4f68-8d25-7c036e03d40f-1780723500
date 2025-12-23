@@ -4,265 +4,301 @@ import { VideoUrlInput } from "@/components/VideoUrlInput";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import { StyleCustomizer } from "@/components/StyleCustomizer";
 import { VideoGenerator } from "@/components/VideoGenerator";
-import { VideoProject, StyleOptions } from "@/types";
+import { Button } from "@/components/ui/button";
+import { User, FolderOpen } from "lucide-react";
+import Link from "next/link";
 import { analyzeVideo } from "@/services/videoAnalysis";
-import { generateVideo, checkGenerationStatus } from "@/services/videoGeneration";
-import { createProject, updateProjectScript, updateProjectStyles } from "@/services/projectService";
-import { Sparkles } from "lucide-react";
+import { generateVideo, pollGenerationStatus } from "@/services/videoGeneration";
+import { 
+  createProject, 
+  updateProjectScript, 
+  updateProjectStyles,
+  getProject 
+} from "@/services/projectService";
+import type { VideoProject, StyleOptions } from "@/types";
+import { useRouter } from "next/router";
 
 type Step = "input" | "script" | "style" | "generate";
 
 export default function Home() {
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>("input");
-  const [completedSteps, setCompletedSteps] = useState<Set<Step>>(new Set(["input"]));
-  const [project, setProject] = useState<Partial<VideoProject>>({
-    styles: {
-      imageStyle: "cinematic",
-      voiceoverStyle: "professional",
-      music: "upbeat",
-      captionStyle: {
-        style: "modern",
-        position: "bottom",
-        size: "medium",
-      },
-    },
-  });
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const [project, setProject] = useState<VideoProject | null>(null);
+  
+  // Load project from URL if present
+  useEffect(() => {
+    const loadProject = async () => {
+      const { project: projectIdParam } = router.query;
+      if (projectIdParam && typeof projectIdParam === "string") {
+        try {
+          const loadedProject = await getProject(projectIdParam);
+          if (loadedProject) {
+            setProject(loadedProject);
+            setProjectId(loadedProject.id);
+            
+            // Set appropriate step based on project status
+            if (loadedProject.status === "completed" || loadedProject.status === "generating") {
+              setCurrentStep("generate");
+            } else if (loadedProject.image_style) {
+              setCurrentStep("style");
+            } else if (loadedProject.generated_script) {
+              setCurrentStep("script");
+            } else {
+              setCurrentStep("input");
+            }
+          }
+        } catch (error) {
+          console.error("Failed to load project:", error);
+        }
+      }
+    };
 
-  const handleAnalyze = async (url: string, platform: "youtube" | "instagram" | "tiktok") => {
-    setProject({ ...project, status: "analyzing" });
+    if (router.isReady) {
+      loadProject();
+    }
+  }, [router.isReady, router.query]);
 
+  const handleVideoSubmit = async (data: { url: string; platform: "youtube" | "instagram" | "tiktok" }) => {
     try {
-      // Create project in Supabase
-      const newProject = await createProject(url, platform);
-      
+      // Create project
+      const newProject = await createProject(data.url, data.platform);
+      setProjectId(newProject.id);
+      setProject(newProject);
+
       // Analyze video
-      const result = await analyzeVideo({ 
-        url, 
-        platform,
-        projectId: newProject.id!
-      });
+      const analysis = await analyzeVideo(data.url, data.platform, newProject.id);
+      
+      setProject(prev => prev ? {
+        ...prev,
+        original_script: analysis.originalScript,
+        generated_script: analysis.generatedScript,
+        metadata: analysis.metadata,
+        status: "analyzed"
+      } : null);
 
-      setProject({
-        ...project,
-        id: newProject.id,
-        analysis: {
-          id: result.id,
-          url,
-          platform,
-          originalScript: result.originalScript,
-          generatedScript: result.generatedScript,
-          metadata: result.metadata,
-          createdAt: new Date(),
-        },
-        status: "analyzed",
-      });
-
-      setCompletedSteps(new Set(["input", "script"]));
       setCurrentStep("script");
     } catch (error) {
       console.error("Analysis failed:", error);
-      setProject({ ...project, status: "error" });
+      throw error;
     }
   };
 
-  const handleScriptUpdate = async (script: string) => {
-    if (project.analysis && project.id) {
-      try {
-        // Update script in Supabase
-        await updateProjectScript(project.id, script);
-        
-        setProject({
-          ...project,
-          analysis: {
-            ...project.analysis,
-            generatedScript: script,
-          },
-        });
-      } catch (error) {
-        console.error("Script update failed:", error);
-      }
+  const handleScriptChange = async (script: string) => {
+    if (!projectId) return;
+    
+    try {
+      await updateProjectScript(projectId, script);
+      setProject(prev => prev ? { ...prev, generated_script: script } : null);
+    } catch (error) {
+      console.error("Failed to update script:", error);
     }
   };
 
   const handleStyleChange = async (styles: StyleOptions) => {
-    if (project.id) {
-      try {
-        // Update styles in Supabase
-        await updateProjectStyles(project.id, styles);
-        setProject({ ...project, styles });
-      } catch (error) {
-        console.error("Style update failed:", error);
-      }
-    } else {
-      setProject({ ...project, styles });
+    if (!projectId) return;
+    
+    try {
+      await updateProjectStyles(projectId, styles);
+      setProject(prev => prev ? {
+        ...prev,
+        image_style: styles.imageStyle,
+        voiceover_style: styles.voiceoverStyle,
+        music: styles.music,
+        caption_style: styles.captionStyle
+      } : null);
+    } catch (error) {
+      console.error("Failed to update styles:", error);
     }
   };
 
-  const handleGenerate = async () => {
-    if (!project.analysis || !project.styles || !project.id) return;
-
-    setCurrentStep("generate");
-    setCompletedSteps(new Set(["input", "script", "style", "generate"]));
-    setProject({ ...project, status: "generating", progress: 0 });
+  const handleGenerate = async (styles: StyleOptions) => {
+    if (!projectId || !project?.generated_script) return;
 
     try {
-      const result = await generateVideo({
-        script: project.analysis.generatedScript,
-        styles: project.styles,
-        projectId: project.id,
-      });
+      await handleStyleChange(styles);
+      
+      const jobId = await generateVideo(
+        project.generated_script,
+        styles,
+        projectId,
+        project.url
+      );
 
-      setProject(prev => ({ ...prev, generationJobId: result.jobId }));
+      setProject(prev => prev ? {
+        ...prev,
+        generation_job_id: jobId,
+        status: "generating"
+      } : null);
+
+      // Start polling for status
+      const outputUrl = await pollGenerationStatus(jobId, projectId);
+      
+      setProject(prev => prev ? {
+        ...prev,
+        output_url: outputUrl,
+        status: "completed"
+      } : null);
     } catch (error) {
       console.error("Generation failed:", error);
-      setProject({ ...project, status: "error" });
+      setProject(prev => prev ? { ...prev, status: "failed" } : null);
     }
   };
-
-  // Poll for generation status
-  useEffect(() => {
-    if (!project.generationJobId || !project.id || project.status === "completed" || project.status === "error") {
-      return;
-    }
-
-    const interval = setInterval(async () => {
-      try {
-        const status = await checkGenerationStatus(project.generationJobId!, project.id!);
-
-        setProject((prev) => ({
-          ...prev,
-          progress: status.progress,
-          status: status.status === "completed" ? "completed" : "generating",
-          outputUrl: status.outputUrl,
-        }));
-
-        if (status.status === "completed" || status.status === "failed") {
-          clearInterval(interval);
-        }
-      } catch (error) {
-        console.error("Status check failed:", error);
-        clearInterval(interval);
-        setProject((prev) => ({ ...prev, status: "error" }));
-      }
-    }, 2000);
-
-    return () => clearInterval(interval);
-  }, [project.generationJobId, project.id, project.status]);
 
   const handleReset = () => {
     setCurrentStep("input");
-    setCompletedSteps(new Set(["input"]));
-    setProject({
-      styles: {
-        imageStyle: "cinematic",
-        voiceoverStyle: "professional",
-        music: "upbeat",
-        captionStyle: {
-          style: "modern",
-          position: "bottom",
-          size: "medium",
-        },
-      },
-    });
+    setProjectId(null);
+    setProject(null);
+    router.push("/", undefined, { shallow: true });
   };
 
-  const handleStepClick = (step: Step) => {
-    if (completedSteps.has(step)) {
+  const goToStep = (step: Step) => {
+    const stepOrder: Step[] = ["input", "script", "style", "generate"];
+    const currentIndex = stepOrder.indexOf(currentStep);
+    const targetIndex = stepOrder.indexOf(step);
+    
+    // Only allow going back to completed steps
+    if (targetIndex < currentIndex) {
       setCurrentStep(step);
     }
   };
 
-  const getStepStatus = (step: Step) => {
-    if (currentStep === step) {
-      return "active";
-    }
-    if (completedSteps.has(step)) {
-      return "completed";
-    }
-    return "locked";
+  const steps = [
+    { id: "input", label: "Input", icon: "1" },
+    { id: "script", label: "Script", icon: "2" },
+    { id: "style", label: "Style", icon: "3" },
+    { id: "generate", label: "Generate", icon: "4" }
+  ];
+
+  const getStepStatus = (stepId: Step) => {
+    const stepOrder: Step[] = ["input", "script", "style", "generate"];
+    const currentIndex = stepOrder.indexOf(currentStep);
+    const stepIndex = stepOrder.indexOf(stepId);
+    
+    if (stepIndex < currentIndex) return "completed";
+    if (stepIndex === currentIndex) return "active";
+    return "upcoming";
   };
 
   return (
     <>
       <Head>
-        <title>ClipPost - AI Video Transformation Platform</title>
-        <meta name="description" content="Transform any video into engaging content with AI" />
+        <title>ClipPost - AI Video Transformation</title>
+        <meta name="description" content="Transform videos with AI-powered script generation and styling" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-950 to-gray-900">
-        <div className="container mx-auto px-4 py-12">
-          <header className="text-center mb-16">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <Sparkles className="w-10 h-10 text-cyan-400" />
-              <h1 className="text-5xl font-extrabold bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">
-                ClipPost
-              </h1>
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
+        {/* Navigation */}
+        <nav className="border-b bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent">
+              ClipPost
+            </h1>
+            <div className="flex items-center gap-3">
+              <Link href="/projects">
+                <Button variant="outline" size="sm">
+                  <FolderOpen className="w-4 h-4 mr-2" />
+                  Projects
+                </Button>
+              </Link>
+              <Link href="/profile">
+                <Button variant="outline" size="sm">
+                  <User className="w-4 h-4 mr-2" />
+                  Profile
+                </Button>
+              </Link>
             </div>
-            <p className="text-xl text-gray-400 max-w-2xl mx-auto">
-              Transform videos from any platform into engaging new content with AI-powered script analysis and customizable styling
-            </p>
-          </header>
+          </div>
+        </nav>
 
-          <div className="max-w-5xl mx-auto space-y-8">
-            <div className="flex justify-center gap-4 mb-8">
-              {[
-                { step: "input" as Step, label: "1. Input" },
-                { step: "script" as Step, label: "2. Script" },
-                { step: "style" as Step, label: "3. Style" },
-                { step: "generate" as Step, label: "4. Generate" },
-              ].map((item) => {
-                const status = getStepStatus(item.step);
+        <div className="container mx-auto px-4 py-12 max-w-6xl">
+          {/* Step Indicator */}
+          <div className="mb-12">
+            <div className="flex items-center justify-between">
+              {steps.map((step, index) => {
+                const status = getStepStatus(step.id as Step);
+                const isClickable = status === "completed";
+                
                 return (
-                  <button
-                    key={item.step}
-                    onClick={() => handleStepClick(item.step)}
-                    disabled={status === "locked"}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all ${
-                      status === "active"
-                        ? "bg-gradient-to-r from-purple-600 to-cyan-600 text-white shadow-lg scale-105"
-                        : status === "completed"
-                        ? "bg-purple-600/20 text-purple-400 hover:bg-purple-600/30 cursor-pointer"
-                        : "bg-gray-800/40 text-gray-500 cursor-not-allowed opacity-50"
-                    }`}
-                  >
-                    <span className="text-sm font-semibold">{item.label}</span>
-                  </button>
+                  <div key={step.id} className="flex items-center flex-1">
+                    <button
+                      onClick={() => isClickable && goToStep(step.id as Step)}
+                      disabled={!isClickable}
+                      className={`
+                        flex flex-col items-center gap-2 transition-all
+                        ${isClickable ? "cursor-pointer hover:scale-105" : "cursor-not-allowed"}
+                      `}
+                    >
+                      <div className={`
+                        w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg transition-all
+                        ${status === "active" 
+                          ? "bg-gradient-to-r from-purple-600 to-cyan-600 text-white shadow-lg scale-110" 
+                          : status === "completed"
+                          ? "bg-purple-600 text-white shadow-md hover:shadow-lg"
+                          : "bg-gray-200 dark:bg-gray-700 text-gray-400"
+                        }
+                      `}>
+                        {step.icon}
+                      </div>
+                      <span className={`
+                        text-sm font-medium transition-colors
+                        ${status === "active" 
+                          ? "text-purple-600 dark:text-purple-400" 
+                          : status === "completed"
+                          ? "text-purple-600 dark:text-purple-400"
+                          : "text-gray-400"
+                        }
+                      `}>
+                        {step.label}
+                      </span>
+                    </button>
+                    {index < steps.length - 1 && (
+                      <div className={`
+                        flex-1 h-1 mx-4 rounded-full transition-colors
+                        ${getStepStatus(steps[index + 1].id as Step) === "completed" || getStepStatus(steps[index + 1].id as Step) === "active"
+                          ? "bg-gradient-to-r from-purple-600 to-cyan-600"
+                          : "bg-gray-200 dark:bg-gray-700"
+                        }
+                      `} />
+                    )}
+                  </div>
                 );
               })}
             </div>
+          </div>
 
+          {/* Step Content */}
+          <div className="max-w-4xl mx-auto">
             {currentStep === "input" && (
-              <VideoUrlInput
-                onAnalyze={handleAnalyze}
-                isAnalyzing={project.status === "analyzing"}
-              />
+              <VideoUrlInput onSubmit={handleVideoSubmit} />
             )}
 
-            {currentStep === "script" && project.analysis && (
+            {currentStep === "script" && project?.original_script && project?.generated_script && (
               <ScriptEditor
-                originalScript={project.analysis.originalScript}
-                generatedScript={project.analysis.generatedScript}
-                onScriptUpdate={handleScriptUpdate}
-                onContinue={() => {
-                  setCompletedSteps(new Set(["input", "script", "style"]));
-                  setCurrentStep("style");
-                }}
+                originalScript={project.original_script}
+                generatedScript={project.generated_script}
+                onScriptChange={handleScriptChange}
+                onNext={() => setCurrentStep("style")}
               />
             )}
 
-            {currentStep === "style" && project.styles && (
+            {currentStep === "style" && (
               <StyleCustomizer
-                styles={project.styles}
                 onStyleChange={handleStyleChange}
-                onGenerate={handleGenerate}
+                onNext={() => setCurrentStep("generate")}
+                initialStyles={project ? {
+                  imageStyle: project.image_style,
+                  voiceoverStyle: project.voiceover_style,
+                  music: project.music,
+                  captionStyle: project.caption_style
+                } : undefined}
               />
             )}
 
-            {currentStep === "generate" && (
+            {currentStep === "generate" && project && (
               <VideoGenerator
-                progress={project.progress || 0}
-                status={project.status || "generating"}
-                outputUrl={project.outputUrl}
+                project={project}
+                onGenerate={handleGenerate}
                 onReset={handleReset}
               />
             )}
