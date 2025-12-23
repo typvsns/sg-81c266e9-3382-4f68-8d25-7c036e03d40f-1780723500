@@ -5,10 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Youtube, Instagram, Video, Loader2, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { videoUrlSchema, type VideoUrlInput } from "@/lib/validation";
+import { videoUrlSchema, type VideoUrlInput as VideoUrlInputType } from "@/lib/validation";
 
 interface VideoUrlInputProps {
-  onSubmit: (data: { url: string; platform: "youtube" | "instagram" | "tiktok" }) => Promise<void>;
+  onSubmit: (data: VideoUrlInputType) => Promise<void>;
 }
 
 export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
@@ -20,7 +20,7 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
   const validateAndSubmit = async () => {
     try {
       // Validate input
-      const validatedData = videoUrlSchema.parse({ url, platform });
+      const validatedData = videoUrlSchema.parse({ url, platform }) as VideoUrlInputType;
       setErrors({});
       setIsLoading(true);
       

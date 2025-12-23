@@ -103,9 +103,11 @@ export default function ProjectsPage() {
       draft: { variant: "outline", label: "Draft" },
       analyzing: { variant: "secondary", label: "Analyzing" },
       analyzed: { variant: "default", label: "Analyzed" },
+      editing: { variant: "outline", label: "Editing" },
       generating: { variant: "secondary", label: "Generating" },
       completed: { variant: "default", label: "Completed" },
-      failed: { variant: "destructive", label: "Failed" }
+      failed: { variant: "destructive", label: "Failed" },
+      error: { variant: "destructive", label: "Error" }
     };
     const { variant, label } = variants[status];
     return <Badge variant={variant}>{label}</Badge>;

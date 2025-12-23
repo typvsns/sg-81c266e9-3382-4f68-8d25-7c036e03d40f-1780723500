@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { VideoProject, StyleOptions, CaptionStyle } from "@/types";
+import { VideoProject, StyleOptions, CaptionStyle, ImageStyle, VoiceoverStyle, MusicStyle } from "@/types";
 
 type VideoProjectRow = Database["public"]["Tables"]["video_projects"]["Row"];
 type VideoProjectInsert = Database["public"]["Tables"]["video_projects"]["Insert"];
@@ -23,25 +23,30 @@ function castToCaptionStyle(json: unknown): CaptionStyle {
 function rowToProject(row: VideoProjectRow): VideoProject {
   return {
     id: row.id,
-    analysis: row.original_script ? {
-      id: row.id,
-      url: row.source_url,
-      platform: row.platform as "youtube" | "instagram" | "tiktok",
-      originalScript: row.original_script,
-      generatedScript: row.generated_script || "",
-      metadata: (row.metadata as Record<string, unknown>) || {},
-      createdAt: new Date(row.created_at),
-    } : undefined,
-    styles: {
-      imageStyle: (row.image_style || "cinematic") as StyleOptions["imageStyle"],
-      voiceoverStyle: (row.voiceover_style || "professional") as StyleOptions["voiceoverStyle"],
-      music: (row.music || "upbeat") as StyleOptions["music"],
-      captionStyle: castToCaptionStyle(row.caption_style),
-    },
+    url: row.source_url,
+    platform: row.platform as "youtube" | "instagram" | "tiktok",
     status: row.status as VideoProject["status"],
+    
+    // Analysis data
+    original_script: row.original_script || undefined,
+    generated_script: row.generated_script || undefined,
+    metadata: (row.metadata as Record<string, any>) || undefined,
+    
+    // Style settings
+    image_style: (row.image_style as ImageStyle) || undefined,
+    voiceover_style: (row.voiceover_style as VoiceoverStyle) || undefined,
+    music: (row.music as MusicStyle) || undefined,
+    caption_style: row.caption_style ? castToCaptionStyle(row.caption_style) : undefined,
+    
+    // Generation status
     progress: row.progress || 0,
-    outputUrl: row.output_url || undefined,
-    generationJobId: row.generation_job_id || undefined,
+    generation_job_id: row.generation_job_id || undefined,
+    output_url: row.output_url || undefined,
+    
+    // Metadata
+    user_id: row.user_id || undefined,
+    created_at: row.created_at,
+    updated_at: row.updated_at || undefined
   };
 }
 

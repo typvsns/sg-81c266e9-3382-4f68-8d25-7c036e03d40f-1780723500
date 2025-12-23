@@ -67,7 +67,11 @@ export default function Home() {
       setProject(newProject);
 
       // Analyze video
-      const analysis = await analyzeVideo(data.url, data.platform, newProject.id);
+      const analysis = await analyzeVideo({
+        url: data.url, 
+        platform: data.platform, 
+        projectId: newProject.id
+      });
       
       setProject(prev => prev ? {
         ...prev,
