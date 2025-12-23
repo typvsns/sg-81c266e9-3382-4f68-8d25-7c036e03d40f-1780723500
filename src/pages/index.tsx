@@ -1,14 +1,19 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Head from "next/head";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import { StyleCustomizer } from "@/components/StyleCustomizer";
 import { VideoGenerator } from "@/components/VideoGenerator";
 import { VideoProject, StyleOptions } from "@/types";
+import { analyzeVideo } from "@/services/videoAnalysis";
+import { generateVideo, checkGenerationStatus } from "@/services/videoGeneration";
 import { Sparkles } from "lucide-react";
 
+type Step = "input" | "script" | "style" | "generate";
+
 export default function Home() {
-  const [currentStep, setCurrentStep] = useState<"input" | "script" | "style" | "generate">("input");
+  const [currentStep, setCurrentStep] = useState<Step>("input");
+  const [completedSteps, setCompletedSteps] = useState<Set<Step>>(new Set(["input"]));
   const [project, setProject] = useState<Partial<VideoProject>>({
     styles: {
       imageStyle: "cinematic",
@@ -21,28 +26,34 @@ export default function Home() {
       },
     },
   });
+  const [generationJobId, setGenerationJobId] = useState<string | null>(null);
 
   const handleAnalyze = async (url: string, platform: "youtube" | "instagram" | "tiktok") => {
-    setProject({
-      ...project,
-      analysis: {
-        id: Date.now().toString(),
-        url,
-        platform,
-        originalScript: "Welcome to our channel! Today we're going to explore an amazing topic that will change your perspective. Let's dive right in and discover something incredible together. This journey is going to be fascinating, and I can't wait to share it with you.",
-        generatedScript: "Hey there! Ready for something amazing? Today we're exploring a topic that'll blow your mind. Let's jump in and discover something incredible. This is going to be epic, and I'm so excited to share this journey with you!",
-        metadata: {
-          title: "Sample Video",
-          duration: 60,
-          thumbnail: "https://images.unsplash.com/photo-1611162616475-46b635cb6868?w=800",
-        },
-        createdAt: new Date(),
-      },
-    });
+    setProject({ ...project, status: "analyzing" });
 
-    setTimeout(() => {
+    try {
+      const result = await analyzeVideo({ url, platform });
+
+      setProject({
+        ...project,
+        analysis: {
+          id: result.id,
+          url,
+          platform,
+          originalScript: result.originalScript,
+          generatedScript: result.generatedScript,
+          metadata: result.metadata,
+          createdAt: new Date(),
+        },
+        status: undefined,
+      });
+
+      setCompletedSteps(new Set(["input", "script"]));
       setCurrentStep("script");
-    }, 2000);
+    } catch (error) {
+      console.error("Analysis failed:", error);
+      setProject({ ...project, status: "error" });
+    }
   };
 
   const handleScriptUpdate = (script: string) => {
@@ -61,30 +72,61 @@ export default function Home() {
     setProject({ ...project, styles });
   };
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
+    if (!project.analysis || !project.styles) return;
+
     setCurrentStep("generate");
+    setCompletedSteps(new Set(["input", "script", "style", "generate"]));
     setProject({ ...project, status: "generating", progress: 0 });
 
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += 5;
-      setProject((prev) => ({ ...prev, progress }));
+    try {
+      const result = await generateVideo({
+        script: project.analysis.generatedScript,
+        styles: project.styles,
+        videoId: project.analysis.id,
+      });
 
-      if (progress >= 100) {
-        clearInterval(interval);
-        setTimeout(() => {
-          setProject((prev) => ({
-            ...prev,
-            status: "completed",
-            outputUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-          }));
-        }, 1000);
-      }
-    }, 200);
+      setGenerationJobId(result.jobId);
+    } catch (error) {
+      console.error("Generation failed:", error);
+      setProject({ ...project, status: "error" });
+    }
   };
+
+  // Poll for generation status
+  useEffect(() => {
+    if (!generationJobId || project.status === "completed" || project.status === "error") {
+      return;
+    }
+
+    const interval = setInterval(async () => {
+      try {
+        const status = await checkGenerationStatus(generationJobId);
+
+        setProject((prev) => ({
+          ...prev,
+          progress: status.progress,
+          status: status.status === "completed" ? "completed" : "generating",
+          outputUrl: status.outputUrl,
+        }));
+
+        if (status.status === "completed" || status.status === "failed") {
+          clearInterval(interval);
+        }
+      } catch (error) {
+        console.error("Status check failed:", error);
+        clearInterval(interval);
+        setProject((prev) => ({ ...prev, status: "error" }));
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [generationJobId, project.status]);
 
   const handleReset = () => {
     setCurrentStep("input");
+    setCompletedSteps(new Set(["input"]));
+    setGenerationJobId(null);
     setProject({
       styles: {
         imageStyle: "cinematic",
@@ -97,6 +139,22 @@ export default function Home() {
         },
       },
     });
+  };
+
+  const handleStepClick = (step: Step) => {
+    if (completedSteps.has(step)) {
+      setCurrentStep(step);
+    }
+  };
+
+  const getStepStatus = (step: Step) => {
+    if (currentStep === step) {
+      return "active";
+    }
+    if (completedSteps.has(step)) {
+      return "completed";
+    }
+    return "locked";
   };
 
   return (
@@ -123,30 +181,29 @@ export default function Home() {
           <div className="max-w-5xl mx-auto space-y-8">
             <div className="flex justify-center gap-4 mb-8">
               {[
-                { step: "input", label: "1. Input" },
-                { step: "script", label: "2. Script" },
-                { step: "style", label: "3. Style" },
-                { step: "generate", label: "4. Generate" },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all ${
-                    currentStep === item.step
-                      ? "bg-gradient-to-r from-purple-600 to-cyan-600 text-white"
-                      : currentStep === "input" && item.step === "input"
-                      ? "bg-purple-600/20 text-purple-400"
-                      : currentStep === "script" && (item.step === "input" || item.step === "script")
-                      ? "bg-purple-600/20 text-purple-400"
-                      : currentStep === "style" && item.step !== "generate"
-                      ? "bg-purple-600/20 text-purple-400"
-                      : currentStep === "generate"
-                      ? "bg-purple-600/20 text-purple-400"
-                      : "bg-gray-800/40 text-gray-500"
-                  }`}
-                >
-                  <span className="text-sm font-semibold">{item.label}</span>
-                </div>
-              ))}
+                { step: "input" as Step, label: "1. Input" },
+                { step: "script" as Step, label: "2. Script" },
+                { step: "style" as Step, label: "3. Style" },
+                { step: "generate" as Step, label: "4. Generate" },
+              ].map((item) => {
+                const status = getStepStatus(item.step);
+                return (
+                  <button
+                    key={item.step}
+                    onClick={() => handleStepClick(item.step)}
+                    disabled={status === "locked"}
+                    className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all ${
+                      status === "active"
+                        ? "bg-gradient-to-r from-purple-600 to-cyan-600 text-white shadow-lg scale-105"
+                        : status === "completed"
+                        ? "bg-purple-600/20 text-purple-400 hover:bg-purple-600/30 cursor-pointer"
+                        : "bg-gray-800/40 text-gray-500 cursor-not-allowed opacity-50"
+                    }`}
+                  >
+                    <span className="text-sm font-semibold">{item.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
             {currentStep === "input" && (
@@ -161,7 +218,10 @@ export default function Home() {
                 originalScript={project.analysis.originalScript}
                 generatedScript={project.analysis.generatedScript}
                 onScriptUpdate={handleScriptUpdate}
-                onContinue={() => setCurrentStep("style")}
+                onContinue={() => {
+                  setCompletedSteps(new Set(["input", "script", "style"]));
+                  setCurrentStep("style");
+                }}
               />
             )}
 
