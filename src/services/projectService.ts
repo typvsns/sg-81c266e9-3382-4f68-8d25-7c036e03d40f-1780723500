@@ -72,6 +72,7 @@ export async function createProject(url: string, platform: "youtube" | "instagra
     source_url: url,
     platform,
     status: "draft",
+    aspect_ratio: "9:16", // Default to vertical video format (most common for social media)
   };
 
   const { data, error } = await supabase
