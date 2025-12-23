@@ -97,8 +97,8 @@ export default async function handler(
       title,
       description,
       thumbnail,
-      duration: 0, // API doesn't provide duration
-      author: "TikTok User", // API doesn't provide author info in this response
+      duration: 0,
+      author: "TikTok User",
       downloadUrl,
       videoUrl,
       username: "TikTok User",

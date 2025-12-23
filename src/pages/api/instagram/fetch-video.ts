@@ -85,7 +85,7 @@ export default async function handler(
       description: post.caption?.text || "",
       username: post.user?.username || post.owner?.username || "Unknown",
       videoUrl,
-      transcript: post.caption?.text || "", // Use caption as transcript
+      transcript: post.caption?.text || "", // Use caption as initial transcript
     };
 
     return res.status(200).json(result);
