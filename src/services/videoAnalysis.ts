@@ -83,6 +83,22 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
       };
     }
 
+    // Validate that we have content to work with
+    if (!originalScript || originalScript.trim().length === 0) {
+      // Fallback to description if available
+      if (metadata.description && metadata.description.trim().length > 0) {
+        originalScript = metadata.description;
+      } else {
+        throw new Error(
+          "No script or description found for this video. Please try a different video with captions or a description."
+        );
+      }
+    }
+
+    // Log for debugging
+    console.log("Original script length:", originalScript.length);
+    console.log("Original script preview:", originalScript.substring(0, 200));
+
     // 2. AI Analysis & Script Generation
     const aiResponse = await fetch("/api/ai/analyze-script", {
       method: "POST",
@@ -114,7 +130,6 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
       originalScript,
       generatedScript: aiData.generatedScript,
       metadata: fullMetadata,
-      // Return specific fields for easy UI access
       title: metadata.title,
       description: metadata.description,
       thumbnail: metadata.thumbnail
