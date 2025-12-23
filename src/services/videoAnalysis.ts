@@ -79,7 +79,7 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
         description: data.description,
         thumbnail: data.thumbnail,
         username: data.username,
-        videoUrl: data.videoUrl,
+        videoUrl: data.downloadUrl,
         originalData: data
       };
     }
