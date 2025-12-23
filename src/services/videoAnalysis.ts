@@ -68,30 +68,29 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to fetch TikTok video");
+        const error = await response.json();
+        throw new Error(error.error || "Failed to fetch TikTok video");
       }
-      
-      const data = await response.json();
-      console.log("🎬 TikTok API Response:", JSON.stringify(data, null, 2));
-      
-      originalScript = data.transcript || data.description || "";
-      metadata = {
-        title: data.title,
-        description: data.description,
-        thumbnail: data.thumbnail,
-        username: data.username || data.author,
-        videoUrl: data.videoUrl || data.downloadUrl || data.play || data.video_url,
-        downloadUrl: data.downloadUrl || data.videoUrl || data.play || data.video_url,
-        originalData: data
-      };
-      
+
+      metadata = await response.json();
+      console.log("🎬 TikTok API Response:", JSON.stringify(metadata, null, 2));
       console.log("📦 Metadata created:", {
         hasVideoUrl: !!metadata.videoUrl,
         videoUrl: metadata.videoUrl,
         hasDescription: !!metadata.description,
-        description: metadata.description?.substring(0, 100)
+        description: metadata.description,
       });
+
+      // Check if we got valid data from the API
+      if (!metadata.videoUrl && !metadata.description) {
+        throw new Error(
+          "TikTok API returned empty data. This usually means:\n" +
+          "1. The RapidAPI subscription is not active\n" +
+          "2. The video might be private or unavailable\n" +
+          "3. The API endpoint structure has changed\n\n" +
+          "Please verify your RapidAPI subscription is active for the TikTok Scraper API."
+        );
+      }
     }
 
     // Validate that we have content to work with
