@@ -28,7 +28,7 @@ const getImagenAspectRatio = (aspectRatio: string): string => {
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse<ImagenResponse | { error: string }>
+  res: NextApiResponse<ImagenResponse | { error: string; details?: string }>
 ) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
