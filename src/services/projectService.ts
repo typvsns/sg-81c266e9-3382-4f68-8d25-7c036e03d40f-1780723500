@@ -1,10 +1,23 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { VideoProject, StyleOptions } from "@/types";
+import { VideoProject, StyleOptions, CaptionStyle } from "@/types";
 
 type VideoProjectRow = Database["public"]["Tables"]["video_projects"]["Row"];
 type VideoProjectInsert = Database["public"]["Tables"]["video_projects"]["Insert"];
 type VideoProjectUpdate = Database["public"]["Tables"]["video_projects"]["Update"];
+type Json = Database["public"]["Tables"]["video_projects"]["Insert"]["metadata"];
+
+// Helper to safely cast JSON to specific types
+function castToCaptionStyle(json: unknown): CaptionStyle {
+  const defaultStyle: CaptionStyle = {
+    style: "modern",
+    position: "bottom",
+    size: "medium",
+  };
+  
+  if (!json || typeof json !== "object") return defaultStyle;
+  return json as CaptionStyle;
+}
 
 // Convert database row to VideoProject type
 function rowToProject(row: VideoProjectRow): VideoProject {
@@ -16,18 +29,14 @@ function rowToProject(row: VideoProjectRow): VideoProject {
       platform: row.platform as "youtube" | "instagram" | "tiktok",
       originalScript: row.original_script,
       generatedScript: row.generated_script || "",
-      metadata: row.metadata as Record<string, unknown>,
+      metadata: (row.metadata as Record<string, unknown>) || {},
       createdAt: new Date(row.created_at),
     } : undefined,
     styles: {
       imageStyle: (row.image_style || "cinematic") as StyleOptions["imageStyle"],
       voiceoverStyle: (row.voiceover_style || "professional") as StyleOptions["voiceoverStyle"],
       music: (row.music || "upbeat") as StyleOptions["music"],
-      captionStyle: (row.caption_style as StyleOptions["captionStyle"]) || {
-        style: "modern",
-        position: "bottom",
-        size: "medium",
-      },
+      captionStyle: castToCaptionStyle(row.caption_style),
     },
     status: row.status as VideoProject["status"],
     progress: row.progress || 0,
@@ -65,7 +74,7 @@ export async function updateProjectAnalysis(
   const update: VideoProjectUpdate = {
     original_script: originalScript,
     generated_script: generatedScript,
-    metadata,
+    metadata: metadata as unknown as Json,
     status: "analyzed",
   };
 

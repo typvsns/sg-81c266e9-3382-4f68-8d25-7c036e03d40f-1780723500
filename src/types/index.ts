@@ -5,55 +5,35 @@ export interface VideoAnalysis {
   originalScript: string;
   generatedScript: string;
   metadata: {
-    title: string;
-    duration: number;
-    thumbnail: string;
+    title?: string;
+    duration?: number;
+    thumbnail?: string;
+    views?: number;
+    author?: string;
+    [key: string]: unknown;
   };
   createdAt: Date;
 }
 
-export interface StyleOptions {
-  imageStyle: ImageStyle;
-  voiceoverStyle: VoiceoverStyle;
-  music: MusicStyle;
-  captionStyle: CaptionStyle;
-}
-
-export type ImageStyle = 
-  | "cinematic"
-  | "minimal"
-  | "vibrant"
-  | "documentary"
-  | "animated"
-  | "artistic";
-
-export type VoiceoverStyle = 
-  | "professional"
-  | "energetic"
-  | "calm"
-  | "dramatic"
-  | "casual"
-  | "authoritative";
-
-export type MusicStyle = 
-  | "upbeat"
-  | "ambient"
-  | "epic"
-  | "chill"
-  | "corporate"
-  | "none";
-
 export interface CaptionStyle {
-  style: "bold" | "minimal" | "modern" | "classic" | "animated";
+  style: "modern" | "classic" | "bold";
   position: "top" | "center" | "bottom";
   size: "small" | "medium" | "large";
 }
 
+export interface StyleOptions {
+  imageStyle: "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic";
+  voiceoverStyle: "professional" | "energetic" | "calm" | "dramatic" | "casual" | "authoritative";
+  music: "upbeat" | "ambient" | "epic" | "chill" | "corporate" | "none";
+  captionStyle: CaptionStyle;
+}
+
 export interface VideoProject {
-  id: string;
-  analysis: VideoAnalysis;
-  styles: StyleOptions;
-  status: "analyzing" | "editing" | "generating" | "completed" | "error";
+  id?: string;
+  analysis?: VideoAnalysis;
+  styles?: StyleOptions;
+  status?: "draft" | "analyzing" | "analyzed" | "editing" | "generating" | "completed" | "error";
+  progress?: number;
   outputUrl?: string;
-  progress: number;
+  generationJobId?: string;
 }
