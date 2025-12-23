@@ -1,107 +1,117 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+interface AnalyzeScriptRequest {
+  originalScript: string;
+  platform: "youtube" | "instagram" | "tiktok";
+  videoMetadata?: Record<string, unknown>;
+}
+
+interface AnalyzeScriptResponse {
+  generatedScript: string;
+  grokInsights: string;
+  model: string;
+}
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse
+  res: NextApiResponse<AnalyzeScriptResponse | { error: string }>
 ) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { originalScript, platform, videoMetadata } = req.body;
+  const { originalScript, platform, videoMetadata } = req.body as AnalyzeScriptRequest;
 
   if (!originalScript) {
     return res.status(400).json({ error: "Original script is required" });
   }
 
+  const openaiKey = process.env.OPENAI_API_KEY;
+  const grokKey = process.env.GROK_API_KEY;
+
+  if (!openaiKey && !grokKey) {
+    return res.status(500).json({ error: "No AI API keys configured" });
+  }
+
   try {
-    const prompt = `You are an expert video script writer. Analyze this ${platform} video script and create an improved, engaging version optimized for short-form content.
+    let generatedScript = "";
+    let grokInsights = "";
+    let model = "";
 
-Original Script:
-${originalScript}
-
-${videoMetadata ? `Video Context: ${JSON.stringify(videoMetadata)}` : ""}
-
-Create a new script that:
-1. Maintains the core message and key points
-2. Uses hook-driven opening (first 3 seconds must grab attention)
-3. Has clear structure: Hook → Value → CTA
-4. Uses conversational, direct language
-5. Optimized for ${platform} audience
-6. Length: 30-90 seconds when spoken
-7. Include suggestions for visual cues in [brackets]
-
-Return ONLY the new script, no explanations.`;
-
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4-turbo-preview",
-      messages: [
-        {
-          role: "system",
-          content: "You are an expert video script writer specializing in viral short-form content."
-        },
-        {
-          role: "user",
-          content: prompt
-        }
-      ],
-      temperature: 0.8,
-      max_tokens: 1000,
-    });
-
-    const generatedScript = completion.choices[0]?.message?.content || "";
-
-    // Use Grok for additional analysis if available
-    let grokInsights = null;
-    if (process.env.GROK_API_KEY) {
+    // Use Grok for initial analysis and insights
+    if (grokKey) {
       try {
         const grokResponse = await fetch("https://api.x.ai/v1/chat/completions", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${process.env.GROK_API_KEY}`,
+            "Authorization": `Bearer ${grokKey}`,
           },
           body: JSON.stringify({
+            model: "grok-beta",
             messages: [
               {
                 role: "system",
-                content: "You are Grok, analyzing viral video content trends."
+                content: `You are an expert video content analyst. Analyze video scripts and provide insights on how to improve them for ${platform} platform.`
               },
               {
                 role: "user",
-                content: `Analyze this script for viral potential and suggest 3 key improvements:\n\n${generatedScript}`
+                content: `Analyze this ${platform} video script and provide insights on:\n1. Key themes and messages\n2. Audience engagement potential\n3. Viral elements\n4. Areas for improvement\n\nScript:\n${originalScript.substring(0, 2000)}`
               }
             ],
-            model: "grok-beta",
             temperature: 0.7,
           }),
         });
 
         if (grokResponse.ok) {
           const grokData = await grokResponse.json();
-          grokInsights = grokData.choices[0]?.message?.content;
+          grokInsights = grokData.choices[0]?.message?.content || "No insights generated";
+          model = "grok-beta";
         }
       } catch (error) {
         console.error("Grok API error:", error);
-        // Continue without Grok insights
+        grokInsights = "Grok analysis unavailable";
       }
+    }
+
+    // Use OpenAI to generate improved script
+    if (openaiKey) {
+      const openai = new OpenAI({ apiKey: openaiKey });
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `You are a professional video script writer. Transform the given script into an engaging, platform-optimized version for ${platform}. Maintain the core message but make it more compelling, concise, and suitable for the platform's audience.`
+          },
+          {
+            role: "user",
+            content: `Original Script:\n${originalScript}\n\n${grokInsights ? `Grok Insights:\n${grokInsights}\n\n` : ""}Create an improved version of this script that:\n1. Hooks viewers in the first 3 seconds\n2. Uses dynamic language and pacing\n3. Includes clear call-to-action\n4. Optimized for ${platform} format\n5. Maintains authenticity and value`
+          }
+        ],
+        temperature: 0.8,
+        max_tokens: 2000,
+      });
+
+      generatedScript = completion.choices[0]?.message?.content || originalScript;
+      model = model ? `${model} + gpt-4o-mini` : "gpt-4o-mini";
+    } else {
+      // Fallback to basic transformation if only Grok is available
+      generatedScript = originalScript;
+      model = model || "none";
     }
 
     return res.status(200).json({
       generatedScript,
       grokInsights,
-      model: "gpt-4-turbo-preview",
+      model,
     });
   } catch (error) {
-    console.error("Script analysis error:", error);
-    return res.status(500).json({
-      error: "Failed to analyze script",
-      details: error instanceof Error ? error.message : "Unknown error"
+    console.error("AI analysis error:", error);
+    return res.status(500).json({ 
+      error: error instanceof Error ? error.message : "Failed to analyze script" 
     });
   }
 }
