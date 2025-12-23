@@ -25,7 +25,7 @@ export default async function handler(
 
   try {
     const response = await fetch(
-      "https://tiktok-scraper7.p.rapidapi.com/",
+      "https://tiktok-scraper7.p.rapidapi.com/video/info",
       {
         method: "POST",
         headers: {
