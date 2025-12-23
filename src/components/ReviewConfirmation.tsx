@@ -1,0 +1,164 @@
+import { Button } from "@/components/ui/button";
+import type { VideoProject, SceneDescription, StyleOptions } from "@/types";
+
+interface ReviewConfirmationProps {
+  project: VideoProject;
+  script: string;
+  scenes: SceneDescription[];
+  styles: StyleOptions;
+  onGenerate: () => void;
+  onBack: () => void;
+}
+
+export function ReviewConfirmation({
+  project,
+  script,
+  scenes,
+  styles,
+  onGenerate,
+  onBack,
+}: ReviewConfirmationProps) {
+  const formatStyleName = (value: string) => {
+    return value
+      .split(/[-_]/)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" ");
+  };
+
+  return (
+    <div className="w-full space-y-6">
+      {/* Header */}
+      <div className="text-center">
+        <h2 className="text-3xl font-bold text-white mb-2">Review & Confirm</h2>
+        <p className="text-gray-300">Review all settings before generating your video</p>
+      </div>
+
+      {/* Video Info */}
+      <div className="card-enhanced rounded-xl p-6">
+        <h3 className="text-xl font-bold text-white mb-4">📹 Source Video</h3>
+        <div className="flex items-start gap-4">
+          {project.video_thumbnail && (
+            <img
+              src={project.video_thumbnail}
+              alt={project.video_title || "Video"}
+              className="w-40 h-24 object-cover rounded-lg border-2 border-purple-700/50"
+            />
+          )}
+          <div className="flex-1">
+            <h4 className="font-bold text-lg text-white mb-1 line-clamp-2">
+              {project.video_title || "Untitled"}
+            </h4>
+            <p className="text-sm text-gray-400 mb-2">
+              Platform: <span className="text-cyan-400 font-semibold capitalize">{project.platform}</span>
+            </p>
+            {project.video_duration && (
+              <p className="text-sm text-gray-400">
+                Duration: <span className="text-white">{project.video_duration}</span>
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Style Settings */}
+      <div className="card-enhanced rounded-xl p-6">
+        <h3 className="text-xl font-bold text-white mb-4">🎨 Video Settings</h3>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div>
+            <p className="text-sm text-gray-400 mb-1">Aspect Ratio</p>
+            <p className="text-white font-semibold">{styles.aspectRatio}</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-400 mb-1">Image Style</p>
+            <p className="text-white font-semibold">{formatStyleName(styles.imageStyle)}</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-400 mb-1">Voiceover</p>
+            <p className="text-white font-semibold">{formatStyleName(styles.voiceoverStyle)}</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-400 mb-1">Music</p>
+            <p className="text-white font-semibold">{formatStyleName(styles.music)}</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-400 mb-1">Caption Style</p>
+            <p className="text-white font-semibold">{formatStyleName(styles.captionStyle)}</p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-400 mb-1">Caption Position</p>
+            <p className="text-white font-semibold">{formatStyleName(styles.captionPosition)}</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Script Preview */}
+      <div className="card-enhanced rounded-xl p-6">
+        <h3 className="text-xl font-bold text-white mb-4">📝 Script</h3>
+        <div className="bg-[#1a1428] rounded-lg p-4 max-h-[300px] overflow-y-auto">
+          <p className="text-gray-200 whitespace-pre-wrap leading-relaxed text-sm">
+            {script}
+          </p>
+        </div>
+      </div>
+
+      {/* Scenes Preview */}
+      {scenes && scenes.length > 0 && (
+        <div className="card-enhanced rounded-xl p-6">
+          <h3 className="text-xl font-bold text-white mb-4">🎬 Scenes ({scenes.length})</h3>
+          <div className="space-y-3 max-h-[400px] overflow-y-auto">
+            {scenes.map((scene) => (
+              <div key={scene.sceneNumber} className="bg-[#1a1428] rounded-lg p-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h4 className="font-bold text-white">
+                    Scene {scene.sceneNumber}
+                  </h4>
+                  <span className="text-xs text-cyan-400 font-semibold">
+                    {scene.timestamp} ({scene.duration}s)
+                  </span>
+                </div>
+                <p className="text-sm text-gray-300 mb-2 line-clamp-2">
+                  {scene.visualDescription}
+                </p>
+                <div className="flex gap-2 text-xs">
+                  <span className="px-2 py-1 bg-purple-700/30 text-purple-300 rounded">
+                    {scene.imageStyle}
+                  </span>
+                  <span className="px-2 py-1 bg-purple-700/30 text-purple-300 rounded">
+                    {scene.cameraAngle}
+                  </span>
+                  <span className="px-2 py-1 bg-purple-700/30 text-purple-300 rounded">
+                    {scene.mood}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Action Buttons */}
+      <div className="flex gap-3 pt-4">
+        <Button
+          variant="outline"
+          onClick={onBack}
+          className="btn-secondary flex-1 py-6 text-base"
+        >
+          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          Back to Styles
+        </Button>
+        <Button
+          onClick={onGenerate}
+          className="btn-primary flex-1 py-6 text-base font-bold"
+        >
+          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Generate Video
+        </Button>
+      </div>
+    </div>
+  );
+}

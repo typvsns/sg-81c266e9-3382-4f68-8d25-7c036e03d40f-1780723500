@@ -3,7 +3,20 @@ export type Platform = "youtube" | "instagram" | "tiktok";
 export interface VideoAnalysis {
   originalScript: string;
   generatedScript: string;
+  scenes: SceneDescription[];
   metadata: Record<string, any>;
+}
+
+export interface SceneDescription {
+  sceneNumber: number;
+  timestamp: string;
+  duration: number;
+  narration: string;
+  visualDescription: string;
+  imageStyle: string;
+  cameraAngle: string;
+  lighting: string;
+  mood: string;
 }
 
 export interface VideoMetadata {
@@ -20,6 +33,7 @@ export interface VideoMetadata {
 export type CaptionStyle = "modern" | "classic" | "minimal" | "bold";
 export type CaptionPosition = "top" | "center" | "bottom";
 export type CaptionSize = "small" | "medium" | "large";
+export type AspectRatio = "16:9" | "9:16" | "1:1" | "4:5" | "4:3";
 
 export type ImageStyle = "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic";
 export type VoiceoverStyle = "professional" | "energetic" | "calm" | "dramatic" | "casual" | "authoritative";
@@ -32,6 +46,7 @@ export interface StyleOptions {
   captionStyle: CaptionStyle;
   captionPosition: CaptionPosition;
   captionSize: CaptionSize;
+  aspectRatio: AspectRatio;
 }
 
 // Flat structure matching Supabase DB row for easier frontend usage
@@ -44,6 +59,7 @@ export interface VideoProject {
   // Analysis data
   original_script?: string;
   generated_script?: string;
+  scenes?: SceneDescription[];
   metadata?: Record<string, any>;
   
   // Video Metadata (from analysis)
@@ -56,9 +72,10 @@ export interface VideoProject {
   image_style?: ImageStyle;
   voiceover_style?: VoiceoverStyle;
   music_style?: MusicStyle;
-  caption_style?: CaptionStyle; // Keep for backward compatibility or complex objects
+  caption_style?: CaptionStyle;
   caption_position?: CaptionPosition;
   caption_size?: CaptionSize;
+  aspect_ratio?: AspectRatio;
   
   // Generation status
   progress?: number;

@@ -44,6 +44,7 @@ export type Database = {
       }
       video_projects: {
         Row: {
+          aspect_ratio: string | null
           caption_style: Json | null
           created_at: string | null
           error_message: string | null
@@ -57,6 +58,7 @@ export type Database = {
           output_url: string | null
           platform: string
           progress: number | null
+          scenes: Json | null
           source_url: string
           status: string | null
           updated_at: string | null
@@ -64,6 +66,7 @@ export type Database = {
           voiceover_style: string | null
         }
         Insert: {
+          aspect_ratio?: string | null
           caption_style?: Json | null
           created_at?: string | null
           error_message?: string | null
@@ -77,6 +80,7 @@ export type Database = {
           output_url?: string | null
           platform: string
           progress?: number | null
+          scenes?: Json | null
           source_url: string
           status?: string | null
           updated_at?: string | null
@@ -84,6 +88,7 @@ export type Database = {
           voiceover_style?: string | null
         }
         Update: {
+          aspect_ratio?: string | null
           caption_style?: Json | null
           created_at?: string | null
           error_message?: string | null
@@ -97,6 +102,7 @@ export type Database = {
           output_url?: string | null
           platform?: string
           progress?: number | null
+          scenes?: Json | null
           source_url?: string
           status?: string | null
           updated_at?: string | null

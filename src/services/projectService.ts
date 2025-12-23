@@ -133,8 +133,9 @@ export async function updateProjectStyles(projectId: string, styles: StyleOption
     .update({
       image_style: styles.imageStyle,
       voiceover_style: styles.voiceoverStyle,
-      music: styles.music, // Column name is 'music', not 'music_style'
-      caption_style: captionConfig as any, // Cast to any/Json to satisfy Supabase types
+      music: styles.music,
+      caption_style: captionConfig as any,
+      aspect_ratio: styles.aspectRatio,
       status: "analyzed"
     })
     .eq("id", projectId);

@@ -15,6 +15,7 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
     captionStyle: "modern",
     captionPosition: "bottom",
     captionSize: "medium",
+    aspectRatio: "9:16",
   });
 
   const imageStyles = [
@@ -44,6 +45,14 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
     { id: "none", name: "No Music", desc: "Silent background" },
   ];
 
+  const aspectRatios = [
+    { id: "16:9", name: "16:9", desc: "YouTube Landscape", platform: "YouTube" },
+    { id: "9:16", name: "9:16", desc: "TikTok / Instagram Reels", platform: "TikTok/IG" },
+    { id: "1:1", name: "1:1", desc: "Instagram Feed Square", platform: "Instagram" },
+    { id: "4:5", name: "4:5", desc: "Instagram Feed Portrait", platform: "Instagram" },
+    { id: "4:3", name: "4:3", desc: "Classic / Facebook", platform: "Classic" },
+  ];
+
   const captionStyles = [
     { id: "modern", name: "Modern", preview: "Bold sans-serif" },
     { id: "classic", name: "Classic", preview: "Traditional serif" },
@@ -65,6 +74,36 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
 
   return (
     <div className="w-full space-y-8">
+      {/* Aspect Ratio Selection */}
+      <div className="space-y-4">
+        <h3 className="text-lg font-bold text-white">Aspect Ratio</h3>
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          {aspectRatios.map((ratio) => (
+            <button
+              key={ratio.id}
+              onClick={() => setStyles({ ...styles, aspectRatio: ratio.id as any })}
+              className={`
+                card-enhanced p-4 rounded-xl text-left transition-all relative overflow-hidden
+                ${styles.aspectRatio === ratio.id 
+                  ? "ring-2 ring-cyan-400 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 shadow-lg shadow-cyan-500/25" 
+                  : "hover:bg-[#2d2240] hover:ring-1 hover:ring-purple-400/50"}
+              `}
+            >
+              {styles.aspectRatio === ratio.id && (
+                <div className="absolute top-2 right-2">
+                  <svg className="w-5 h-5 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                </div>
+              )}
+              <div className="font-bold text-white text-xl mb-1">{ratio.name}</div>
+              <div className="text-sm text-gray-300 mb-1">{ratio.desc}</div>
+              <div className="text-xs text-cyan-300 font-semibold">{ratio.platform}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Image Style */}
       <div className="space-y-4">
         <h3 className="text-lg font-bold text-white">Image Style</h3>
@@ -74,10 +113,19 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
               key={style.id}
               onClick={() => setStyles({ ...styles, imageStyle: style.id as any })}
               className={`
-                card-enhanced p-4 rounded-xl text-left transition-all
-                ${styles.imageStyle === style.id ? "ring-2 ring-purple-500 bg-purple-900/20" : "hover:bg-[#2d2240]"}
+                card-enhanced p-4 rounded-xl text-left transition-all relative overflow-hidden
+                ${styles.imageStyle === style.id 
+                  ? "ring-2 ring-cyan-400 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 shadow-lg shadow-cyan-500/25" 
+                  : "hover:bg-[#2d2240] hover:ring-1 hover:ring-purple-400/50"}
               `}
             >
+              {styles.imageStyle === style.id && (
+                <div className="absolute top-2 right-2">
+                  <svg className="w-5 h-5 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                </div>
+              )}
               <div className="font-semibold text-white mb-1">{style.name}</div>
               <div className="text-sm text-gray-400">{style.desc}</div>
             </button>
@@ -94,10 +142,19 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
               key={style.id}
               onClick={() => setStyles({ ...styles, voiceoverStyle: style.id as any })}
               className={`
-                card-enhanced p-4 rounded-xl text-left transition-all
-                ${styles.voiceoverStyle === style.id ? "ring-2 ring-purple-500 bg-purple-900/20" : "hover:bg-[#2d2240]"}
+                card-enhanced p-4 rounded-xl text-left transition-all relative overflow-hidden
+                ${styles.voiceoverStyle === style.id 
+                  ? "ring-2 ring-cyan-400 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 shadow-lg shadow-cyan-500/25" 
+                  : "hover:bg-[#2d2240] hover:ring-1 hover:ring-purple-400/50"}
               `}
             >
+              {styles.voiceoverStyle === style.id && (
+                <div className="absolute top-2 right-2">
+                  <svg className="w-5 h-5 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                </div>
+              )}
               <div className="font-semibold text-white mb-1">{style.name}</div>
               <div className="text-sm text-gray-400">{style.desc}</div>
             </button>
@@ -114,10 +171,19 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
               key={option.id}
               onClick={() => setStyles({ ...styles, music: option.id as any })}
               className={`
-                card-enhanced p-4 rounded-xl text-left transition-all
-                ${styles.music === option.id ? "ring-2 ring-purple-500 bg-purple-900/20" : "hover:bg-[#2d2240]"}
+                card-enhanced p-4 rounded-xl text-left transition-all relative overflow-hidden
+                ${styles.music === option.id 
+                  ? "ring-2 ring-cyan-400 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 shadow-lg shadow-cyan-500/25" 
+                  : "hover:bg-[#2d2240] hover:ring-1 hover:ring-purple-400/50"}
               `}
             >
+              {styles.music === option.id && (
+                <div className="absolute top-2 right-2">
+                  <svg className="w-5 h-5 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
+                </div>
+              )}
               <div className="font-semibold text-white mb-1">{option.name}</div>
               <div className="text-sm text-gray-400">{option.desc}</div>
             </button>
@@ -138,12 +204,19 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
                 key={style.id}
                 onClick={() => setStyles({ ...styles, captionStyle: style.id as any })}
                 className={`
-                  p-3 rounded-lg border-2 transition-all
+                  p-3 rounded-lg border-2 transition-all relative overflow-hidden
                   ${styles.captionStyle === style.id 
-                    ? "border-purple-500 bg-purple-900/20" 
-                    : "border-purple-700/40 bg-[#2a1f3f] hover:border-purple-600"}
+                    ? "border-cyan-400 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 shadow-lg shadow-cyan-500/25" 
+                    : "border-purple-700/40 bg-[#2a1f3f] hover:border-purple-500/60"}
                 `}
               >
+                {styles.captionStyle === style.id && (
+                  <div className="absolute top-1 right-1">
+                    <svg className="w-4 h-4 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                )}
                 <div className="font-semibold text-white text-sm mb-1">{style.name}</div>
                 <div className="text-xs text-gray-400">{style.preview}</div>
               </button>
@@ -160,12 +233,19 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
                 key={pos.id}
                 onClick={() => setStyles({ ...styles, captionPosition: pos.id as any })}
                 className={`
-                  p-4 rounded-lg border-2 transition-all flex flex-col items-center gap-2
+                  p-4 rounded-lg border-2 transition-all flex flex-col items-center gap-2 relative overflow-hidden
                   ${styles.captionPosition === pos.id 
-                    ? "border-purple-500 bg-purple-900/20" 
-                    : "border-purple-700/40 bg-[#2a1f3f] hover:border-purple-600"}
+                    ? "border-cyan-400 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 shadow-lg shadow-cyan-500/25" 
+                    : "border-purple-700/40 bg-[#2a1f3f] hover:border-purple-500/60"}
                 `}
               >
+                {styles.captionPosition === pos.id && (
+                  <div className="absolute top-1 right-1">
+                    <svg className="w-4 h-4 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                )}
                 <span className="text-2xl">{pos.icon}</span>
                 <span className="text-sm font-semibold text-white">{pos.name}</span>
               </button>
@@ -182,12 +262,19 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
                 key={size.id}
                 onClick={() => setStyles({ ...styles, captionSize: size.id as any })}
                 className={`
-                  p-4 rounded-lg border-2 transition-all
+                  p-4 rounded-lg border-2 transition-all relative overflow-hidden
                   ${styles.captionSize === size.id 
-                    ? "border-purple-500 bg-purple-900/20" 
-                    : "border-purple-700/40 bg-[#2a1f3f] hover:border-purple-600"}
+                    ? "border-cyan-400 bg-gradient-to-br from-cyan-500/20 to-purple-500/20 shadow-lg shadow-cyan-500/25" 
+                    : "border-purple-700/40 bg-[#2a1f3f] hover:border-purple-500/60"}
                 `}
               >
+                {styles.captionSize === size.id && (
+                  <div className="absolute top-1 right-1">
+                    <svg className="w-4 h-4 text-cyan-400" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                )}
                 <span className="text-sm font-semibold text-white">{size.name}</span>
               </button>
             ))}

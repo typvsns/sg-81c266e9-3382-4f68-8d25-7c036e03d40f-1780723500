@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import OpenAI from "openai";
+import type { SceneDescription } from "@/types";
 
 interface AnalyzeScriptRequest {
   originalScript: string;
@@ -14,6 +15,7 @@ interface AnalyzeScriptRequest {
 
 interface AnalyzeScriptResponse {
   generatedScript: string;
+  scenes: SceneDescription[];
   grokInsights: string;
   model: string;
 }
@@ -66,6 +68,7 @@ export default async function handler(
 
   try {
     let generatedScript = "";
+    let scenes: SceneDescription[] = [];
     let grokInsights = "";
     let model = "";
 
@@ -167,7 +170,7 @@ Provide insights on:
       }
     }
 
-    // Use OpenAI to generate improved viral script
+    // Use OpenAI to generate improved viral script AND scene descriptions
     if (openaiKey) {
       const openai = new OpenAI({ apiKey: openaiKey });
 
@@ -176,7 +179,7 @@ Provide insights on:
         messages: [
           {
             role: "system",
-            content: `You are a world-class viral video script writer specializing in ${platform} content. You create scripts that maximize engagement, retention, and monetization potential.
+            content: `You are a world-class viral video script writer AND cinematographer specializing in ${platform} content. You create scripts that maximize engagement, retention, and monetization potential, along with detailed scene-by-scene visual descriptions.
 
 ${viralGuidePrinciples}
 
@@ -185,44 +188,76 @@ CRITICAL DURATION REQUIREMENTS:
 - Target duration: ${targetDuration}
 - If original is 49-60 seconds, the new script MUST be 61-65 seconds (monetization threshold)
 - Match pacing and word count to hit target duration precisely
-- Count approximate speaking time: ~150 words per minute average`
+- Count approximate speaking time: ~150 words per minute average
+
+SCENE BREAKDOWN REQUIREMENTS:
+- Break the script into 5-8 distinct scenes (every 5-10 seconds)
+- For each scene, provide detailed visual description
+- Include camera angles, lighting, mood, and specific imagery
+- Make visuals compelling and platform-appropriate
+- Ensure visual continuity between scenes`
           },
           {
             role: "user",
-            content: `Transform this ${platform} video script into a VIRAL, MONETIZATION-OPTIMIZED version.
+            content: `Transform this ${platform} video script into a VIRAL, MONETIZATION-OPTIMIZED version WITH detailed scene descriptions.
 
 ORIGINAL SCRIPT (${videoDuration ? `${videoDuration}s` : "unknown duration"}):
 ${originalScript}
 
 ${grokInsights ? `EXPERT ANALYSIS:\n${grokInsights}\n\n` : ""}
 
-CREATE AN IMPROVED VIRAL SCRIPT THAT:
+OUTPUT FORMAT (JSON):
+{
+  "script": "The complete voiceover script text...",
+  "scenes": [
+    {
+      "sceneNumber": 1,
+      "timestamp": "0:00-0:05",
+      "duration": 5,
+      "narration": "Text spoken during this scene",
+      "visualDescription": "Detailed description of what's shown on screen",
+      "imageStyle": "cinematic/vibrant/minimal/etc",
+      "cameraAngle": "close-up/wide shot/aerial/etc",
+      "lighting": "dramatic/bright/moody/etc",
+      "mood": "exciting/mysterious/uplifting/etc"
+    }
+  ]
+}
 
-1. ⚡ HOOK (0-3s): Start with an IMMEDIATE pattern interrupt or bold statement that stops the scroll
+REQUIREMENTS:
+1. ⚡ HOOK (0-3s): Start with an IMMEDIATE pattern interrupt or bold statement
 2. 📈 EMOTIONAL ARC: Build tension, create peaks and valleys, deliver satisfying resolution
 3. 🎯 ENGAGEMENT: Use direct "you" language, questions, suspense, calls-to-action
 4. ⏱️ DURATION: ${targetDuration} - THIS IS CRITICAL FOR MONETIZATION
 5. 🔥 VIRALITY: Incorporate relatability, controversy, utility, or entertainment value
 6. 📱 ${platform.toUpperCase()} OPTIMIZATION: Fast-paced, trendy language, platform-specific style
+7. 🎬 VISUAL STORYTELLING: Each scene should be visually distinct and compelling
 
-STRUCTURE YOUR SCRIPT:
-- Hook (3s): [Attention-grabbing opener]
-- Build (main content): [Core message with pattern interrupts every 3-5s]
-- Peak (climax): [Most important point or revelation]
-- CTA (ending): [Clear call-to-action]
-
-Generate ONLY the script text, formatted for voiceover. No labels, no stage directions, just the actual words to be spoken. Make it sound natural, conversational, and energetic.`
+Generate ONLY valid JSON with the script and detailed scene breakdowns.`
           }
         ],
         temperature: 0.85,
-        max_tokens: 2500,
+        max_tokens: 4000,
+        response_format: { type: "json_object" }
       });
 
-      generatedScript = completion.choices[0]?.message?.content || originalScript;
+      const responseContent = completion.choices[0]?.message?.content || "{}";
+      
+      try {
+        const parsed = JSON.parse(responseContent);
+        generatedScript = parsed.script || originalScript;
+        scenes = parsed.scenes || [];
+      } catch (parseError) {
+        console.error("Failed to parse AI response:", parseError);
+        generatedScript = originalScript;
+        scenes = [];
+      }
+
       model = model ? `${model} + gpt-4o-mini` : "gpt-4o-mini";
     } else {
       // Fallback to basic transformation if only Grok is available
       generatedScript = originalScript;
+      scenes = [];
       model = model || "none";
     }
 
@@ -231,6 +266,7 @@ Generate ONLY the script text, formatted for voiceover. No labels, no stage dire
     
     return res.status(200).json({
       generatedScript: generatedScript + metadata,
+      scenes,
       grokInsights,
       model,
     });
