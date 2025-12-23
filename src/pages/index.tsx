@@ -15,7 +15,7 @@ import {
   updateProjectStyles,
   getProject 
 } from "@/services/projectService";
-import type { VideoProject, StyleOptions } from "@/types";
+import type { VideoProject, StyleOptions, ImageStyle, VoiceoverStyle, MusicStyle, CaptionStyle } from "@/types";
 import { useRouter } from "next/router";
 
 type Step = "input" | "script" | "style" | "generate";
@@ -285,20 +285,32 @@ export default function Home() {
             {currentStep === "style" && (
               <StyleCustomizer
                 onStyleChange={handleStyleChange}
-                onNext={() => setCurrentStep("generate")}
-                initialStyles={project ? {
-                  imageStyle: project.image_style,
-                  voiceoverStyle: project.voiceover_style,
-                  music: project.music,
-                  captionStyle: project.caption_style
-                } : undefined}
+                onGenerate={() => handleGenerate({
+                  imageStyle: project?.image_style || "cinematic",
+                  voiceoverStyle: project?.voiceover_style || "professional",
+                  music: project?.music || "none",
+                  captionStyle: project?.caption_style || { style: "modern", position: "bottom", size: "medium" }
+                })}
+                styles={project ? {
+                  imageStyle: project.image_style || "cinematic",
+                  voiceoverStyle: project.voiceover_style || "professional",
+                  music: project.music || "none",
+                  captionStyle: project.caption_style || { style: "modern", position: "bottom", size: "medium" }
+                } : {
+                  imageStyle: "cinematic",
+                  voiceoverStyle: "professional",
+                  music: "none",
+                  captionStyle: { style: "modern", position: "bottom", size: "medium" }
+                }}
               />
             )}
 
             {currentStep === "generate" && project && (
               <VideoGenerator
-                project={project}
-                onGenerate={handleGenerate}
+                status={project.status === "completed" ? "completed" : project.status === "failed" ? "error" : "generating"}
+                progress={project.progress || 0}
+                outputUrl={project.output_url}
+                error={project.status === "failed" ? "Generation failed" : undefined}
                 onReset={handleReset}
               />
             )}

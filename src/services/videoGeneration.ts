@@ -5,60 +5,69 @@ export interface VideoGenerationRequest {
   script: string;
   styles: StyleOptions;
   projectId: string;
+  sourceUrl: string;
 }
 
-export interface VideoGenerationResponse {
+export interface GenerationStatusResponse {
   jobId: string;
-  estimatedTime: number;
-}
-
-export interface GenerationStatus {
   status: "pending" | "processing" | "completed" | "failed";
   progress: number;
   outputUrl?: string;
-  error?: string;
 }
 
-export async function generateVideo(request: VideoGenerationRequest): Promise<VideoGenerationResponse> {
-  // Update status to generating
-  await updateProjectStatus(request.projectId, "generating", 0);
-
+export async function generateVideo(
+  script: string,
+  styles: StyleOptions,
+  projectId: string,
+  sourceUrl: string
+): Promise<string> {
+  // Simulate API call to start generation
   const response = await fetch("/api/generate-video", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
+    body: JSON.stringify({
+      script,
+      styles,
+      projectId,
+      sourceUrl
+    })
   });
 
   if (!response.ok) {
-    await updateProjectStatus(request.projectId, "error");
-    throw new Error(`Generation failed: ${response.statusText}`);
+    throw new Error("Failed to start video generation");
   }
 
-  const result: VideoGenerationResponse = await response.json();
-
-  // Update project with job ID
-  await updateProjectStatus(request.projectId, "generating", 0, result.jobId);
-
-  return result;
+  const data = await response.json();
+  return data.jobId;
 }
 
-export async function checkGenerationStatus(jobId: string, projectId: string): Promise<GenerationStatus> {
-  const response = await fetch(`/api/generate-video/status?jobId=${jobId}`);
+export async function pollGenerationStatus(jobId: string, projectId: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const poll = async () => {
+      try {
+        const response = await fetch(`/api/generate-video/status?jobId=${jobId}`);
+        const data = await response.json();
 
-  if (!response.ok) {
-    throw new Error(`Status check failed: ${response.statusText}`);
-  }
+        // Update local project status if needed
+        if (data.status === "processing") {
+          await updateProjectStatus(projectId, "generating", data.progress);
+        }
 
-  const status: GenerationStatus = await response.json();
+        if (data.status === "completed" && data.outputUrl) {
+          await updateProjectStatus(projectId, "completed", 100, data.outputUrl);
+          resolve(data.outputUrl);
+        } else if (data.status === "failed") {
+          await updateProjectStatus(projectId, "error");
+          reject(new Error("Video generation failed"));
+        } else {
+          // Continue polling
+          setTimeout(poll, 2000);
+        }
+      } catch (error) {
+        reject(error);
+      }
+    };
 
-  // Update project status based on generation status
-  if (status.status === "completed" && status.outputUrl) {
-    await updateProjectStatus(projectId, "completed", 100, jobId, status.outputUrl);
-  } else if (status.status === "failed") {
-    await updateProjectStatus(projectId, "error", status.progress, jobId);
-  } else {
-    await updateProjectStatus(projectId, "generating", status.progress, jobId);
-  }
-
-  return status;
+    poll();
+  });
 }

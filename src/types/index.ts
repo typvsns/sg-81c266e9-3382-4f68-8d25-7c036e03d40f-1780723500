@@ -1,22 +1,13 @@
+export type Platform = "youtube" | "instagram" | "tiktok";
+
 export interface VideoAnalysis {
-  id: string;
-  url: string;
-  platform: "youtube" | "instagram" | "tiktok";
   originalScript: string;
   generatedScript: string;
-  metadata: {
-    title?: string;
-    duration?: number;
-    thumbnail?: string;
-    views?: number;
-    author?: string;
-    [key: string]: unknown;
-  };
-  createdAt: Date;
+  metadata: Record<string, any>;
 }
 
 export interface CaptionStyle {
-  style: "modern" | "classic" | "bold";
+  style: "modern" | "classic" | "bold" | "minimal" | "outline" | "shadow";
   position: "top" | "center" | "bottom";
   size: "small" | "medium" | "large";
 }
@@ -32,12 +23,31 @@ export interface StyleOptions {
   captionStyle: CaptionStyle;
 }
 
+// Flat structure matching Supabase DB row for easier frontend usage
 export interface VideoProject {
-  id?: string;
-  analysis?: VideoAnalysis;
-  styles?: StyleOptions;
-  status?: "draft" | "analyzing" | "analyzed" | "editing" | "generating" | "completed" | "error";
+  id: string;
+  url: string;
+  platform: Platform;
+  status: "draft" | "analyzing" | "analyzed" | "editing" | "generating" | "completed" | "failed" | "error";
+  
+  // Analysis data
+  original_script?: string;
+  generated_script?: string;
+  metadata?: Record<string, any>;
+  
+  // Style settings
+  image_style?: ImageStyle;
+  voiceover_style?: VoiceoverStyle;
+  music?: MusicStyle;
+  caption_style?: CaptionStyle;
+  
+  // Generation status
   progress?: number;
-  outputUrl?: string;
-  generationJobId?: string;
+  generation_job_id?: string;
+  output_url?: string;
+  
+  // Metadata
+  user_id?: string;
+  created_at: string;
+  updated_at?: string;
 }

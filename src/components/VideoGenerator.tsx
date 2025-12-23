@@ -2,140 +2,98 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Video, Download, RefreshCw, CheckCircle2 } from "lucide-react";
-import { VideoProject } from "@/types";
+import { Loader2, Play, Download, RotateCcw, CheckCircle2, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface VideoGeneratorProps {
+  status: "generating" | "completed" | "error";
   progress: number;
-  status: VideoProject["status"];
   outputUrl?: string;
+  error?: string;
   onReset: () => void;
 }
 
-export function VideoGenerator({ progress, status, outputUrl, onReset }: VideoGeneratorProps) {
-  const [displayProgress, setDisplayProgress] = useState(0);
+export function VideoGenerator({ 
+  status, 
+  progress, 
+  outputUrl, 
+  error,
+  onReset 
+}: VideoGeneratorProps) {
+  const [localProgress, setLocalProgress] = useState(progress);
 
+  // Smooth progress animation
   useEffect(() => {
-    if (progress > displayProgress) {
-      const interval = setInterval(() => {
-        setDisplayProgress((prev) => {
-          if (prev >= progress) {
-            clearInterval(interval);
-            return progress;
-          }
-          return prev + 1;
-        });
-      }, 50);
-      return () => clearInterval(interval);
-    }
-  }, [progress, displayProgress]);
-
-  const statusConfig = {
-    analyzing: {
-      color: "bg-blue-500/20 text-blue-400 border-blue-500/50",
-      label: "Analyzing",
-    },
-    editing: {
-      color: "bg-purple-500/20 text-purple-400 border-purple-500/50",
-      label: "Editing",
-    },
-    generating: {
-      color: "bg-blue-500/20 text-blue-400 border-blue-500/50",
-      label: "Generating",
-    },
-    completed: {
-      color: "bg-green-500/20 text-green-400 border-green-500/50",
-      label: "Complete",
-    },
-    error: {
-      color: "bg-red-500/20 text-red-400 border-red-500/50",
-      label: "Error",
-    },
-  };
-
-  const currentStatus = statusConfig[status];
-  const isProcessing = ["analyzing", "editing", "generating"].includes(status);
+    setLocalProgress(progress);
+  }, [progress]);
 
   return (
-    <Card className="p-8 bg-gradient-to-br from-purple-950/20 to-cyan-950/20 border-purple-500/20">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Video className="w-6 h-6 text-cyan-400" />
-            <h3 className="text-xl font-bold text-white">Video Generation</h3>
-          </div>
-          <Badge className={currentStatus.color}>{currentStatus.label}</Badge>
-        </div>
-
-        {isProcessing && (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Processing your video...</span>
-                <span className="text-white font-semibold">{displayProgress}%</span>
+    <Card className="p-8 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm border-2">
+      <div className="space-y-8 text-center">
+        {status === "generating" && (
+          <div className="space-y-6">
+            <div className="relative w-32 h-32 mx-auto">
+              <div className="absolute inset-0 border-4 border-gray-200 dark:border-gray-700 rounded-full" />
+              <div className="absolute inset-0 border-4 border-purple-600 rounded-full border-t-transparent animate-spin" />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Loader2 className="w-12 h-12 text-purple-600 animate-pulse" />
               </div>
-              <Progress value={displayProgress} className="h-3" />
+            </div>
+            
+            <div>
+              <h2 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent mb-2">
+                Generating Your Video
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400">
+                AI is weaving together your script, visuals, and voiceover...
+              </p>
             </div>
 
-            <div className="bg-black/40 border border-purple-500/30 rounded-lg p-4">
-              <div className="space-y-2 text-sm text-gray-400">
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${displayProgress >= 20 ? "bg-green-400" : "bg-gray-600"}`} />
-                  <span>Analyzing script structure</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${displayProgress >= 40 ? "bg-green-400" : "bg-gray-600"}`} />
-                  <span>Generating visual assets</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${displayProgress >= 60 ? "bg-green-400" : "bg-gray-600"}`} />
-                  <span>Creating voiceover</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${displayProgress >= 80 ? "bg-green-400" : "bg-gray-600"}`} />
-                  <span>Adding music and captions</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className={`w-2 h-2 rounded-full ${displayProgress >= 100 ? "bg-green-400" : "bg-gray-600"}`} />
-                  <span>Finalizing video</span>
-                </div>
-              </div>
+            <div className="max-w-md mx-auto space-y-2">
+              <Progress value={localProgress} className="h-2" />
+              <p className="text-sm text-gray-500 font-medium">{localProgress}% Complete</p>
             </div>
           </div>
         )}
 
         {status === "completed" && outputUrl && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-center py-8">
-              <CheckCircle2 className="w-16 h-16 text-green-400" />
+          <div className="space-y-6 animate-in fade-in zoom-in duration-500">
+            <div className="w-20 h-20 bg-green-100 dark:bg-green-900/20 rounded-full flex items-center justify-center mx-auto text-green-600 dark:text-green-400">
+              <CheckCircle2 className="w-10 h-10" />
             </div>
-            <div className="text-center space-y-2">
-              <h4 className="text-lg font-semibold text-white">Your video is ready!</h4>
-              <p className="text-gray-400 text-sm">Download or preview your generated video</p>
+
+            <div>
+              <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
+                Video Ready!
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400">
+                Your masterpiece has been successfully created.
+              </p>
             </div>
-            <div className="bg-black/40 border border-gray-700 rounded-lg overflow-hidden">
-              <video
-                src={outputUrl}
-                controls
-                className="w-full aspect-video"
-              />
-            </div>
-            <div className="flex gap-3">
-              <Button
-                className="flex-1 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500"
-                size="lg"
+
+            <div className="aspect-video w-full max-w-2xl mx-auto rounded-xl overflow-hidden shadow-2xl bg-black">
+              <video 
+                src={outputUrl} 
+                controls 
+                className="w-full h-full object-contain"
+                poster="/og-image.png"
               >
-                <Download className="w-4 h-4 mr-2" />
-                Download Video
+                Your browser does not support the video tag.
+              </video>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
+              <Button 
+                asChild
+                className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white px-8"
+              >
+                <a href={outputUrl} download="clippost-video.mp4" target="_blank" rel="noopener noreferrer">
+                  <Download className="w-4 h-4 mr-2" />
+                  Download Video
+                </a>
               </Button>
-              <Button
-                onClick={onReset}
-                variant="outline"
-                className="border-gray-600 text-gray-300 hover:bg-gray-800"
-                size="lg"
-              >
-                <RefreshCw className="w-4 h-4 mr-2" />
+              <Button variant="outline" onClick={onReset}>
+                <RotateCcw className="w-4 h-4 mr-2" />
                 Create Another
               </Button>
             </div>
@@ -143,17 +101,30 @@ export function VideoGenerator({ progress, status, outputUrl, onReset }: VideoGe
         )}
 
         {status === "error" && (
-          <div className="text-center space-y-4 py-8">
-            <div className="text-red-400 text-lg font-semibold">
-              Something went wrong during generation
+          <div className="space-y-6">
+            <div className="w-20 h-20 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto text-red-600 dark:text-red-400">
+              <AlertCircle className="w-10 h-10" />
             </div>
-            <p className="text-gray-400 text-sm">Please try again or contact support if the issue persists</p>
-            <Button
-              onClick={onReset}
-              variant="outline"
-              className="border-gray-600 text-gray-300 hover:bg-gray-800"
-            >
-              <RefreshCw className="w-4 h-4 mr-2" />
+
+            <div>
+              <h2 className="text-2xl font-bold text-red-600 dark:text-red-400 mb-2">
+                Generation Failed
+              </h2>
+              <p className="text-gray-600 dark:text-gray-400">
+                {error || "Something went wrong while generating your video."}
+              </p>
+            </div>
+
+            <Alert variant="destructive" className="max-w-md mx-auto">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error Details</AlertTitle>
+              <AlertDescription>
+                Please check your script and settings, then try again.
+              </AlertDescription>
+            </Alert>
+
+            <Button variant="outline" onClick={onReset} className="mt-4">
+              <RotateCcw className="w-4 h-4 mr-2" />
               Try Again
             </Button>
           </div>
