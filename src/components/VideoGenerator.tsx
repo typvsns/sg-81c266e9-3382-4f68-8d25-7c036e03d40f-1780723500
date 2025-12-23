@@ -4,10 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Video, Download, RefreshCw, CheckCircle2 } from "lucide-react";
+import { VideoProject } from "@/types";
 
 interface VideoGeneratorProps {
   progress: number;
-  status: "generating" | "completed" | "error";
+  status: VideoProject["status"];
   outputUrl?: string;
   onReset: () => void;
 }
@@ -31,6 +32,14 @@ export function VideoGenerator({ progress, status, outputUrl, onReset }: VideoGe
   }, [progress, displayProgress]);
 
   const statusConfig = {
+    analyzing: {
+      color: "bg-blue-500/20 text-blue-400 border-blue-500/50",
+      label: "Analyzing",
+    },
+    editing: {
+      color: "bg-purple-500/20 text-purple-400 border-purple-500/50",
+      label: "Editing",
+    },
     generating: {
       color: "bg-blue-500/20 text-blue-400 border-blue-500/50",
       label: "Generating",
@@ -46,6 +55,7 @@ export function VideoGenerator({ progress, status, outputUrl, onReset }: VideoGe
   };
 
   const currentStatus = statusConfig[status];
+  const isProcessing = ["analyzing", "editing", "generating"].includes(status);
 
   return (
     <Card className="p-8 bg-gradient-to-br from-purple-950/20 to-cyan-950/20 border-purple-500/20">
@@ -58,7 +68,7 @@ export function VideoGenerator({ progress, status, outputUrl, onReset }: VideoGe
           <Badge className={currentStatus.color}>{currentStatus.label}</Badge>
         </div>
 
-        {status === "generating" && (
+        {isProcessing && (
           <div className="space-y-4">
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
