@@ -21,6 +21,8 @@ function castToCaptionStyle(json: unknown): CaptionStyle {
 
 // Convert database row to VideoProject type
 function rowToProject(row: VideoProjectRow): VideoProject {
+  const captionStyle = row.caption_style ? castToCaptionStyle(row.caption_style) : undefined;
+  
   return {
     id: row.id,
     url: row.source_url,
@@ -36,7 +38,9 @@ function rowToProject(row: VideoProjectRow): VideoProject {
     image_style: (row.image_style as ImageStyle) || undefined,
     voiceover_style: (row.voiceover_style as VoiceoverStyle) || undefined,
     music_style: (row.music as MusicStyle) || undefined,
-    caption_style: row.caption_style ? castToCaptionStyle(row.caption_style) : undefined,
+    caption_style: captionStyle,
+    caption_position: captionStyle?.position,
+    caption_size: captionStyle?.size,
     
     // Generation status
     progress: row.progress || 0,
@@ -112,8 +116,6 @@ export async function updateProjectStyles(projectId: string, styles: StyleOption
     voiceover_style: styles.voiceoverStyle,
     music: styles.music,
     caption_style: styles.captionStyle as unknown as Database["public"]["Tables"]["video_projects"]["Update"]["caption_style"],
-    caption_position: styles.captionPosition,
-    caption_size: styles.captionSize,
   };
 
   const { data, error } = await supabase
