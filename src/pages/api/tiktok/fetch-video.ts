@@ -14,10 +14,10 @@ export default async function handler(
     return res.status(400).json({ error: "URL is required" });
   }
 
-  const rapidApiKey = process.env.RAPIDAPI_KEY;
+  const rapidApiKey = process.env.RAPID_API_KEY;
 
   if (!rapidApiKey) {
-    console.error("RAPIDAPI_KEY is not configured");
+    console.error("RAPID_API_KEY is not configured");
     return res.status(500).json({ 
       error: "TikTok API is not configured. Please add your RapidAPI key to continue." 
     });
