@@ -99,7 +99,7 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
     <div className="w-full space-y-6">
       {/* Platform Selector */}
       <div>
-        <label className="block text-sm font-semibold text-white mb-3">
+        <label className="block text-sm font-semibold text-white mb-3 drop-shadow">
           Select Platform
         </label>
         <div className="grid grid-cols-3 gap-3">
@@ -116,11 +116,11 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
               <div className={`text-3xl ${selectedPlatform === platform.id ? "scale-110" : ""} transition-transform`}>
                 {platform.icon}
               </div>
-              <span className="text-sm font-semibold text-white">
+              <span className="text-sm font-semibold text-gray-900">
                 {platform.name}
               </span>
               {selectedPlatform === platform.id && (
-                <div className="absolute top-2 right-2 w-5 h-5 bg-purple-500 rounded-full flex items-center justify-center">
+                <div className="absolute top-2 right-2 w-5 h-5 bg-cyan-400 rounded-full flex items-center justify-center shadow-lg">
                   <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                   </svg>
@@ -134,7 +134,7 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
       {/* URL Input */}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="video-url" className="block text-sm font-semibold text-white mb-2">
+          <label htmlFor="video-url" className="block text-sm font-semibold text-white mb-2 drop-shadow">
             Video URL
           </label>
           <input
@@ -146,7 +146,7 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
             className="input-enhanced w-full px-4 py-3 rounded-lg text-base"
             disabled={isLoading}
           />
-          <p className="mt-2 text-sm text-gray-400">
+          <p className="mt-2 text-sm text-white/80 drop-shadow">
             {selectedPlatform === "youtube" && "e.g., https://youtube.com/watch?v=..."}
             {selectedPlatform === "instagram" && "e.g., https://instagram.com/p/..."}
             {selectedPlatform === "tiktok" && "e.g., https://tiktok.com/@username/video/..."}
@@ -154,8 +154,8 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
         </div>
 
         {error && (
-          <div className="p-4 bg-red-500/10 border-2 border-red-500/50 rounded-lg">
-            <p className="text-red-400 text-sm font-medium">{error}</p>
+          <div className="p-4 bg-red-500/90 border-2 border-red-400 rounded-lg shadow-lg">
+            <p className="text-white text-sm font-medium">{error}</p>
           </div>
         )}
 

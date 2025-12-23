@@ -187,15 +187,15 @@ export default function Home() {
         <meta name="description" content="Transform any video into engaging content with AI" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-purple-600 via-purple-500 to-cyan-400">
+      <div className="min-h-screen bg-gradient-to-br from-[#39077e] to-[#6a0aef]">
         {/* Header */}
-        <header className="border-b border-white/10 bg-black/20 backdrop-blur-md">
+        <header className="border-b border-gray-200 bg-white shadow-sm">
           <div className="container mx-auto px-4 py-4 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
-              <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-cyan-400 rounded-lg flex items-center justify-center">
+              <div className="w-10 h-10 bg-gradient-to-br from-[#39077e] to-[#6a0aef] rounded-lg flex items-center justify-center shadow-lg">
                 <span className="text-white font-bold text-xl">C</span>
               </div>
-              <h1 className="text-2xl font-bold bg-gradient-to-r from-purple-300 to-cyan-300 bg-clip-text text-transparent font-['Outfit']">
+              <h1 className="text-2xl font-bold text-gray-900 font-['Outfit']">
                 ClipPost
               </h1>
             </Link>
@@ -203,15 +203,15 @@ export default function Home() {
             <div className="flex items-center gap-2">
               <Link 
                 href="/projects"
-                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors backdrop-blur-sm"
+                className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
               >
-                <FolderOpen className="w-5 h-5 text-white" />
+                <FolderOpen className="w-5 h-5 text-gray-900" />
               </Link>
               <Link 
                 href="/profile"
-                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors backdrop-blur-sm"
+                className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors"
               >
-                <User className="w-5 h-5 text-white" />
+                <User className="w-5 h-5 text-gray-900" />
               </Link>
             </div>
           </div>
@@ -220,10 +220,10 @@ export default function Home() {
         <main className="container mx-auto px-4 py-12">
           {/* Hero Section */}
           <div className="text-center mb-12 animate-fade-in">
-            <h2 className="text-5xl md:text-6xl font-bold text-white mb-4 font-['Outfit']">
+            <h2 className="text-5xl md:text-6xl font-bold text-white mb-4 font-['Outfit'] drop-shadow-2xl">
               Transform Videos with AI
             </h2>
-            <p className="text-xl text-purple-100 max-w-2xl mx-auto font-['JetBrains_Mono']">
+            <p className="text-xl text-white/90 max-w-2xl mx-auto font-['JetBrains_Mono'] drop-shadow-lg">
               Paste a video URL, get AI-generated scripts with scene breakdowns, and create stunning new content
             </p>
           </div>
@@ -241,12 +241,12 @@ export default function Home() {
                     onClick={() => handleStepClick(step)}
                     disabled={!isClickable}
                     className={`
-                      w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all duration-300
+                      w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all duration-300 shadow-lg
                       ${isCurrent
-                        ? "bg-white text-purple-900 scale-110 shadow-lg shadow-white/50"
+                        ? "bg-cyan-400 text-white scale-110 shadow-cyan-400/50"
                         : isCompleted
-                        ? "bg-cyan-400 text-purple-900 hover:scale-105 cursor-pointer"
-                        : "bg-white/20 text-white/60 cursor-not-allowed"}
+                        ? "bg-white text-purple-700 hover:scale-105 cursor-pointer"
+                        : "bg-white/30 text-white/60 cursor-not-allowed"}
                     `}
                   >
                     {index + 1}
@@ -255,8 +255,8 @@ export default function Home() {
                     <div
                       className={`w-12 h-1 transition-all duration-300 ${
                         steps.indexOf(currentStep) > index
-                          ? "bg-cyan-400"
-                          : "bg-white/20"
+                          ? "bg-white"
+                          : "bg-white/30"
                       }`}
                     />
                   )}
@@ -329,8 +329,8 @@ export default function Home() {
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-white/10 bg-black/20 backdrop-blur-md mt-20">
-          <div className="container mx-auto px-4 py-6 text-center text-purple-100">
+        <footer className="border-t border-gray-200 bg-white shadow-sm mt-20">
+          <div className="container mx-auto px-4 py-6 text-center text-gray-700">
             <p className="font-['JetBrains_Mono']">© 2025 ClipPost. AI-Powered Video Transformation.</p>
           </div>
         </footer>

@@ -29,31 +29,31 @@ export function ReviewConfirmation({
     <div className="w-full space-y-6">
       {/* Header */}
       <div className="text-center">
-        <h2 className="text-3xl font-bold text-white mb-2">Review & Confirm</h2>
-        <p className="text-gray-300">Review all settings before generating your video</p>
+        <h2 className="text-3xl font-bold text-white drop-shadow-lg mb-2">Review & Confirm</h2>
+        <p className="text-white/90 drop-shadow">Review all settings before generating your video</p>
       </div>
 
       {/* Video Info */}
       <div className="card-enhanced rounded-xl p-6">
-        <h3 className="text-xl font-bold text-white mb-4">📹 Source Video</h3>
+        <h3 className="text-xl font-bold text-gray-900 mb-4">📹 Source Video</h3>
         <div className="flex items-start gap-4">
           {project.video_thumbnail && (
             <img
               src={project.video_thumbnail}
               alt={project.video_title || "Video"}
-              className="w-40 h-24 object-cover rounded-lg border-2 border-purple-700/50"
+              className="w-40 h-24 object-cover rounded-lg border-2 border-purple-300 shadow-lg"
             />
           )}
           <div className="flex-1">
-            <h4 className="font-bold text-lg text-white mb-1 line-clamp-2">
+            <h4 className="font-bold text-lg text-gray-900 mb-1 line-clamp-2">
               {project.video_title || "Untitled"}
             </h4>
-            <p className="text-sm text-gray-400 mb-2">
-              Platform: <span className="text-cyan-400 font-semibold capitalize">{project.platform}</span>
+            <p className="text-sm text-gray-600 mb-2">
+              Platform: <span className="text-cyan-600 font-semibold capitalize">{project.platform}</span>
             </p>
             {project.video_duration && (
-              <p className="text-sm text-gray-400">
-                Duration: <span className="text-white">{project.video_duration}</span>
+              <p className="text-sm text-gray-600">
+                Duration: <span className="text-gray-900">{project.video_duration}</span>
               </p>
             )}
           </div>
@@ -62,40 +62,40 @@ export function ReviewConfirmation({
 
       {/* Style Settings */}
       <div className="card-enhanced rounded-xl p-6">
-        <h3 className="text-xl font-bold text-white mb-4">🎨 Video Settings</h3>
+        <h3 className="text-xl font-bold text-gray-900 mb-4">🎨 Video Settings</h3>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <div>
-            <p className="text-sm text-gray-400 mb-1">Aspect Ratio</p>
-            <p className="text-white font-semibold">{styles.aspectRatio}</p>
+            <p className="text-sm text-gray-600 mb-1">Aspect Ratio</p>
+            <p className="text-gray-900 font-semibold">{styles.aspectRatio}</p>
           </div>
           <div>
-            <p className="text-sm text-gray-400 mb-1">Image Style</p>
-            <p className="text-white font-semibold">{formatStyleName(styles.imageStyle)}</p>
+            <p className="text-sm text-gray-600 mb-1">Image Style</p>
+            <p className="text-gray-900 font-semibold">{formatStyleName(styles.imageStyle)}</p>
           </div>
           <div>
-            <p className="text-sm text-gray-400 mb-1">Voiceover</p>
-            <p className="text-white font-semibold">{formatStyleName(styles.voiceoverStyle)}</p>
+            <p className="text-sm text-gray-600 mb-1">Voiceover</p>
+            <p className="text-gray-900 font-semibold">{formatStyleName(styles.voiceoverStyle)}</p>
           </div>
           <div>
-            <p className="text-sm text-gray-400 mb-1">Music</p>
-            <p className="text-white font-semibold">{formatStyleName(styles.music)}</p>
+            <p className="text-sm text-gray-600 mb-1">Music</p>
+            <p className="text-gray-900 font-semibold">{formatStyleName(styles.music)}</p>
           </div>
           <div>
-            <p className="text-sm text-gray-400 mb-1">Caption Style</p>
-            <p className="text-white font-semibold">{formatStyleName(styles.captionStyle)}</p>
+            <p className="text-sm text-gray-600 mb-1">Caption Style</p>
+            <p className="text-gray-900 font-semibold">{formatStyleName(styles.captionStyle)}</p>
           </div>
           <div>
-            <p className="text-sm text-gray-400 mb-1">Caption Position</p>
-            <p className="text-white font-semibold">{formatStyleName(styles.captionPosition)}</p>
+            <p className="text-sm text-gray-600 mb-1">Caption Position</p>
+            <p className="text-gray-900 font-semibold">{formatStyleName(styles.captionPosition)}</p>
           </div>
         </div>
       </div>
 
       {/* Script Preview */}
       <div className="card-enhanced rounded-xl p-6">
-        <h3 className="text-xl font-bold text-white mb-4">📝 Script</h3>
-        <div className="bg-[#1a1428] rounded-lg p-4 max-h-[300px] overflow-y-auto">
-          <p className="text-gray-200 whitespace-pre-wrap leading-relaxed text-sm">
+        <h3 className="text-xl font-bold text-gray-900 mb-4">📝 Script</h3>
+        <div className="bg-gray-50 rounded-lg p-4 max-h-[300px] overflow-y-auto border border-gray-200">
+          <p className="text-gray-700 whitespace-pre-wrap leading-relaxed text-sm">
             {script}
           </p>
         </div>
@@ -104,29 +104,29 @@ export function ReviewConfirmation({
       {/* Scenes Preview */}
       {scenes && scenes.length > 0 && (
         <div className="card-enhanced rounded-xl p-6">
-          <h3 className="text-xl font-bold text-white mb-4">🎬 Scenes ({scenes.length})</h3>
+          <h3 className="text-xl font-bold text-gray-900 mb-4">🎬 Scenes ({scenes.length})</h3>
           <div className="space-y-3 max-h-[400px] overflow-y-auto">
             {scenes.map((scene) => (
-              <div key={scene.sceneNumber} className="bg-[#1a1428] rounded-lg p-4">
+              <div key={scene.sceneNumber} className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                 <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-bold text-white">
+                  <h4 className="font-bold text-gray-900">
                     Scene {scene.sceneNumber}
                   </h4>
-                  <span className="text-xs text-cyan-400 font-semibold">
+                  <span className="text-xs text-cyan-600 font-bold bg-cyan-100 px-2 py-1 rounded-full">
                     {scene.timestamp} ({scene.duration}s)
                   </span>
                 </div>
-                <p className="text-sm text-gray-300 mb-2 line-clamp-2">
+                <p className="text-sm text-gray-700 mb-2 line-clamp-2">
                   {scene.visualDescription}
                 </p>
-                <div className="flex gap-2 text-xs">
-                  <span className="px-2 py-1 bg-purple-700/30 text-purple-300 rounded">
+                <div className="flex gap-2 text-xs flex-wrap">
+                  <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded">
                     {scene.imageStyle}
                   </span>
-                  <span className="px-2 py-1 bg-purple-700/30 text-purple-300 rounded">
+                  <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded">
                     {scene.cameraAngle}
                   </span>
-                  <span className="px-2 py-1 bg-purple-700/30 text-purple-300 rounded">
+                  <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded">
                     {scene.mood}
                   </span>
                 </div>

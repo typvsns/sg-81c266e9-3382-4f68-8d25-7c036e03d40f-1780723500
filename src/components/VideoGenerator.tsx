@@ -79,28 +79,28 @@ export function VideoGenerator({
     <div className="w-full max-w-3xl mx-auto space-y-6">
       {/* Generation Progress */}
       {isGenerating && (
-        <div className="bg-white/5 border-2 border-white/10 rounded-2xl p-8 backdrop-blur-sm">
+        <div className="bg-white/95 border-2 border-white/50 rounded-2xl p-8 backdrop-blur-sm shadow-2xl">
           <div className="flex items-center justify-center mb-6">
-            <Loader2 className="w-12 h-12 text-cyan-400 animate-spin" />
+            <Loader2 className="w-12 h-12 text-cyan-500 animate-spin" />
           </div>
           
-          <h3 className="text-2xl font-bold text-white text-center mb-4">
+          <h3 className="text-2xl font-bold text-gray-900 text-center mb-4">
             Generating Your Video
           </h3>
           
-          <p className="text-gray-300 text-center mb-6 text-lg">
+          <p className="text-gray-700 text-center mb-6 text-lg">
             {currentStep}
           </p>
 
           {/* Progress Bar */}
           <div className="space-y-3">
-            <div className="h-3 bg-white/10 rounded-full overflow-hidden">
+            <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-purple-500 to-cyan-400 transition-all duration-500 ease-out rounded-full"
+                className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-500 ease-out rounded-full"
                 style={{ width: `${progress}%` }}
               />
             </div>
-            <p className="text-center text-white font-semibold text-lg">
+            <p className="text-center text-gray-900 font-bold text-lg">
               {Math.round(progress)}%
             </p>
           </div>
@@ -123,26 +123,26 @@ export function VideoGenerator({
                   key={step}
                   className={`flex items-center gap-3 p-3 rounded-lg transition-all ${
                     isCurrent
-                      ? "bg-cyan-500/20 border-2 border-cyan-400/40"
+                      ? "bg-cyan-50 border-2 border-cyan-400"
                       : isComplete
-                      ? "bg-green-500/10 border-2 border-green-500/20"
-                      : "bg-white/5 border-2 border-white/10"
+                      ? "bg-green-50 border-2 border-green-400"
+                      : "bg-gray-50 border-2 border-gray-200"
                   }`}
                 >
                   {isComplete ? (
-                    <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0" />
+                    <CheckCircle2 className="w-5 h-5 text-green-500 flex-shrink-0" />
                   ) : isCurrent ? (
-                    <Loader2 className="w-5 h-5 text-cyan-400 animate-spin flex-shrink-0" />
+                    <Loader2 className="w-5 h-5 text-cyan-500 animate-spin flex-shrink-0" />
                   ) : (
-                    <div className="w-5 h-5 rounded-full border-2 border-white/20 flex-shrink-0" />
+                    <div className="w-5 h-5 rounded-full border-2 border-gray-300 flex-shrink-0" />
                   )}
                   <span
                     className={`text-base ${
                       isComplete
-                        ? "text-green-300 font-medium"
+                        ? "text-green-700 font-medium"
                         : isCurrent
-                        ? "text-cyan-300 font-semibold"
-                        : "text-gray-400"
+                        ? "text-cyan-700 font-semibold"
+                        : "text-gray-500"
                     }`}
                   >
                     {step}
@@ -157,20 +157,20 @@ export function VideoGenerator({
       {/* Completion & Preview */}
       {!isGenerating && videoUrl && (
         <div className="space-y-6">
-          <div className="bg-white/5 border-2 border-white/10 rounded-2xl p-8 backdrop-blur-sm text-center">
-            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-green-500 to-cyan-500 rounded-full mb-6">
+          <div className="bg-white/95 border-2 border-white/50 rounded-2xl p-8 backdrop-blur-sm text-center shadow-2xl">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-green-400 to-cyan-500 rounded-full mb-6 shadow-lg">
               <CheckCircle2 className="w-12 h-12 text-white" />
             </div>
             
-            <h3 className="text-3xl font-bold text-white mb-3">
+            <h3 className="text-3xl font-bold text-gray-900 mb-3">
               Video Generated Successfully!
             </h3>
-            <p className="text-gray-300 text-lg mb-8">
+            <p className="text-gray-700 text-lg mb-8">
               Your video is ready to download and share
             </p>
 
             {/* Video Preview */}
-            <div className="bg-black/50 rounded-xl overflow-hidden mb-6 border-2 border-white/10">
+            <div className="bg-gray-900 rounded-xl overflow-hidden mb-6 border-2 border-gray-200 shadow-lg">
               <div className="aspect-video flex items-center justify-center bg-gradient-to-br from-purple-900/50 to-cyan-900/50">
                 <Sparkles className="w-24 h-24 text-white/30" />
                 <p className="absolute text-white/50 text-lg font-medium">Video Preview</p>
@@ -181,7 +181,7 @@ export function VideoGenerator({
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button
                 onClick={handleDownload}
-                className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white font-semibold text-lg px-8 py-6 rounded-xl shadow-lg shadow-purple-500/25"
+                className="btn-primary text-lg px-8 py-6 rounded-xl shadow-xl"
               >
                 <Download className="w-5 h-5 mr-2" />
                 Download Video
@@ -190,7 +190,7 @@ export function VideoGenerator({
               <Button
                 onClick={onStartOver}
                 variant="outline"
-                className="bg-white/5 hover:bg-white/10 text-white border-2 border-white/20 font-semibold text-lg px-8 py-6 rounded-xl"
+                className="btn-secondary text-lg px-8 py-6 rounded-xl"
               >
                 Create Another Video
               </Button>

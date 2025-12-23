@@ -44,14 +44,14 @@ export function ScriptEditor({
             <img
               src={metadata.thumbnail}
               alt={metadata.title}
-              className="w-32 h-20 object-cover rounded-lg border-2 border-purple-700/50"
+              className="w-32 h-20 object-cover rounded-lg border-2 border-purple-300 shadow-lg"
             />
           )}
           <div className="flex-1 min-w-0">
-            <h3 className="font-bold text-xl text-white mb-1 line-clamp-2">
+            <h3 className="font-bold text-xl text-gray-900 mb-1 line-clamp-2">
               {metadata.title}
             </h3>
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-gray-600">
               {metadata.channel || metadata.username}
             </p>
           </div>
@@ -59,13 +59,13 @@ export function ScriptEditor({
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex gap-2 border-b border-purple-700/50">
+      <div className="flex gap-2 border-b-2 border-white/30">
         <button
           onClick={() => setActiveTab("script")}
           className={`px-6 py-3 font-semibold transition-all ${
             activeTab === "script"
-              ? "text-cyan-400 border-b-2 border-cyan-400"
-              : "text-gray-400 hover:text-white"
+              ? "text-cyan-500 border-b-2 border-cyan-500 -mb-[2px]"
+              : "text-white/80 hover:text-white"
           }`}
         >
           📝 Script
@@ -74,8 +74,8 @@ export function ScriptEditor({
           onClick={() => setActiveTab("scenes")}
           className={`px-6 py-3 font-semibold transition-all ${
             activeTab === "scenes"
-              ? "text-cyan-400 border-b-2 border-cyan-400"
-              : "text-gray-400 hover:text-white"
+              ? "text-cyan-500 border-b-2 border-cyan-500 -mb-[2px]"
+              : "text-white/80 hover:text-white"
           }`}
         >
           🎬 Scenes ({editedScenes.length})
@@ -86,7 +86,7 @@ export function ScriptEditor({
       {activeTab === "script" && (
         <>
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-bold text-white">
+            <h3 className="text-lg font-bold text-white drop-shadow">
               {showOriginal ? "Original Script" : "AI-Generated Script"}
             </h3>
             <Button
@@ -101,8 +101,8 @@ export function ScriptEditor({
 
           {showOriginal ? (
             <div className="card-enhanced rounded-xl p-6">
-              <div className="prose prose-invert max-w-none">
-                <p className="text-gray-200 whitespace-pre-wrap leading-relaxed">
+              <div className="prose prose-lg max-w-none">
+                <p className="text-gray-700 whitespace-pre-wrap leading-relaxed">
                   {originalScript}
                 </p>
               </div>
@@ -120,7 +120,7 @@ export function ScriptEditor({
                   variant="ghost"
                   size="sm"
                   onClick={handleCopy}
-                  className="text-gray-400 hover:text-white"
+                  className="text-white/80 hover:text-white hover:bg-white/10"
                 >
                   <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -138,21 +138,21 @@ export function ScriptEditor({
         <div className="space-y-4">
           {editedScenes.length === 0 ? (
             <div className="card-enhanced rounded-xl p-8 text-center">
-              <p className="text-gray-400">No scenes generated yet. AI will create scene breakdowns during analysis.</p>
+              <p className="text-gray-600">No scenes generated yet. AI will create scene breakdowns during analysis.</p>
             </div>
           ) : (
             editedScenes.map((scene, index) => (
               <div key={scene.sceneNumber} className="card-enhanced rounded-xl p-6 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-lg text-white">
-                    Scene {scene.sceneNumber} <span className="text-sm text-gray-400 ml-2">{scene.timestamp}</span>
+                  <h4 className="font-bold text-lg text-gray-900">
+                    Scene {scene.sceneNumber} <span className="text-sm text-gray-500 ml-2">{scene.timestamp}</span>
                   </h4>
-                  <span className="text-sm text-cyan-400 font-semibold">{scene.duration}s</span>
+                  <span className="text-sm text-cyan-600 font-bold bg-cyan-100 px-3 py-1 rounded-full">{scene.duration}s</span>
                 </div>
 
                 <div className="space-y-3">
                   <div>
-                    <label className="block text-sm font-semibold text-gray-300 mb-2">Narration</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Narration</label>
                     <Textarea
                       value={scene.narration}
                       onChange={(e) => handleSceneUpdate(index, "narration", e.target.value)}
@@ -162,7 +162,7 @@ export function ScriptEditor({
                   </div>
 
                   <div>
-                    <label className="block text-sm font-semibold text-gray-300 mb-2">Visual Description</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">Visual Description</label>
                     <Textarea
                       value={scene.visualDescription}
                       onChange={(e) => handleSceneUpdate(index, "visualDescription", e.target.value)}
@@ -173,7 +173,7 @@ export function ScriptEditor({
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-sm font-semibold text-gray-300 mb-2">Image Style</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Image Style</label>
                       <input
                         type="text"
                         value={scene.imageStyle}
@@ -183,7 +183,7 @@ export function ScriptEditor({
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-300 mb-2">Camera Angle</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Camera Angle</label>
                       <input
                         type="text"
                         value={scene.cameraAngle}
@@ -193,7 +193,7 @@ export function ScriptEditor({
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-300 mb-2">Lighting</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Lighting</label>
                       <input
                         type="text"
                         value={scene.lighting}
@@ -203,7 +203,7 @@ export function ScriptEditor({
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold text-gray-300 mb-2">Mood</label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">Mood</label>
                       <input
                         type="text"
                         value={scene.mood}
