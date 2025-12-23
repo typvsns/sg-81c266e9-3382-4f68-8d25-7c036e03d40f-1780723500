@@ -1,256 +1,424 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Youtube, Instagram, Music2, AlertCircle, Sparkles, MonitorPlay, Smartphone, Square, Monitor } from "lucide-react";
-import type { Platform, AspectRatio } from "@/types";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Smartphone, Monitor, Square, Youtube, Instagram, Music2 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { generateImage } from "@/services/imageGenerationService";
 
 interface VideoUrlInputProps {
-  onSubmit: (url: string, platform: Platform, aspectRatio: AspectRatio) => Promise<void>;
+  onAnalysisComplete: (data: any) => void;
 }
 
-export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
+type Platform = "youtube" | "instagram" | "tiktok";
+type AspectRatio = "9:16" | "16:9" | "1:1";
+
+interface AnalysisProgress {
+  stage: "analyzing" | "script" | "scenes" | "images" | "complete";
+  message: string;
+  progress: number;
+}
+
+export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   const [url, setUrl] = useState("");
-  const [selectedPlatform, setSelectedPlatform] = useState<"youtube" | "instagram" | "tiktok">("youtube");
-  const [selectedAspectRatio, setSelectedAspectRatio] = useState<AspectRatio>("9:16");
-  const [isLoading, setIsLoading] = useState(false);
+  const [platform, setPlatform] = useState<Platform>("youtube");
+  const [aspectRatio, setAspectRatio] = useState<AspectRatio>("9:16");
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisProgress, setAnalysisProgress] = useState<AnalysisProgress>({
+    stage: "analyzing",
+    message: "Initializing...",
+    progress: 0,
+  });
   const [error, setError] = useState("");
 
-  // Auto-detect platform from URL
-  useEffect(() => {
-    if (!url) return;
-
-    const lowerUrl = url.toLowerCase();
-    
-    if (lowerUrl.includes("youtube.com") || lowerUrl.includes("youtu.be")) {
-      setSelectedPlatform("youtube");
-    } else if (lowerUrl.includes("instagram.com")) {
-      setSelectedPlatform("instagram");
-    } else if (lowerUrl.includes("tiktok.com") || lowerUrl.includes("vm.tiktok") || lowerUrl.includes("vt.tiktok")) {
-      setSelectedPlatform("tiktok");
+  const detectPlatform = (url: string): Platform => {
+    if (url.includes("youtube.com") || url.includes("youtu.be")) {
+      return "youtube";
+    } else if (url.includes("instagram.com")) {
+      return "instagram";
+    } else if (url.includes("tiktok.com")) {
+      return "tiktok";
     }
-  }, [url]);
-
-  const validateUrl = (urlString: string): boolean => {
-    try {
-      const urlObj = new URL(urlString);
-      
-      switch (selectedPlatform) {
-        case "youtube":
-          return urlObj.hostname.includes("youtube.com") || urlObj.hostname.includes("youtu.be");
-        case "instagram":
-          return urlObj.hostname.includes("instagram.com");
-        case "tiktok":
-          return urlObj.hostname.includes("tiktok.com");
-        default:
-          return false;
-      }
-    } catch {
-      return false;
-    }
+    return platform;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleUrlChange = (value: string) => {
+    setUrl(value);
     setError("");
+    const detectedPlatform = detectPlatform(value);
+    setPlatform(detectedPlatform);
+  };
 
+  const handleAnalyze = async () => {
     if (!url.trim()) {
       setError("Please enter a video URL");
       return;
     }
 
-    if (!validateUrl(url)) {
-      setError(`Please enter a valid ${selectedPlatform} URL`);
-      return;
-    }
+    setIsAnalyzing(true);
+    setError("");
+    
+    // Stage 1: Analyzing Video (0-25%)
+    setAnalysisProgress({
+      stage: "analyzing",
+      message: "Analyzing video content...",
+      progress: 10,
+    });
 
-    setIsLoading(true);
     try {
-      await onSubmit(url, selectedPlatform, selectedAspectRatio);
+      // Simulate fetching video data
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      setAnalysisProgress({
+        stage: "analyzing",
+        message: "Extracting audio and visuals...",
+        progress: 25,
+      });
+
+      // Stage 2: Generating Script (25-50%)
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      setAnalysisProgress({
+        stage: "script",
+        message: "Generating script from video content...",
+        progress: 35,
+      });
+
+      // Make API call to analyze script
+      const response = await fetch("/api/ai/analyze-script", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          videoUrl: url,
+          platform,
+          aspectRatio,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Analysis failed: ${response.statusText}`);
+      }
+
+      setAnalysisProgress({
+        stage: "script",
+        message: "Script generated successfully!",
+        progress: 50,
+      });
+
+      const data = await response.json();
+
+      // Stage 3: Generating Scenes (50-75%)
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      setAnalysisProgress({
+        stage: "scenes",
+        message: "Breaking down script into scenes...",
+        progress: 60,
+      });
+
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      setAnalysisProgress({
+        stage: "scenes",
+        message: "Analyzing scene transitions...",
+        progress: 75,
+      });
+
+      // Stage 4: Generating Images (75-100%)
+      setAnalysisProgress({
+        stage: "images",
+        message: "Generating scene images...",
+        progress: 76,
+      });
+
+      const scenes = data.scenes || [];
+      const scenesWithImages = [];
+      
+      // Generate images in parallel with progress updates
+      let completedImages = 0;
+      const totalScenes = scenes.length;
+
+      // Create an array of promises for image generation
+      const imagePromises = scenes.map(async (scene: any, index: number) => {
+        try {
+          // Add a small delay for stagger effect to avoid rate limits
+          await new Promise(resolve => setTimeout(resolve, index * 500));
+          
+          const imageUrl = await generateImage({
+            prompt: scene.visualDescription,
+            aspectRatio,
+          });
+          
+          completedImages++;
+          const currentProgress = 76 + Math.floor((completedImages / totalScenes) * 20);
+          
+          setAnalysisProgress(prev => ({
+            ...prev,
+            stage: "images",
+            message: `Generating image ${completedImages} of ${totalScenes}...`,
+            progress: Math.min(currentProgress, 95)
+          }));
+
+          return { ...scene, imageUrl };
+        } catch (error) {
+          console.error(`Failed to generate image for scene ${index + 1}:`, error);
+          completedImages++;
+          return scene; // Return scene without image on failure
+        }
+      });
+
+      const processedScenes = await Promise.all(imagePromises);
+
+      setAnalysisProgress({
+        stage: "images",
+        message: "Finalizing visual assets...",
+        progress: 98,
+      });
+
+      // Complete
+      await new Promise(resolve => setTimeout(resolve, 500));
+      setAnalysisProgress({
+        stage: "complete",
+        message: "Analysis complete!",
+        progress: 100,
+      });
+
+      // Wait a moment before transitioning
+      await new Promise(resolve => setTimeout(resolve, 800));
+      
+      onAnalysisComplete({
+        ...data,
+        scenes: processedScenes,
+        videoUrl: url,
+        platform,
+        aspectRatio,
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to analyze video");
-    } finally {
-      setIsLoading(false);
+      setIsAnalyzing(false);
+      console.error("Analysis error:", err);
     }
   };
 
-  const platforms = [
-    { 
-      id: "youtube" as const, 
-      name: "YouTube", 
-      icon: "▶️",
-      color: "from-red-500 to-red-600"
-    },
-    { 
-      id: "instagram" as const, 
-      name: "Instagram", 
-      icon: "📷",
-      color: "from-pink-500 to-purple-600"
-    },
-    { 
-      id: "tiktok" as const, 
-      name: "TikTok", 
-      icon: "🎵",
-      color: "from-cyan-400 to-blue-500"
-    },
-  ];
+  const getProgressColor = () => {
+    switch (analysisProgress.stage) {
+      case "analyzing":
+        return "bg-blue-500";
+      case "script":
+        return "bg-purple-500";
+      case "scenes":
+        return "bg-cyan-500";
+      case "images":
+        return "bg-green-500";
+      case "complete":
+        return "bg-emerald-500";
+      default:
+        return "bg-purple-500";
+    }
+  };
 
-  const aspectRatios = [
-    {
-      id: "9:16" as const,
-      name: "Portrait",
-      description: "TikTok, Reels",
-      icon: Smartphone,
-      dimensions: "1080×1920"
-    },
-    {
-      id: "16:9" as const,
-      name: "Landscape",
-      description: "YouTube",
-      icon: MonitorPlay,
-      dimensions: "1920×1080"
-    },
-    {
-      id: "1:1" as const,
-      name: "Square",
-      description: "Instagram Feed",
-      icon: Square,
-      dimensions: "1080×1080"
-    },
-  ];
+  const getStageIcon = () => {
+    switch (analysisProgress.stage) {
+      case "analyzing":
+        return "🎬";
+      case "script":
+        return "📝";
+      case "scenes":
+        return "🎞️";
+      case "images":
+        return "🖼️";
+      case "complete":
+        return "✅";
+      default:
+        return "⏳";
+    }
+  };
 
   return (
-    <div className="w-full space-y-6">
-      {/* Aspect Ratio Selector */}
-      <div>
-        <label className="block text-sm font-semibold text-white mb-3 drop-shadow">
-          Select Video Dimensions
-        </label>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Button
-            variant={selectedAspectRatio === "9:16" ? "default" : "outline"}
-            className="h-24 flex flex-col items-center justify-center gap-2"
-            onClick={() => setSelectedAspectRatio("9:16")}
-          >
-            <Smartphone className="w-6 h-6 text-purple-900" />
-            <div className="text-center">
-              <div className="font-semibold">9:16 Portrait</div>
-              <div className="text-xs opacity-80">TikTok, Reels, Shorts</div>
-            </div>
-          </Button>
-          
-          <Button
-            variant={selectedAspectRatio === "16:9" ? "default" : "outline"}
-            className="h-24 flex flex-col items-center justify-center gap-2"
-            onClick={() => setSelectedAspectRatio("16:9")}
-          >
-            <Monitor className="w-6 h-6 text-purple-900" />
-            <div className="text-center">
-              <div className="font-semibold">16:9 Landscape</div>
-              <div className="text-xs opacity-80">YouTube, Traditional</div>
-            </div>
-          </Button>
-          
-          <Button
-            variant={selectedAspectRatio === "1:1" ? "default" : "outline"}
-            className="h-24 flex flex-col items-center justify-center gap-2"
-            onClick={() => setSelectedAspectRatio("1:1")}
-          >
-            <Square className="w-6 h-6 text-purple-900" />
-            <div className="text-center">
-              <div className="font-semibold">1:1 Square</div>
-              <div className="text-xs opacity-80">Instagram Feed</div>
-            </div>
-          </Button>
-        </div>
-      </div>
+    <div className="space-y-8">
+      {!isAnalyzing ? (
+        <>
+          {/* Platform Selection */}
+          <div className="space-y-4">
+            <Label className="text-lg font-semibold">Select Platform</Label>
+            <div className="grid grid-cols-3 gap-4">
+              <Button
+                variant={platform === "youtube" ? "default" : "outline"}
+                className={`h-24 flex flex-col gap-2 ${
+                  platform === "youtube"
+                    ? "bg-red-600 hover:bg-red-700"
+                    : "hover:bg-red-50"
+                }`}
+                onClick={() => setPlatform("youtube")}
+              >
+                <Youtube className="w-8 h-8" />
+                <span className="text-sm font-medium">YouTube</span>
+              </Button>
 
-      {/* Platform Selector */}
-      <div>
-        <label className="block text-sm font-semibold text-white mb-3 drop-shadow">
-          Select Platform
-        </label>
-        <div className="grid grid-cols-3 gap-3">
-          {platforms.map((platform) => (
-            <button
-              key={platform.id}
-              type="button"
-              onClick={() => setSelectedPlatform(platform.id)}
-              className={`
-                platform-btn relative p-4 rounded-xl flex flex-col items-center gap-2
-                ${selectedPlatform === platform.id ? "selected" : ""}
-              `}
-            >
-              <div className={`text-3xl ${selectedPlatform === platform.id ? "scale-110" : ""} transition-transform`}>
-                {platform.icon}
-              </div>
-              <span className="text-sm font-semibold text-gray-900">
-                {platform.name}
-              </span>
-              {selectedPlatform === platform.id && (
-                <div className="absolute top-2 right-2 w-5 h-5 bg-cyan-400 rounded-full flex items-center justify-center shadow-lg">
-                  <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
+              <Button
+                variant={platform === "instagram" ? "default" : "outline"}
+                className={`h-24 flex flex-col gap-2 ${
+                  platform === "instagram"
+                    ? "bg-gradient-to-br from-purple-600 via-pink-600 to-orange-600 hover:opacity-90"
+                    : "hover:bg-pink-50"
+                }`}
+                onClick={() => setPlatform("instagram")}
+              >
+                <Instagram className="w-8 h-8" />
+                <span className="text-sm font-medium">Instagram</span>
+              </Button>
 
-      {/* URL Input */}
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="video-url" className="block text-sm font-semibold text-white mb-2 drop-shadow">
-            Video URL
-          </label>
-          <input
-            id="video-url"
-            type="url"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder={`Paste your ${selectedPlatform} video URL here...`}
-            className="input-enhanced w-full px-4 py-3 rounded-lg text-base"
-            disabled={isLoading}
-          />
-          <p className="mt-2 text-sm text-white/80 drop-shadow">
-            {selectedPlatform === "youtube" && "e.g., https://youtube.com/watch?v=..."}
-            {selectedPlatform === "instagram" && "e.g., https://instagram.com/p/..."}
-            {selectedPlatform === "tiktok" && "e.g., https://tiktok.com/@username/video/..."}
-          </p>
-        </div>
-
-        {error && (
-          <div className="p-4 bg-red-500/90 border-2 border-red-400 rounded-lg shadow-lg">
-            <p className="text-white text-sm font-medium">{error}</p>
+              <Button
+                variant={platform === "tiktok" ? "default" : "outline"}
+                className={`h-24 flex flex-col gap-2 ${
+                  platform === "tiktok"
+                    ? "bg-black hover:bg-gray-800"
+                    : "hover:bg-gray-50"
+                }`}
+                onClick={() => setPlatform("tiktok")}
+              >
+                <Music2 className="w-8 h-8" />
+                <span className="text-sm font-medium">TikTok</span>
+              </Button>
+            </div>
           </div>
-        )}
 
-        <Button
-          type="submit"
-          disabled={isLoading || !url}
-          className="btn-primary w-full py-6 text-lg rounded-lg"
-        >
-          {isLoading ? (
-            <>
-              <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
-              Analyzing Video...
-            </>
-          ) : (
-            <>
-              <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-              Analyze Video
-            </>
-          )}
-        </Button>
-      </form>
+          {/* Video URL Input */}
+          <div className="space-y-4">
+            <Label htmlFor="video-url" className="text-lg font-semibold">
+              Video URL
+            </Label>
+            <Input
+              id="video-url"
+              type="url"
+              placeholder="Paste your video URL here..."
+              value={url}
+              onChange={(e) => handleUrlChange(e.target.value)}
+              className="h-12 text-base"
+            />
+            {error && <p className="text-sm text-red-600">{error}</p>}
+          </div>
+
+          {/* Aspect Ratio Selection */}
+          <div className="space-y-4">
+            <Label className="text-lg font-semibold">Output Dimensions</Label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Button
+                variant={aspectRatio === "9:16" ? "default" : "outline"}
+                className="h-32 flex flex-col gap-3"
+                onClick={() => setAspectRatio("9:16")}
+              >
+                <Smartphone className="w-12 h-12 text-purple-900" />
+                <div className="text-center">
+                  <div className="font-semibold text-base">Vertical</div>
+                  <div className="text-sm text-muted-foreground">9:16 (Stories)</div>
+                </div>
+              </Button>
+
+              <Button
+                variant={aspectRatio === "16:9" ? "default" : "outline"}
+                className="h-32 flex flex-col gap-3"
+                onClick={() => setAspectRatio("16:9")}
+              >
+                <Monitor className="w-12 h-12 text-purple-900" />
+                <div className="text-center">
+                  <div className="font-semibold text-base">Horizontal</div>
+                  <div className="text-sm text-muted-foreground">16:9 (YouTube)</div>
+                </div>
+              </Button>
+
+              <Button
+                variant={aspectRatio === "1:1" ? "default" : "outline"}
+                className="h-32 flex flex-col gap-3"
+                onClick={() => setAspectRatio("1:1")}
+              >
+                <Square className="w-12 h-12 text-purple-900" />
+                <div className="text-center">
+                  <div className="font-semibold text-base">Square</div>
+                  <div className="text-sm text-muted-foreground">1:1 (Feed)</div>
+                </div>
+              </Button>
+            </div>
+          </div>
+
+          {/* Analyze Button */}
+          <Button
+            onClick={handleAnalyze}
+            className="w-full h-14 text-lg font-semibold bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+            disabled={!url.trim() || isAnalyzing}
+          >
+            Analyze Video
+          </Button>
+        </>
+      ) : (
+        /* Analysis Progress */
+        <Card className="p-8 space-y-6 bg-gradient-to-br from-slate-50 to-white border-2">
+          <div className="text-center space-y-4">
+            <div className="text-6xl animate-pulse">{getStageIcon()}</div>
+            <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent">
+              {analysisProgress.message}
+            </h3>
+          </div>
+
+          <div className="space-y-3">
+            <Progress value={analysisProgress.progress} className="h-3" />
+            <div className="flex justify-between text-sm text-muted-foreground font-mono">
+              <span>{analysisProgress.progress}%</span>
+              <span className="capitalize">{analysisProgress.stage}</span>
+            </div>
+          </div>
+
+          {/* Stage Indicators */}
+          <div className="grid grid-cols-4 gap-2 pt-4">
+            <div
+              className={`p-3 rounded-lg text-center transition-all ${
+                ["analyzing", "script", "scenes", "images", "complete"].includes(
+                  analysisProgress.stage
+                )
+                  ? "bg-blue-100 border-2 border-blue-500"
+                  : "bg-gray-100"
+              }`}
+            >
+              <div className="text-2xl mb-1">🎬</div>
+              <div className="text-xs font-medium">Analyzing</div>
+            </div>
+
+            <div
+              className={`p-3 rounded-lg text-center transition-all ${
+                ["script", "scenes", "images", "complete"].includes(
+                  analysisProgress.stage
+                )
+                  ? "bg-purple-100 border-2 border-purple-500"
+                  : "bg-gray-100"
+              }`}
+            >
+              <div className="text-2xl mb-1">📝</div>
+              <div className="text-xs font-medium">Script</div>
+            </div>
+
+            <div
+              className={`p-3 rounded-lg text-center transition-all ${
+                ["scenes", "images", "complete"].includes(analysisProgress.stage)
+                  ? "bg-cyan-100 border-2 border-cyan-500"
+                  : "bg-gray-100"
+              }`}
+            >
+              <div className="text-2xl mb-1">🎞️</div>
+              <div className="text-xs font-medium">Scenes</div>
+            </div>
+
+            <div
+              className={`p-3 rounded-lg text-center transition-all ${
+                ["images", "complete"].includes(analysisProgress.stage)
+                  ? "bg-green-100 border-2 border-green-500"
+                  : "bg-gray-100"
+              }`}
+            >
+              <div className="text-2xl mb-1">🖼️</div>
+              <div className="text-xs font-medium">Images</div>
+            </div>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

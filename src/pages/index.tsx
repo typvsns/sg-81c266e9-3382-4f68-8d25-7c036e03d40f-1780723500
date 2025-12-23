@@ -41,77 +41,48 @@ export default function Home() {
     };
   }, [pollInterval]);
 
-  const handleUrlSubmit = async (url: string, platform: "youtube" | "instagram" | "tiktok", aspectRatio: AspectRatio) => {
+  const handleAnalysisComplete = async (data: any) => {
     setIsAnalyzing(true);
+    const { videoUrl, platform, aspectRatio, scenes, originalScript, generatedScript, metadata } = data;
+    
     setSelectedAspectRatio(aspectRatio);
     setSelectedStyles(prev => ({ ...prev, aspectRatio }));
     
     try {
-      const newProject = await createProject(url, platform);
-      setProject(newProject);
-
-      const analysis = await analyzeVideo({
-        projectId: newProject.id,
-        url,
-        platform,
-      });
-
-      // Map SceneDescription to Scene format
-      const mappedScenes: Scene[] = (analysis.scenes || []).map((sceneDesc: SceneDescription, index: number) => ({
+      const newProject = await createProject(videoUrl, platform);
+      
+      // Map scenes if needed, but they should already be processed
+      const mappedScenes: Scene[] = (scenes || []).map((scene: any, index: number) => ({
         id: `scene-${index + 1}-${Date.now()}`,
-        description: sceneDesc.visualDescription,
-        duration: sceneDesc.duration,
-        movement: sceneDesc.cameraAngle || "Smooth cinematic movement",
-        imageUrl: undefined,
+        description: scene.visualDescription,
+        duration: scene.duration,
+        movement: scene.cameraAngle || "Smooth cinematic movement",
+        imageUrl: scene.imageUrl,
+        narration: scene.narration
       }));
 
-      setProject(prev => prev ? {
-        ...prev,
-        original_script: analysis.originalScript,
-        generated_script: analysis.generatedScript,
-        scenes: analysis.scenes,
-        video_title: analysis.metadata?.title,
-        video_description: analysis.metadata?.description,
-        video_duration: analysis.metadata?.duration,
-        video_thumbnail: analysis.metadata?.thumbnail,
+      setProject({
+        ...newProject,
+        original_script: originalScript,
+        generated_script: generatedScript,
+        scenes: mappedScenes,
+        video_title: metadata?.title,
+        video_description: metadata?.description,
+        video_duration: metadata?.duration,
+        video_thumbnail: metadata?.thumbnail,
         aspect_ratio: aspectRatio,
-      } : null);
+      });
 
-      setEditedScript(analysis.generatedScript);
+      setEditedScript(generatedScript);
       setEditedScenes(mappedScenes);
-
-      // Generate images for all scenes automatically with selected aspect ratio
-      await generateImagesForScenes(mappedScenes, aspectRatio);
 
       setCompletedSteps(prev => new Set([...prev, "script"]));
       setCurrentStep("script");
     } catch (error) {
-      console.error("Analysis error:", error);
-      alert("Failed to analyze video. Please try again.");
+      console.error("Project creation error:", error);
+      alert("Failed to save project data. Please try again.");
     } finally {
       setIsAnalyzing(false);
-    }
-  };
-
-  const generateImagesForScenes = async (scenes: Scene[], aspectRatio: AspectRatio) => {
-    const updatedScenes = [...scenes];
-    
-    for (let i = 0; i < updatedScenes.length; i++) {
-      try {
-        const imageUrl = await generateImage({
-          prompt: updatedScenes[i].description,
-          aspectRatio,
-        });
-        
-        updatedScenes[i] = {
-          ...updatedScenes[i],
-          imageUrl,
-        };
-        
-        setEditedScenes([...updatedScenes]);
-      } catch (error) {
-        console.error(`Failed to generate image for scene ${i + 1}:`, error);
-      }
     }
   };
 
@@ -301,7 +272,7 @@ export default function Home() {
           <div className="max-w-4xl mx-auto">
             {currentStep === "url" && (
               <div className="animate-slide-in">
-                <VideoUrlInput onSubmit={handleUrlSubmit} />
+                <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
               </div>
             )}
 
