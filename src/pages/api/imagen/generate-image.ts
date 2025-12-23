@@ -74,6 +74,11 @@ export default async function handler(
         });
       }
 
+      // CRITICAL FIX: Replace literal \n with actual newlines in private_key
+      if (credentials.private_key) {
+        credentials.private_key = credentials.private_key.replace(/\\n/g, "\n");
+      }
+
       console.log("Credentials decoded and parsed successfully");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
