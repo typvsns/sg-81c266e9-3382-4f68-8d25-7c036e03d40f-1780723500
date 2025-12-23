@@ -9,23 +9,13 @@ export interface GenerateImageResponse {
   prompt: string;
 }
 
-export async function generateSceneImage(
-  sceneDescription: string,
-  sceneId: string
-): Promise<GenerateImageResponse> {
-  // Enhance the prompt for better image quality
-  const enhancedPrompt = `High quality cinematic image: ${sceneDescription}. Professional photography, detailed, vibrant colors, 4K quality`;
-
+export async function generateImage(request: GenerateImageRequest): Promise<string> {
   const response = await fetch("/api/imagen/generate-image", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      prompt: enhancedPrompt,
-      aspectRatio: "16:9",
-      negativePrompt: "blurry, low quality, distorted, ugly, bad anatomy",
-    }),
+    body: JSON.stringify(request),
   });
 
   if (!response.ok) {
@@ -33,14 +23,6 @@ export async function generateSceneImage(
     throw new Error(error.error || "Failed to generate image");
   }
 
-  return response.json();
-}
-
-export async function regenerateSceneImage(
-  sceneDescription: string,
-  sceneId: string,
-  customPrompt?: string
-): Promise<GenerateImageResponse> {
-  const prompt = customPrompt || sceneDescription;
-  return generateSceneImage(prompt, sceneId);
+  const data: GenerateImageResponse = await response.json();
+  return data.imageUrl;
 }
