@@ -3,16 +3,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Youtube, Instagram, Music2, AlertCircle, Sparkles } from "lucide-react";
-import type { Platform } from "@/types";
+import { Youtube, Instagram, Music2, AlertCircle, Sparkles, MonitorPlay, Smartphone, Square } from "lucide-react";
+import type { Platform, AspectRatio } from "@/types";
 
 interface VideoUrlInputProps {
-  onSubmit: (url: string, platform: Platform) => Promise<void>;
+  onSubmit: (url: string, platform: Platform, aspectRatio: AspectRatio) => Promise<void>;
 }
 
 export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
   const [url, setUrl] = useState("");
   const [selectedPlatform, setSelectedPlatform] = useState<"youtube" | "instagram" | "tiktok">("youtube");
+  const [selectedAspectRatio, setSelectedAspectRatio] = useState<AspectRatio>("9:16");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -66,7 +67,7 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
 
     setIsLoading(true);
     try {
-      await onSubmit(url, selectedPlatform);
+      await onSubmit(url, selectedPlatform, selectedAspectRatio);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to analyze video");
     } finally {
@@ -95,8 +96,69 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
     },
   ];
 
+  const aspectRatios = [
+    {
+      id: "9:16" as const,
+      name: "Portrait",
+      description: "TikTok, Reels",
+      icon: Smartphone,
+      dimensions: "1080×1920"
+    },
+    {
+      id: "16:9" as const,
+      name: "Landscape",
+      description: "YouTube",
+      icon: MonitorPlay,
+      dimensions: "1920×1080"
+    },
+    {
+      id: "1:1" as const,
+      name: "Square",
+      description: "Instagram Feed",
+      icon: Square,
+      dimensions: "1080×1080"
+    },
+  ];
+
   return (
     <div className="w-full space-y-6">
+      {/* Aspect Ratio Selector */}
+      <div>
+        <label className="block text-sm font-semibold text-white mb-3 drop-shadow">
+          Select Video Dimensions
+        </label>
+        <div className="grid grid-cols-3 gap-3">
+          {aspectRatios.map((ratio) => {
+            const Icon = ratio.icon;
+            return (
+              <button
+                key={ratio.id}
+                type="button"
+                onClick={() => setSelectedAspectRatio(ratio.id)}
+                className={`
+                  aspect-ratio-btn relative p-4 rounded-xl flex flex-col items-center gap-2
+                  ${selectedAspectRatio === ratio.id ? "selected" : ""}
+                `}
+              >
+                <Icon className={`w-8 h-8 ${selectedAspectRatio === ratio.id ? "scale-110" : ""} transition-transform`} />
+                <div className="text-center">
+                  <div className="text-sm font-bold text-gray-900">{ratio.name}</div>
+                  <div className="text-xs text-gray-600">{ratio.description}</div>
+                  <div className="text-xs text-gray-500 mt-1">{ratio.dimensions}</div>
+                </div>
+                {selectedAspectRatio === ratio.id && (
+                  <div className="absolute top-2 right-2 w-5 h-5 bg-cyan-400 rounded-full flex items-center justify-center shadow-lg">
+                    <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Platform Selector */}
       <div>
         <label className="block text-sm font-semibold text-white mb-3 drop-shadow">

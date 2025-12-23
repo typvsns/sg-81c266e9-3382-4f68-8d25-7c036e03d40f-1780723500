@@ -12,6 +12,20 @@ interface ImagenResponse {
   prompt: string;
 }
 
+// Map aspect ratios to Imagen format
+const getImagenAspectRatio = (aspectRatio: string): string => {
+  switch (aspectRatio) {
+    case "9:16": // Portrait (TikTok, Reels)
+      return "9:16";
+    case "16:9": // Landscape (YouTube)
+      return "16:9";
+    case "1:1": // Square (Instagram Feed)
+      return "1:1";
+    default:
+      return "9:16";
+  }
+};
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<ImagenResponse | { error: string }>
@@ -20,7 +34,7 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { prompt, aspectRatio = "16:9", negativePrompt = "" } = req.body as ImagenRequest;
+  const { prompt, aspectRatio = "9:16", negativePrompt = "" } = req.body as ImagenRequest;
 
   if (!prompt) {
     return res.status(400).json({ error: "Prompt is required" });
@@ -52,6 +66,9 @@ export default async function handler(
       throw new Error("Failed to get access token");
     }
 
+    // Convert aspect ratio to Imagen format
+    const imagenAspectRatio = getImagenAspectRatio(aspectRatio);
+
     // Call Vertex AI Imagen API
     const endpoint = `https://${location}-aiplatform.googleapis.com/v1/projects/${projectId}/locations/${location}/publishers/google/models/imagegeneration@006:predict`;
 
@@ -63,7 +80,7 @@ export default async function handler(
       ],
       parameters: {
         sampleCount: 1,
-        aspectRatio: aspectRatio,
+        aspectRatio: imagenAspectRatio,
         negativePrompt: negativePrompt,
         safetyFilterLevel: "block_some",
         personGeneration: "allow_adult",

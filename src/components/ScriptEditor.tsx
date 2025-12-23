@@ -5,7 +5,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Copy, Film, Sparkles, RefreshCw } from "lucide-react";
-import type { Scene } from "@/types";
+import type { Scene, AspectRatio } from "@/types";
 import { generateImage } from "@/services/imageGenerationService";
 import { useToast } from "@/hooks/use-toast";
 
@@ -13,6 +13,7 @@ interface ScriptEditorProps {
   originalScript: string;
   generatedScript: string;
   scenes: Scene[];
+  aspectRatio: AspectRatio;
   onScriptChange: (script: string) => void;
   onScenesChange: (scenes: Scene[]) => void;
   onNext: () => void;
@@ -22,6 +23,7 @@ export function ScriptEditor({
   originalScript,
   generatedScript,
   scenes,
+  aspectRatio,
   onScriptChange,
   onScenesChange,
   onNext,
@@ -47,7 +49,7 @@ export function ScriptEditor({
           try {
             const imageUrl = await generateImage({
               prompt: scene.description,
-              aspectRatio: "9:16",
+              aspectRatio,
             });
             return { ...scene, imageUrl };
           } catch (error) {
@@ -83,7 +85,7 @@ export function ScriptEditor({
 
       const imageUrl = await generateImage({
         prompt: scene.description,
-        aspectRatio: "9:16",
+        aspectRatio,
       });
 
       const updatedScenes = scenes.map((s) =>

@@ -45,14 +45,6 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
     { id: "none", name: "No Music", desc: "Silent background" },
   ];
 
-  const aspectRatios = [
-    { id: "16:9", name: "16:9", desc: "YouTube Landscape", platform: "YouTube" },
-    { id: "9:16", name: "9:16", desc: "TikTok / Instagram Reels", platform: "TikTok/IG" },
-    { id: "1:1", name: "1:1", desc: "Instagram Feed Square", platform: "Instagram" },
-    { id: "4:5", name: "4:5", desc: "Instagram Feed Portrait", platform: "Instagram" },
-    { id: "4:3", name: "4:3", desc: "Classic / Facebook", platform: "Classic" },
-  ];
-
   const captionStyles = [
     { id: "modern", name: "Modern", preview: "Bold sans-serif" },
     { id: "classic", name: "Classic", preview: "Traditional serif" },
@@ -74,36 +66,6 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
 
   return (
     <div className="w-full space-y-8">
-      {/* Aspect Ratio Selection */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-bold text-white drop-shadow">Aspect Ratio</h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {aspectRatios.map((ratio) => (
-            <button
-              key={ratio.id}
-              onClick={() => setStyles({ ...styles, aspectRatio: ratio.id as any })}
-              className={`
-                card-enhanced p-4 rounded-xl text-left transition-all relative overflow-hidden
-                ${styles.aspectRatio === ratio.id 
-                  ? "ring-2 ring-cyan-400 shadow-xl shadow-cyan-400/30" 
-                  : "hover:shadow-xl hover:ring-1 hover:ring-white/50"}
-              `}
-            >
-              {styles.aspectRatio === ratio.id && (
-                <div className="absolute top-2 right-2">
-                  <svg className="w-5 h-5 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                  </svg>
-                </div>
-              )}
-              <div className="font-bold text-gray-900 text-xl mb-1">{ratio.name}</div>
-              <div className="text-sm text-gray-700 mb-1">{ratio.desc}</div>
-              <div className="text-xs text-cyan-600 font-semibold">{ratio.platform}</div>
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* Image Style */}
       <div className="space-y-4">
         <h3 className="text-lg font-bold text-white drop-shadow">Image Style</h3>

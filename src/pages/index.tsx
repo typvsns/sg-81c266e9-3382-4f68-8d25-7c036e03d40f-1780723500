@@ -20,6 +20,7 @@ export default function Home() {
   const [project, setProject] = useState<VideoProject | null>(null);
   const [editedScript, setEditedScript] = useState("");
   const [editedScenes, setEditedScenes] = useState<Scene[]>([]);
+  const [selectedAspectRatio, setSelectedAspectRatio] = useState<AspectRatio>("9:16");
   const [selectedStyles, setSelectedStyles] = useState<StyleOptions>({
     imageStyle: "cinematic",
     voiceoverStyle: "professional",
@@ -40,8 +41,11 @@ export default function Home() {
     };
   }, [pollInterval]);
 
-  const handleUrlSubmit = async (url: string, platform: "youtube" | "instagram" | "tiktok") => {
+  const handleUrlSubmit = async (url: string, platform: "youtube" | "instagram" | "tiktok", aspectRatio: AspectRatio) => {
     setIsAnalyzing(true);
+    setSelectedAspectRatio(aspectRatio);
+    setSelectedStyles(prev => ({ ...prev, aspectRatio }));
+    
     try {
       const newProject = await createProject(url, platform);
       setProject(newProject);
@@ -70,13 +74,14 @@ export default function Home() {
         video_description: analysis.metadata?.description,
         video_duration: analysis.metadata?.duration,
         video_thumbnail: analysis.metadata?.thumbnail,
+        aspect_ratio: aspectRatio,
       } : null);
 
       setEditedScript(analysis.generatedScript);
       setEditedScenes(mappedScenes);
 
-      // Generate images for all scenes automatically
-      await generateImagesForScenes(mappedScenes);
+      // Generate images for all scenes automatically with selected aspect ratio
+      await generateImagesForScenes(mappedScenes, aspectRatio);
 
       setCompletedSteps(prev => new Set([...prev, "script"]));
       setCurrentStep("script");
@@ -88,14 +93,14 @@ export default function Home() {
     }
   };
 
-  const generateImagesForScenes = async (scenes: Scene[]) => {
+  const generateImagesForScenes = async (scenes: Scene[], aspectRatio: AspectRatio) => {
     const updatedScenes = [...scenes];
     
     for (let i = 0; i < updatedScenes.length; i++) {
       try {
         const imageUrl = await generateImage({
           prompt: updatedScenes[i].description,
-          aspectRatio: selectedStyles.aspectRatio,
+          aspectRatio,
         });
         
         updatedScenes[i] = {
@@ -124,8 +129,10 @@ export default function Home() {
     if (!project) return;
 
     try {
-      await updateProjectStyles(project.id, styles);
-      setSelectedStyles(styles);
+      // Keep the aspect ratio that was selected upfront
+      const stylesWithAspectRatio = { ...styles, aspectRatio: selectedAspectRatio };
+      await updateProjectStyles(project.id, stylesWithAspectRatio);
+      setSelectedStyles(stylesWithAspectRatio);
       
       setProject(prev => prev ? {
         ...prev,
@@ -135,7 +142,7 @@ export default function Home() {
         caption_style: styles.captionStyle,
         caption_position: styles.captionPosition,
         caption_size: styles.captionSize,
-        aspect_ratio: styles.aspectRatio,
+        aspect_ratio: selectedAspectRatio,
       } : null);
 
       setCompletedSteps(prev => new Set([...prev, "review"]));
@@ -196,6 +203,7 @@ export default function Home() {
     setProject(null);
     setEditedScript("");
     setEditedScenes([]);
+    setSelectedAspectRatio("9:16");
     setCurrentStep("url");
     setCompletedSteps(new Set(["url"]));
     if (pollInterval) {
@@ -303,6 +311,7 @@ export default function Home() {
                   originalScript={project.original_script || ""}
                   generatedScript={editedScript}
                   scenes={editedScenes}
+                  aspectRatio={selectedAspectRatio}
                   onScriptChange={setEditedScript}
                   onScenesChange={setEditedScenes}
                   onNext={() => handleScriptConfirm(editedScript, editedScenes)}
@@ -368,6 +377,62 @@ export default function Home() {
         }
         .animate-slide-in {
           animation: slide-in 0.5s ease-out;
+        }
+        .aspect-ratio-btn {
+          background: rgba(255, 255, 255, 0.9);
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          transition: all 0.3s ease;
+        }
+        .aspect-ratio-btn:hover {
+          background: rgba(255, 255, 255, 1);
+          transform: translateY(-2px);
+          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        .aspect-ratio-btn.selected {
+          background: white;
+          border-color: #22d3ee;
+          box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.3);
+        }
+        .platform-btn {
+          background: rgba(255, 255, 255, 0.9);
+          border: 2px solid rgba(255, 255, 255, 0.3);
+          transition: all 0.3s ease;
+        }
+        .platform-btn:hover {
+          background: rgba(255, 255, 255, 1);
+          transform: translateY(-2px);
+          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        .platform-btn.selected {
+          background: white;
+          border-color: #22d3ee;
+          box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.3);
+        }
+        .input-enhanced {
+          background: rgba(255, 255, 255, 0.95);
+          border: 2px solid rgba(255, 255, 255, 0.5);
+          transition: all 0.3s ease;
+        }
+        .input-enhanced:focus {
+          outline: none;
+          border-color: #22d3ee;
+          box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.3);
+        }
+        .btn-primary {
+          background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);
+          border: none;
+          color: white;
+          font-weight: 600;
+          transition: all 0.3s ease;
+          box-shadow: 0 4px 15px rgba(34, 211, 238, 0.4);
+        }
+        .btn-primary:hover:not(:disabled) {
+          transform: translateY(-2px);
+          box-shadow: 0 6px 20px rgba(34, 211, 238, 0.5);
+        }
+        .btn-primary:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
         }
       `}</style>
     </>
