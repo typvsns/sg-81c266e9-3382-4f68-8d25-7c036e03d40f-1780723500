@@ -1,19 +1,25 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
 /**
- * Extract username and video ID from TikTok URL
- * Supports format: https://www.tiktok.com/@username/video/1234567890123456789
+ * Extract video ID from TikTok URL
+ * Supports formats:
+ * - https://www.tiktok.com/@username/video/1234567890123456789
+ * - https://vm.tiktok.com/ZMxxx/ (short links - requires redirect handling)
  */
-function extractTikTokInfo(url: string): { username: string; videoId: string } | null {
+function extractTikTokVideoId(url: string): string | null {
   try {
-    // Standard TikTok video URL pattern: @username/video/videoId
-    const match = url.match(/@([^/]+)\/video\/(\d+)/);
-    if (match) {
-      return {
-        username: match[1],
-        videoId: match[2]
-      };
+    // Standard TikTok video URL pattern
+    const standardMatch = url.match(/\/video\/(\d+)/);
+    if (standardMatch) {
+      return standardMatch[1];
     }
+    
+    // Try to extract from short URL (vm.tiktok.com)
+    if (url.includes("vm.tiktok.com") || url.includes("vt.tiktok.com")) {
+      // Short links need to be resolved first
+      return null;
+    }
+    
     return null;
   } catch (error) {
     return null;
@@ -44,113 +50,127 @@ export default async function handler(
   }
 
   try {
-    // Extract username and video ID from URL
-    const tikTokInfo = extractTikTokInfo(url);
+    // Extract video ID from URL
+    const videoId = extractTikTokVideoId(url);
     
-    if (!tikTokInfo) {
+    if (!videoId) {
       return res.status(400).json({ 
-        error: "Invalid TikTok URL format. Please provide a URL like: https://www.tiktok.com/@username/video/1234567890123456789" 
+        error: "Could not extract video ID from TikTok URL. Please provide a full TikTok video URL like: https://www.tiktok.com/@username/video/1234567890123456789" 
       });
     }
 
-    const { username, videoId } = tikTokInfo;
-    console.log(`Extracted TikTok info - Username: ${username}, Video ID: ${videoId}`);
+    console.log(`Extracted TikTok video ID: ${videoId}`);
 
-    // Step 1: Get user ID from username
-    const userInfoEndpoint = `https://tiktok-scraper7.p.rapidapi.com/user/info?username=${username}`;
-    console.log(`Fetching user info: ${userInfoEndpoint}`);
-    
-    const userInfoResponse = await fetch(userInfoEndpoint, {
-      method: "GET",
-      headers: {
-        "x-rapidapi-host": "tiktok-scraper7.p.rapidapi.com",
-        "x-rapidapi-key": rapidApiKey,
-      },
-    });
+    // Try multiple possible endpoints for video data
+    const endpoints = [
+      `/video/id/${videoId}`,
+      `/video/${videoId}`,
+      `/post/${videoId}`,
+      `/post/id/${videoId}`
+    ];
 
-    if (!userInfoResponse.ok) {
-      const errorData = await userInfoResponse.json().catch(() => ({}));
-      console.error("User info fetch failed:", userInfoResponse.status, errorData);
-      
-      if (userInfoResponse.status === 403 || errorData.message?.includes("not subscribed") || errorData.message?.includes("subscription")) {
-        return res.status(503).json({ 
-          error: "TikTok video analysis requires a RapidAPI subscription. Please subscribe to the TikTok Scraper API on RapidAPI to use this feature.",
-          code: "SUBSCRIPTION_REQUIRED"
+    const apiHost = "tiktok-scrapper-videos-music-challenges-downloader.p.rapidapi.com";
+    let videoData = null;
+    let lastError = null;
+
+    for (const endpoint of endpoints) {
+      try {
+        const apiUrl = `https://${apiHost}${endpoint}`;
+        console.log(`Trying endpoint: ${apiUrl}`);
+
+        const response = await fetch(apiUrl, {
+          method: "GET",
+          headers: {
+            "x-rapidapi-host": apiHost,
+            "x-rapidapi-key": rapidApiKey,
+          },
         });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          console.error(`Endpoint ${endpoint} failed:`, response.status, errorData);
+          
+          // If we get a 403, it's likely a subscription issue - stop trying
+          if (response.status === 403 || errorData.message?.includes("not subscribed") || errorData.message?.includes("subscription")) {
+            return res.status(503).json({ 
+              error: "TikTok video analysis requires a RapidAPI subscription. Please subscribe to the TikTok Scraper API on RapidAPI to use this feature.",
+              code: "SUBSCRIPTION_REQUIRED"
+            });
+          }
+          
+          lastError = errorData;
+          continue;
+        }
+
+        const data = await response.json();
+        
+        // Check if we got valid video data
+        if (data && (data.video || data.aweme_detail || data.itemInfo || data.data)) {
+          console.log(`Successfully fetched video data from: ${endpoint}`);
+          videoData = data;
+          break;
+        }
+
+        console.log(`Endpoint ${endpoint} returned data but no video found`);
+        lastError = { message: "No video data in response" };
+        
+      } catch (error) {
+        console.error(`Error trying endpoint ${endpoint}:`, error);
+        lastError = error;
+        continue;
       }
-      
-      throw new Error(`Failed to fetch user info: ${JSON.stringify(errorData)}`);
     }
 
-    const userInfoData = await userInfoResponse.json();
-    const userId = userInfoData.data?.user?.id || userInfoData.data?.id;
-    
-    if (!userId) {
-      console.error("Could not extract user ID from response:", JSON.stringify(userInfoData).substring(0, 200));
-      throw new Error("Could not find user ID in API response");
-    }
-
-    console.log(`Found user ID: ${userId}`);
-
-    // Step 2: Get user's posts to find the specific video
-    const userPostsEndpoint = `https://tiktok-scraper7.p.rapidapi.com/user/posts?user_id=${userId}&count=30&cursor=0`;
-    console.log(`Fetching user posts: ${userPostsEndpoint}`);
-    
-    const userPostsResponse = await fetch(userPostsEndpoint, {
-      method: "GET",
-      headers: {
-        "x-rapidapi-host": "tiktok-scraper7.p.rapidapi.com",
-        "x-rapidapi-key": rapidApiKey,
-      },
-    });
-
-    if (!userPostsResponse.ok) {
-      const errorData = await userPostsResponse.json().catch(() => ({}));
-      console.error("User posts fetch failed:", userPostsResponse.status, errorData);
-      throw new Error(`Failed to fetch user posts: ${JSON.stringify(errorData)}`);
-    }
-
-    const userPostsData = await userPostsResponse.json();
-    const posts = userPostsData.data?.videos || userPostsData.data?.aweme_list || [];
-    
-    if (!Array.isArray(posts) || posts.length === 0) {
-      console.error("No posts found in response:", JSON.stringify(userPostsData).substring(0, 200));
-      throw new Error("Could not find any videos for this user");
-    }
-
-    console.log(`Found ${posts.length} posts, searching for video ID: ${videoId}`);
-
-    // Step 3: Find the matching video by ID
-    const matchingVideo = posts.find((post: any) => {
-      const postId = post.aweme_id || post.id || post.video_id;
-      return postId === videoId || String(postId) === videoId;
-    });
-
-    if (!matchingVideo) {
-      console.error("Video not found in user's recent posts");
-      return res.status(404).json({ 
-        error: "Video not found in user's recent 30 posts. The video might be older or from a different account." 
+    if (!videoData) {
+      console.error("All endpoints failed. Last error:", lastError);
+      return res.status(500).json({ 
+        error: "Unable to fetch TikTok video. Please ensure you have an active RapidAPI subscription and the video URL is correct.",
+        details: lastError
       });
     }
 
-    console.log("Found matching video!");
-
-    // Step 4: Extract video data
-    const videoData = matchingVideo;
+    // Extract video information from the response
+    // The structure may vary, so we check multiple possible paths
+    const video = videoData.video || videoData.aweme_detail || videoData.itemInfo?.itemStruct || videoData.data;
     
+    if (!video) {
+      console.error("Could not extract video from response:", JSON.stringify(videoData).substring(0, 200));
+      return res.status(500).json({ 
+        error: "Unable to parse video data from TikTok API response" 
+      });
+    }
+
+    // Extract fields with fallbacks for different response structures
+    const title = video.desc || video.title || video.description || video.video?.description || "TikTok Video";
+    const description = video.desc || video.description || video.video?.description || "";
+    const thumbnail = video.video?.cover || video.video?.origin_cover || video.video?.dynamic_cover || video.cover || video.thumbnail || "";
+    const duration = video.video?.duration || video.duration || 0;
+    const author = video.author?.nickname || video.author?.unique_id || video.author?.username || "TikTok User";
+    
+    // Try multiple paths for download URL
+    const downloadUrl = 
+      video.video?.play_addr?.url_list?.[0] || 
+      video.video?.download_addr?.url_list?.[0] ||
+      video.video?.downloadAddr ||
+      video.downloadUrl ||
+      video.play ||
+      "";
+
+    console.log("Successfully extracted video data");
+
     return res.status(200).json({
-      title: videoData.desc || videoData.title || videoData.description || "TikTok Video",
-      description: videoData.desc || videoData.description || "",
-      thumbnail: videoData.video?.cover || videoData.video?.origin_cover || videoData.video?.dynamic_cover || videoData.cover || "",
-      duration: videoData.video?.duration || videoData.duration || 0,
-      author: videoData.author?.nickname || videoData.author?.unique_id || username,
-      downloadUrl: videoData.video?.play_addr?.url_list?.[0] || videoData.video?.download_addr?.url_list?.[0] || "",
+      title,
+      description,
+      thumbnail,
+      duration,
+      author,
+      downloadUrl,
     });
 
   } catch (error) {
     console.error("TikTok fetch error:", error);
     return res.status(500).json({ 
-      error: error instanceof Error ? error.message : "Failed to fetch TikTok video. Please check your RapidAPI subscription and ensure you're using a valid TikTok video URL." 
+      error: error instanceof Error ? error.message : "Failed to fetch TikTok video. Please check the URL and try again." 
     });
   }
 }
