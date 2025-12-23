@@ -48,56 +48,78 @@ function calculateTargetDuration(originalDuration?: number): string {
 // Calculate optimal number of scenes based on duration
 function calculateSceneCount(durationSeconds: number): { minScenes: number; maxScenes: number } {
   // Each scene should be 5-10 seconds for optimal pacing
-  // Minimum 5s per scene = max scenes, Maximum 10s per scene = min scenes
   const minScenes = Math.ceil(durationSeconds / 10);
   const maxScenes = Math.ceil(durationSeconds / 5);
   
   return { minScenes, maxScenes };
 }
 
+// Fetch with timeout
+async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs = 25000): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  
+  try {
+    const response = await fetch(url, {
+      ...options,
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    return response;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    throw error;
+  }
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse<AnalyzeScriptResponse | { error: string }>
 ) {
+  // Only allow POST
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { originalScript, platform, videoMetadata } = req.body as AnalyzeScriptRequest;
-
-  if (!originalScript) {
-    return res.status(400).json({ error: "Original script is required" });
-  }
-
-  const openaiKey = process.env.OPENAI_API_KEY;
-  const grokKey = process.env.GROK_API_KEY;
-
-  if (!openaiKey && !grokKey) {
-    return res.status(500).json({ error: "No AI API keys configured" });
-  }
-
   try {
+    const { originalScript, platform, videoMetadata } = req.body as AnalyzeScriptRequest;
+
+    // Validate required fields
+    if (!originalScript || typeof originalScript !== "string") {
+      return res.status(400).json({ error: "Valid original script is required" });
+    }
+
+    if (!platform || !["youtube", "instagram", "tiktok"].includes(platform)) {
+      return res.status(400).json({ error: "Valid platform is required (youtube, instagram, or tiktok)" });
+    }
+
+    // Check API keys
+    const openaiKey = process.env.OPENAI_API_KEY;
+    const grokKey = process.env.GROK_API_KEY;
+
+    if (!openaiKey && !grokKey) {
+      return res.status(500).json({ error: "No AI API keys configured. Please add OPENAI_API_KEY or GROK_API_KEY to environment variables." });
+    }
+
+    // Initialize response data
     let generatedScript = "";
     let scenes: SceneDescription[] = [];
     let grokInsights = "";
     let model = "";
 
+    // Calculate duration and scene parameters
     const videoDuration = videoMetadata?.duration;
     const targetDuration = calculateTargetDuration(videoDuration);
-    
-    // Calculate estimated duration and scene counts for the prompt
-    // Default to 60s if duration is unknown
     const estimatedDuration = videoDuration || 60;
     
-    // Adjust estimated duration based on target logic (e.g. if original is 50s, target is >60s)
     let finalEstimatedDuration = estimatedDuration;
     if (estimatedDuration >= 49 && estimatedDuration <= 60) {
-      finalEstimatedDuration = 65; // Push to safe zone
+      finalEstimatedDuration = 65;
     }
     
     const { minScenes, maxScenes } = calculateSceneCount(finalEstimatedDuration);
 
-    // Enhanced viral video creation guide (from PDF)
+    // Enhanced viral video creation guide
     const viralGuidePrinciples = `
 VIRAL VIDEO SCRIPT PRINCIPLES (Apply to ALL scripts):
 
@@ -142,25 +164,28 @@ VIRAL VIDEO SCRIPT PRINCIPLES (Apply to ALL scripts):
    - Entertainment: Humor, drama, surprise twists
 `;
 
-    // Use Grok for initial analysis and insights
+    // Step 1: Try Grok for insights (with timeout)
     if (grokKey) {
       try {
-        const grokResponse = await fetch("https://api.x.ai/v1/chat/completions", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${grokKey}`,
-          },
-          body: JSON.stringify({
-            model: "grok-beta",
-            messages: [
-              {
-                role: "system",
-                content: `You are an expert viral video content analyst specializing in ${platform} content. Analyze scripts for viral potential, engagement hooks, emotional triggers, and monetization optimization.`
-              },
-              {
-                role: "user",
-                content: `Analyze this ${platform} video script for viral potential and monetization optimization:
+        console.log("Calling Grok API for insights...");
+        const grokResponse = await fetchWithTimeout(
+          "https://api.x.ai/v1/chat/completions",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${grokKey}`,
+            },
+            body: JSON.stringify({
+              model: "grok-beta",
+              messages: [
+                {
+                  role: "system",
+                  content: `You are an expert viral video content analyst specializing in ${platform} content. Analyze scripts for viral potential, engagement hooks, emotional triggers, and monetization optimization.`
+                },
+                {
+                  role: "user",
+                  content: `Analyze this ${platform} video script for viral potential and monetization optimization:
 
 ORIGINAL VIDEO DURATION: ${videoDuration ? `${videoDuration} seconds` : "unknown"}
 TARGET DURATION: ${targetDuration}
@@ -175,33 +200,44 @@ Provide insights on:
 4. Platform optimization for ${platform}
 5. Monetization readiness (especially duration for ${platform})
 6. Key improvements needed for maximum virality`
-              }
-            ],
-            temperature: 0.7,
-          }),
-        });
+                }
+              ],
+              temperature: 0.7,
+            }),
+          },
+          20000 // 20 second timeout for Grok
+        );
 
         if (grokResponse.ok) {
           const grokData = await grokResponse.json();
           grokInsights = grokData.choices[0]?.message?.content || "No insights generated";
           model = "grok-beta";
+          console.log("Grok insights generated successfully");
+        } else {
+          console.warn(`Grok API returned status ${grokResponse.status}`);
+          grokInsights = "Grok analysis unavailable";
         }
       } catch (error) {
-        console.error("Grok API error:", error);
-        grokInsights = "Grok analysis unavailable";
+        console.error("Grok API error:", error instanceof Error ? error.message : String(error));
+        grokInsights = "Grok analysis unavailable - request timeout or error";
       }
     }
 
-    // Use OpenAI to generate improved viral script AND scene descriptions
+    // Step 2: Use OpenAI to generate improved script and scenes (with timeout)
     if (openaiKey) {
-      const openai = new OpenAI({ apiKey: openaiKey });
+      try {
+        console.log("Calling OpenAI API for script generation...");
+        const openai = new OpenAI({ 
+          apiKey: openaiKey,
+          timeout: 25000, // 25 second timeout
+        });
 
-      const completion = await openai.chat.completions.create({
-        model: "gpt-4o-mini",
-        messages: [
-          {
-            role: "system",
-            content: `You are a world-class viral video script writer AND cinematographer specializing in ${platform} content. You create scripts that maximize engagement, retention, and monetization potential, along with detailed scene-by-scene visual descriptions.
+        const completion = await openai.chat.completions.create({
+          model: "gpt-4o-mini",
+          messages: [
+            {
+              role: "system",
+              content: `You are a world-class viral video script writer AND cinematographer specializing in ${platform} content. You create scripts that maximize engagement, retention, and monetization potential, along with detailed scene-by-scene visual descriptions.
 
 ${viralGuidePrinciples}
 
@@ -221,10 +257,10 @@ SCENE BREAKDOWN REQUIREMENTS:
 - Include camera angles, lighting, mood, and specific imagery
 - Make visuals compelling and platform-appropriate
 - Ensure visual continuity between scenes`
-          },
-          {
-            role: "user",
-            content: `Transform this ${platform} video script into a VIRAL, MONETIZATION-OPTIMIZED version WITH detailed scene descriptions.
+            },
+            {
+              role: "user",
+              content: `Transform this ${platform} video script into a VIRAL, MONETIZATION-OPTIMIZED version WITH detailed scene descriptions.
 
 ORIGINAL SCRIPT (${videoDuration ? `${videoDuration}s` : "unknown duration"}):
 ${originalScript}
@@ -268,55 +304,75 @@ SCRIPT REQUIREMENTS:
 7. 🎬 VISUAL STORYTELLING: Each scene should be visually distinct and compelling
 
 Generate ONLY valid JSON with the script and UNLIMITED scene breakdowns (as many as needed for full coverage).`
-          }
-        ],
-        temperature: 0.85,
-        max_tokens: 4000,
-        response_format: { type: "json_object" }
-      });
-
-      const responseContent = completion.choices[0]?.message?.content || "{}";
-      
-      try {
-        const parsed = JSON.parse(responseContent);
-        generatedScript = parsed.script || originalScript;
-        scenes = parsed.scenes || [];
-        
-        // Validate and enforce 10-second max per scene
-        scenes = scenes.map((scene: SceneDescription) => {
-          if (scene.duration > 10) {
-            console.warn(`Scene ${scene.sceneNumber} exceeds 10s (${scene.duration}s), capping at 10s`);
-            return { ...scene, duration: 10 };
-          }
-          return scene;
+            }
+          ],
+          temperature: 0.85,
+          max_tokens: 4000,
+          response_format: { type: "json_object" }
         });
-      } catch (parseError) {
-        console.error("Failed to parse AI response:", parseError);
-        generatedScript = originalScript;
-        scenes = [];
-      }
 
-      model = model ? `${model} + gpt-4o-mini` : "gpt-4o-mini";
-    } else {
-      // Fallback to basic transformation if only Grok is available
-      generatedScript = originalScript;
-      scenes = [];
-      model = model || "none";
+        const responseContent = completion.choices[0]?.message?.content || "{}";
+        console.log("OpenAI response received, parsing...");
+        
+        try {
+          const parsed = JSON.parse(responseContent);
+          generatedScript = parsed.script || originalScript;
+          scenes = parsed.scenes || [];
+          
+          // Validate and enforce 10-second max per scene
+          scenes = scenes.map((scene: SceneDescription) => {
+            if (scene.duration > 10) {
+              console.warn(`Scene ${scene.sceneNumber} exceeds 10s (${scene.duration}s), capping at 10s`);
+              return { ...scene, duration: 10 };
+            }
+            return scene;
+          });
+          
+          console.log(`Successfully generated ${scenes.length} scenes`);
+        } catch (parseError) {
+          console.error("Failed to parse OpenAI response:", parseError);
+          // Fallback to original script
+          generatedScript = originalScript;
+          scenes = [];
+        }
+
+        model = model ? `${model} + gpt-4o-mini` : "gpt-4o-mini";
+      } catch (openaiError) {
+        console.error("OpenAI API error:", openaiError instanceof Error ? openaiError.message : String(openaiError));
+        
+        // If OpenAI fails but we have Grok insights, still return something useful
+        if (grokInsights && grokInsights !== "Grok analysis unavailable") {
+          generatedScript = originalScript;
+          scenes = [];
+        } else {
+          throw new Error("Failed to generate script with OpenAI: " + (openaiError instanceof Error ? openaiError.message : "Unknown error"));
+        }
+      }
+    } else if (!grokInsights || grokInsights === "Grok analysis unavailable") {
+      // No OpenAI and Grok failed - return error
+      return res.status(500).json({ 
+        error: "Unable to analyze script. Please check your API keys and try again." 
+      });
     }
 
-    // Add metadata comment at the end (for debugging, not spoken)
+    // Add metadata comment
     const metadata = `\n\n[Target: ${targetDuration}${videoDuration ? ` | Original: ${videoDuration}s` : ""} | Scenes: ${scenes.length}]`;
     
+    console.log("Script analysis completed successfully");
     return res.status(200).json({
       generatedScript: generatedScript + metadata,
       scenes,
       grokInsights,
       model,
     });
+    
   } catch (error) {
-    console.error("AI analysis error:", error);
+    console.error("Unhandled error in analyze-script:", error);
+    
+    // Return detailed error message
+    const errorMessage = error instanceof Error ? error.message : "An unexpected error occurred";
     return res.status(500).json({ 
-      error: error instanceof Error ? error.message : "Failed to analyze script" 
+      error: `Failed to analyze script: ${errorMessage}` 
     });
   }
 }

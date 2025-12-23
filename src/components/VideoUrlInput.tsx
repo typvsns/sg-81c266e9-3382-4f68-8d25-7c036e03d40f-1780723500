@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Youtube, Instagram, Music2, AlertCircle, Sparkles, MonitorPlay, Smartphone, Square } from "lucide-react";
+import { Youtube, Instagram, Music2, AlertCircle, Sparkles, MonitorPlay, Smartphone, Square, Monitor } from "lucide-react";
 import type { Platform, AspectRatio } from "@/types";
 
 interface VideoUrlInputProps {
@@ -127,35 +127,42 @@ export function VideoUrlInput({ onSubmit }: VideoUrlInputProps) {
         <label className="block text-sm font-semibold text-white mb-3 drop-shadow">
           Select Video Dimensions
         </label>
-        <div className="grid grid-cols-3 gap-3">
-          {aspectRatios.map((ratio) => {
-            const Icon = ratio.icon;
-            return (
-              <button
-                key={ratio.id}
-                type="button"
-                onClick={() => setSelectedAspectRatio(ratio.id)}
-                className={`
-                  aspect-ratio-btn relative p-4 rounded-xl flex flex-col items-center gap-2
-                  ${selectedAspectRatio === ratio.id ? "selected" : ""}
-                `}
-              >
-                <Icon className={`w-8 h-8 ${selectedAspectRatio === ratio.id ? "scale-110" : ""} transition-transform`} />
-                <div className="text-center">
-                  <div className="text-sm font-bold text-gray-900">{ratio.name}</div>
-                  <div className="text-xs text-gray-600">{ratio.description}</div>
-                  <div className="text-xs text-gray-500 mt-1">{ratio.dimensions}</div>
-                </div>
-                {selectedAspectRatio === ratio.id && (
-                  <div className="absolute top-2 right-2 w-5 h-5 bg-cyan-400 rounded-full flex items-center justify-center shadow-lg">
-                    <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                )}
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Button
+            variant={selectedAspectRatio === "9:16" ? "default" : "outline"}
+            className="h-24 flex flex-col items-center justify-center gap-2"
+            onClick={() => setSelectedAspectRatio("9:16")}
+          >
+            <Smartphone className="w-6 h-6 text-purple-900" />
+            <div className="text-center">
+              <div className="font-semibold">9:16 Portrait</div>
+              <div className="text-xs opacity-80">TikTok, Reels, Shorts</div>
+            </div>
+          </Button>
+          
+          <Button
+            variant={selectedAspectRatio === "16:9" ? "default" : "outline"}
+            className="h-24 flex flex-col items-center justify-center gap-2"
+            onClick={() => setSelectedAspectRatio("16:9")}
+          >
+            <Monitor className="w-6 h-6 text-purple-900" />
+            <div className="text-center">
+              <div className="font-semibold">16:9 Landscape</div>
+              <div className="text-xs opacity-80">YouTube, Traditional</div>
+            </div>
+          </Button>
+          
+          <Button
+            variant={selectedAspectRatio === "1:1" ? "default" : "outline"}
+            className="h-24 flex flex-col items-center justify-center gap-2"
+            onClick={() => setSelectedAspectRatio("1:1")}
+          >
+            <Square className="w-6 h-6 text-purple-900" />
+            <div className="text-center">
+              <div className="font-semibold">1:1 Square</div>
+              <div className="text-xs opacity-80">Instagram Feed</div>
+            </div>
+          </Button>
         </div>
       </div>
 
