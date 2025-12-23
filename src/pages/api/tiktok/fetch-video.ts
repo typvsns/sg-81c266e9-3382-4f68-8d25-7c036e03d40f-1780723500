@@ -122,23 +122,50 @@ export default async function handler(
     }
 
     if (!videoData) {
-      console.error("All endpoints failed. Last error:", lastError);
+      console.error("❌ All endpoints failed. Last error:", lastError);
       return res.status(500).json({ 
-        error: "Unable to fetch TikTok video. Please ensure you have an active RapidAPI subscription and the video URL is correct.",
-        details: lastError
+        error: "Unable to fetch TikTok video. The API might not be properly configured.",
+        details: lastError,
+        hint: "Please verify your RapidAPI subscription is active for the TikTok Scraper API"
       });
     }
+
+    console.log("✅ Got response from TikTok API");
+    console.log("📦 Full API response structure:", JSON.stringify(videoData, null, 2).substring(0, 1000));
 
     // Extract video information from the response
     // The structure may vary, so we check multiple possible paths
     const video = videoData.video || videoData.aweme_detail || videoData.itemInfo?.itemStruct || videoData.data;
     
     if (!video) {
-      console.error("Could not extract video from response:", JSON.stringify(videoData).substring(0, 200));
+      console.error("❌ Could not extract video object from response");
+      console.error("Response keys:", Object.keys(videoData));
+      console.error("First 500 chars of response:", JSON.stringify(videoData).substring(0, 500));
+      
+      // If we have ANY data at all, try to return it
+      if (videoData.desc || videoData.description || videoData.title) {
+        console.log("⚠️ Falling back to top-level response data");
+        return res.status(200).json({
+          title: videoData.desc || videoData.title || "TikTok Video",
+          description: videoData.desc || videoData.description || "",
+          thumbnail: videoData.cover || "",
+          duration: videoData.duration || 0,
+          author: videoData.author?.nickname || videoData.author?.unique_id || "TikTok User",
+          downloadUrl: videoData.play || videoData.downloadUrl || "",
+          videoUrl: videoData.play || videoData.downloadUrl || "",
+          username: videoData.author?.nickname || videoData.author?.unique_id || "TikTok User",
+        });
+      }
+      
       return res.status(500).json({ 
-        error: "Unable to parse video data from TikTok API response" 
+        error: "Unable to parse video data from TikTok API response. The API structure might have changed.",
+        availableKeys: Object.keys(videoData),
+        responsePreview: JSON.stringify(videoData).substring(0, 200)
       });
     }
+
+    console.log("✅ Successfully extracted video object");
+    console.log("📦 Video object keys:", Object.keys(video));
 
     // Extract fields with fallbacks for different response structures
     const title = video.desc || video.title || video.description || video.video?.description || "TikTok Video";
@@ -155,21 +182,21 @@ export default async function handler(
       video.downloadUrl ||
       video.play ||
       video.video_url ||
+      video.url ||
       "";
 
     console.log("📊 Extracted video data:");
     console.log("  - Title:", title);
     console.log("  - Description:", description?.substring(0, 100));
-    console.log("  - Download URL:", downloadUrl);
-    console.log("  - Thumbnail:", thumbnail?.substring(0, 100));
+    console.log("  - Download URL:", downloadUrl ? "✅ Found" : "❌ Missing");
+    console.log("  - Thumbnail:", thumbnail ? "✅ Found" : "❌ Missing");
     console.log("  - Author:", author);
     
     if (!downloadUrl) {
-      console.warn("⚠️ No download URL found in video data!");
-      console.log("Full video object structure:", JSON.stringify(video, null, 2).substring(0, 500));
+      console.error("❌ CRITICAL: No download URL found!");
+      console.error("Video object structure:", JSON.stringify(video, null, 2).substring(0, 800));
+      console.error("Checked paths: video.video?.play_addr, video.video?.download_addr, video.downloadUrl, video.play, video.video_url, video.url");
     }
-
-    console.log("✅ Successfully extracted video data");
 
     return res.status(200).json({
       title,
