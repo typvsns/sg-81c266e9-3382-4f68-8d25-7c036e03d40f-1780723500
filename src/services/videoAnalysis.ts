@@ -86,16 +86,11 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
 
     // Validate that we have content to work with
     if (!originalScript || originalScript.trim().length === 0) {
-      console.log("No transcript found, checking description...");
+      console.log("No transcript found, attempting speech-to-text transcription...");
       
-      // Fallback 1: Use description if available
-      if (metadata.description && metadata.description.trim().length > 0) {
-        console.log("Using description as fallback");
-        originalScript = metadata.description;
-      } 
-      // Fallback 2: Use speech-to-text transcription
-      else if (metadata.videoUrl) {
-        console.log("No description found, attempting speech-to-text transcription...");
+      // Fallback 1: Use speech-to-text transcription (PRIORITY 2)
+      if (metadata.videoUrl) {
+        console.log("Transcribing audio from video URL...");
         
         try {
           const transcribeResponse = await fetch("/api/transcribe-audio", {
@@ -111,24 +106,45 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
             
             // Add transcription metadata
             metadata.transcribed = true;
-            metadata.transcriptionConfidence = transcribeData.confidence;
+            metadata.transcriptionLanguage = transcribeData.language;
           } else {
             const errorData = await transcribeResponse.json();
             console.error("Speech-to-text failed:", errorData.error);
-            throw new Error(
-              "Could not extract text from video. The video may not contain speech or the audio quality is too low."
-            );
+            console.log("Falling back to description...");
+            
+            // Fallback 2: Use description if transcription fails (PRIORITY 3)
+            if (metadata.description && metadata.description.trim().length > 0) {
+              console.log("Using description as final fallback");
+              originalScript = metadata.description;
+            } else {
+              throw new Error(
+                "Could not extract text from video. The video may not contain speech, or audio quality is too low."
+              );
+            }
           }
         } catch (transcribeError) {
           console.error("Transcription error:", transcribeError);
-          throw new Error(
-            "No script, description, or speech found for this video. Please try a different video with captions, description, or clear speech."
-          );
+          
+          // Final fallback to description
+          if (metadata.description && metadata.description.trim().length > 0) {
+            console.log("Using description as final fallback after transcription failure");
+            originalScript = metadata.description;
+          } else {
+            throw new Error(
+              "No transcript, speech, or description found for this video. Please try a different video."
+            );
+          }
         }
       } else {
-        throw new Error(
-          "No video URL available for transcription. Please try a different video."
-        );
+        // No video URL available for transcription, try description
+        if (metadata.description && metadata.description.trim().length > 0) {
+          console.log("No video URL for transcription, using description");
+          originalScript = metadata.description;
+        } else {
+          throw new Error(
+            "No video URL available for transcription and no description found. Please try a different video."
+          );
+        }
       }
     }
 
