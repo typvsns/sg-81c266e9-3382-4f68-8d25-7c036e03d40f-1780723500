@@ -262,10 +262,11 @@ export default function Home() {
             {currentStep === "generate" && project && (
               <div className="animate-slide-in">
                 <VideoGenerator
-                  project={project}
-                  onGenerate={handleGenerateVideo}
-                  isGenerating={isGenerating}
-                  onCreateAnother={handleCreateAnother}
+                  projectId={project.id}
+                  onComplete={() => {
+                    // Handle completion logic if needed, e.g., refreshing project status
+                  }}
+                  onStartOver={handleCreateAnother}
                 />
               </div>
             )}

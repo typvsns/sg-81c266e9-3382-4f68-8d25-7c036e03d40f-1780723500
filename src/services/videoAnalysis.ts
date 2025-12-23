@@ -121,7 +121,7 @@ export async function analyzeVideo({ projectId, url, platform }: AnalyzeVideoPar
     };
   } catch (error) {
     console.error("Video analysis error:", error);
-    await updateProjectStatus(projectId, "failed");
+    await updateProjectStatus(projectId, "error");
     throw error;
   }
 }

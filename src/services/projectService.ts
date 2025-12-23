@@ -144,27 +144,33 @@ export async function updateProjectStyles(projectId: string, styles: StyleOption
 
 export async function updateProjectStatus(
   projectId: string,
-  status: VideoProject["status"],
-  progress?: number,
-  generationJobId?: string,
-  outputUrl?: string
-): Promise<VideoProject> {
-  const update: VideoProjectUpdate = {
+  status: string,
+  generationId?: string | null,
+  statusMessage?: string
+): Promise<void> {
+  const updates: any = {
     status,
-    ...(progress !== undefined && { progress }),
-    ...(generationJobId && { generation_job_id: generationJobId }),
-    ...(outputUrl && { output_url: outputUrl }),
   };
 
-  const { data, error } = await supabase
-    .from("video_projects")
-    .update(update)
-    .eq("id", projectId)
-    .select()
-    .single();
+  if (generationId) {
+    updates.generation_job_id = generationId;
+  }
 
-  if (error) throw error;
-  return rowToProject(data);
+  // Only update error_message if it's an error status
+  // We don't have a status_message column for normal updates
+  if (status === "error" && statusMessage) {
+    updates.error_message = statusMessage;
+  }
+
+  const { error } = await supabase
+    .from("video_projects")
+    .update(updates)
+    .eq("id", projectId);
+
+  if (error) {
+    console.error("Error updating project status:", error);
+    throw error;
+  }
 }
 
 export async function getProject(projectId: string): Promise<VideoProject | null> {

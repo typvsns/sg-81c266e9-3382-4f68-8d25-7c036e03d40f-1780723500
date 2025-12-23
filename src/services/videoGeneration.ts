@@ -54,7 +54,7 @@ export async function generateVideo(
     };
   } catch (error) {
     console.error("Video generation error:", error);
-    await updateProjectStatus(projectId, "failed");
+    await updateProjectStatus(projectId, "error");
     throw error;
   }
 }

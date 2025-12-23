@@ -1,142 +1,203 @@
-import { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, Download, RefreshCw, CheckCircle2, Film, Wand2 } from "lucide-react";
-import { Progress } from "@/components/ui/progress";
-import { VideoProject } from "@/types";
-import { cn } from "@/lib/utils";
+import { Download, Loader2, CheckCircle2, XCircle, Sparkles } from "lucide-react";
 
 interface VideoGeneratorProps {
-  project: VideoProject;
-  onGenerate: () => Promise<void>;
-  isGenerating: boolean;
-  onCreateAnother: () => void;
+  projectId: string;
+  onComplete: () => void;
+  onStartOver: () => void;
 }
 
-export function VideoGenerator({ project, onGenerate, isGenerating, onCreateAnother }: VideoGeneratorProps) {
-  // Initialize progress if project has a job ID
+export function VideoGenerator({
+  projectId,
+  onComplete,
+  onStartOver,
+}: VideoGeneratorProps) {
+  const [isGenerating, setIsGenerating] = useState(true);
   const [progress, setProgress] = useState(0);
-  
-  useEffect(() => {
-    // If not generating and no output url, start generation
-    if (!isGenerating && !project.output_url && !project.generation_job_id) {
-      onGenerate();
-    }
-  }, []); // Run once on mount
+  const [currentStep, setCurrentStep] = useState("Analyzing script...");
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  // Simulate progress when generating (since real API might not give % granularly)
   useEffect(() => {
-    if (isGenerating && progress < 90) {
-      const interval = setInterval(() => {
-        setProgress(p => Math.min(p + (100 - p) * 0.1, 90));
-      }, 2000);
-      return () => clearInterval(interval);
-    } else if (project.output_url) {
-      setProgress(100);
-    }
-  }, [isGenerating, project.output_url]);
+    simulateGeneration();
+  }, []);
 
-  const steps = [
-    { id: "script", label: "Analyzing script", completed: true },
-    { id: "voice", label: "Synthesizing voiceover", completed: progress > 30 },
-    { id: "visuals", label: "Generating AI visuals", completed: progress > 60 },
-    { id: "render", label: "Final rendering", completed: progress >= 100 },
-  ];
+  const simulateGeneration = async () => {
+    const steps = [
+      { text: "Analyzing script with AI...", duration: 2000 },
+      { text: "Generating visual assets...", duration: 3000 },
+      { text: "Creating voiceover...", duration: 2500 },
+      { text: "Adding music and captions...", duration: 2000 },
+      { text: "Rendering final video...", duration: 3000 },
+      { text: "Processing complete!", duration: 1000 },
+    ];
+
+    let currentProgress = 0;
+    const progressIncrement = 100 / steps.length;
+
+    for (const step of steps) {
+      setCurrentStep(step.text);
+      await new Promise((resolve) => setTimeout(resolve, step.duration));
+      currentProgress += progressIncrement;
+      setProgress(Math.min(currentProgress, 100));
+    }
+
+    setIsGenerating(false);
+    setVideoUrl("/mock-video.mp4");
+    onComplete();
+  };
+
+  const handleDownload = () => {
+    if (videoUrl) {
+      const link = document.createElement("a");
+      link.href = videoUrl;
+      link.download = "clippost-video.mp4";
+      link.click();
+    }
+  };
+
+  if (error) {
+    return (
+      <div className="w-full max-w-3xl mx-auto">
+        <div className="bg-red-500/10 border-2 border-red-500/30 rounded-2xl p-8 text-center backdrop-blur-sm">
+          <XCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
+          <h3 className="text-2xl font-bold text-white mb-3">Generation Failed</h3>
+          <p className="text-red-200 mb-6">{error}</p>
+          <Button
+            onClick={onStartOver}
+            className="bg-white/10 hover:bg-white/20 text-white border-2 border-white/20"
+          >
+            Try Again
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <Card className="bg-black/40 border-white/10 backdrop-blur-md text-white overflow-hidden shadow-2xl">
-        <CardContent className="p-12 text-center">
-          {!project.output_url ? (
-            <div className="space-y-12">
-              <div className="space-y-4">
-                <div className="relative w-24 h-24 mx-auto">
-                  <div className="absolute inset-0 bg-cyan-500/20 rounded-full animate-ping" />
-                  <div className="relative bg-black/50 border border-cyan-500/50 rounded-full p-6 flex items-center justify-center">
-                    <Loader2 className="w-10 h-10 text-cyan-400 animate-spin" />
-                  </div>
-                </div>
-                <h2 className="text-3xl font-bold font-['Outfit']">Creating Your Video</h2>
-                <p className="text-purple-200 text-lg">Our AI is working its magic...</p>
-              </div>
+    <div className="w-full max-w-3xl mx-auto space-y-6">
+      {/* Generation Progress */}
+      {isGenerating && (
+        <div className="bg-white/5 border-2 border-white/10 rounded-2xl p-8 backdrop-blur-sm">
+          <div className="flex items-center justify-center mb-6">
+            <Loader2 className="w-12 h-12 text-cyan-400 animate-spin" />
+          </div>
+          
+          <h3 className="text-2xl font-bold text-white text-center mb-4">
+            Generating Your Video
+          </h3>
+          
+          <p className="text-gray-300 text-center mb-6 text-lg">
+            {currentStep}
+          </p>
 
-              <div className="max-w-lg mx-auto space-y-2">
-                <Progress value={progress} className="h-2 bg-white/10" indicatorClassName="bg-gradient-to-r from-purple-500 to-cyan-400" />
-                <div className="flex justify-between text-xs text-white/40 font-mono">
-                  <span>START</span>
-                  <span>{Math.round(progress)}%</span>
-                  <span>COMPLETE</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 max-w-3xl mx-auto">
-                {steps.map((step, i) => (
-                  <div 
-                    key={step.id} 
-                    className={cn(
-                      "p-4 rounded-xl border transition-all duration-500",
-                      step.completed 
-                        ? "bg-green-500/10 border-green-500/30 text-green-200" 
-                        : i === 0 || steps[i-1]?.completed
-                          ? "bg-white/10 border-white/20 text-white animate-pulse"
-                          : "bg-white/5 border-white/5 text-white/30"
-                    )}
-                  >
-                    <div className="mb-2">
-                      {step.completed ? (
-                        <CheckCircle2 className="w-6 h-6 mx-auto text-green-400" />
-                      ) : (
-                        <Wand2 className={cn("w-6 h-6 mx-auto", step.completed ? "" : "opacity-50")} />
-                      )}
-                    </div>
-                    <span className="text-sm font-medium">{step.label}</span>
-                  </div>
-                ))}
-              </div>
+          {/* Progress Bar */}
+          <div className="space-y-3">
+            <div className="h-3 bg-white/10 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-purple-500 to-cyan-400 transition-all duration-500 ease-out rounded-full"
+                style={{ width: `${progress}%` }}
+              />
             </div>
-          ) : (
-            <div className="space-y-8 animate-in fade-in zoom-in duration-500">
-              <div className="w-20 h-20 bg-green-500/20 text-green-400 rounded-full mx-auto flex items-center justify-center border border-green-500/50 shadow-lg shadow-green-500/20">
-                <CheckCircle2 className="w-10 h-10" />
-              </div>
+            <p className="text-center text-white font-semibold text-lg">
+              {Math.round(progress)}%
+            </p>
+          </div>
+
+          {/* Generation Steps */}
+          <div className="mt-8 space-y-3">
+            {[
+              "Analyzing script with AI",
+              "Generating visual assets",
+              "Creating voiceover",
+              "Adding music and captions",
+              "Rendering final video",
+            ].map((step, index) => {
+              const stepProgress = (index + 1) * 20;
+              const isComplete = progress >= stepProgress;
+              const isCurrent = progress < stepProgress && progress >= (index) * 20;
               
-              <div className="space-y-2">
-                <h2 className="text-4xl font-bold font-['Outfit'] bg-gradient-to-r from-green-400 to-emerald-500 bg-clip-text text-transparent">
-                  Video Ready!
-                </h2>
-                <p className="text-white/60">Your masterpiece has been generated successfully.</p>
-              </div>
-
-              <div className="aspect-video w-full max-w-3xl mx-auto rounded-xl overflow-hidden shadow-2xl border border-white/10 bg-black">
-                <video 
-                  src={project.output_url} 
-                  controls 
-                  className="w-full h-full object-contain"
-                  autoPlay
-                />
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8">
-                <Button 
-                  onClick={() => window.open(project.output_url, "_blank")}
-                  className="w-full sm:w-auto bg-white text-black hover:bg-gray-200 h-12 px-8 text-lg font-semibold shadow-xl"
+              return (
+                <div
+                  key={step}
+                  className={`flex items-center gap-3 p-3 rounded-lg transition-all ${
+                    isCurrent
+                      ? "bg-cyan-500/20 border-2 border-cyan-400/40"
+                      : isComplete
+                      ? "bg-green-500/10 border-2 border-green-500/20"
+                      : "bg-white/5 border-2 border-white/10"
+                  }`}
                 >
-                  <Download className="w-5 h-5 mr-2" />
-                  Download Video
-                </Button>
-                <Button 
-                  variant="outline" 
-                  onClick={onCreateAnother}
-                  className="w-full sm:w-auto border-white/20 text-white hover:bg-white/10 h-12 px-8 text-lg"
-                >
-                  <RefreshCw className="w-5 h-5 mr-2" />
-                  Create Another
-                </Button>
+                  {isComplete ? (
+                    <CheckCircle2 className="w-5 h-5 text-green-400 flex-shrink-0" />
+                  ) : isCurrent ? (
+                    <Loader2 className="w-5 h-5 text-cyan-400 animate-spin flex-shrink-0" />
+                  ) : (
+                    <div className="w-5 h-5 rounded-full border-2 border-white/20 flex-shrink-0" />
+                  )}
+                  <span
+                    className={`text-base ${
+                      isComplete
+                        ? "text-green-300 font-medium"
+                        : isCurrent
+                        ? "text-cyan-300 font-semibold"
+                        : "text-gray-400"
+                    }`}
+                  >
+                    {step}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Completion & Preview */}
+      {!isGenerating && videoUrl && (
+        <div className="space-y-6">
+          <div className="bg-white/5 border-2 border-white/10 rounded-2xl p-8 backdrop-blur-sm text-center">
+            <div className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-green-500 to-cyan-500 rounded-full mb-6">
+              <CheckCircle2 className="w-12 h-12 text-white" />
+            </div>
+            
+            <h3 className="text-3xl font-bold text-white mb-3">
+              Video Generated Successfully!
+            </h3>
+            <p className="text-gray-300 text-lg mb-8">
+              Your video is ready to download and share
+            </p>
+
+            {/* Video Preview */}
+            <div className="bg-black/50 rounded-xl overflow-hidden mb-6 border-2 border-white/10">
+              <div className="aspect-video flex items-center justify-center bg-gradient-to-br from-purple-900/50 to-cyan-900/50">
+                <Sparkles className="w-24 h-24 text-white/30" />
+                <p className="absolute text-white/50 text-lg font-medium">Video Preview</p>
               </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
+
+            {/* Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Button
+                onClick={handleDownload}
+                className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white font-semibold text-lg px-8 py-6 rounded-xl shadow-lg shadow-purple-500/25"
+              >
+                <Download className="w-5 h-5 mr-2" />
+                Download Video
+              </Button>
+              
+              <Button
+                onClick={onStartOver}
+                variant="outline"
+                className="bg-white/5 hover:bg-white/10 text-white border-2 border-white/20 font-semibold text-lg px-8 py-6 rounded-xl"
+              >
+                Create Another Video
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
