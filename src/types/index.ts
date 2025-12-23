@@ -21,10 +21,14 @@ export interface CaptionStyle {
   size: "small" | "medium" | "large";
 }
 
+export type ImageStyle = "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic";
+export type VoiceoverStyle = "professional" | "energetic" | "calm" | "dramatic" | "casual" | "authoritative";
+export type MusicStyle = "upbeat" | "ambient" | "epic" | "chill" | "corporate" | "none";
+
 export interface StyleOptions {
-  imageStyle: "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic";
-  voiceoverStyle: "professional" | "energetic" | "calm" | "dramatic" | "casual" | "authoritative";
-  music: "upbeat" | "ambient" | "epic" | "chill" | "corporate" | "none";
+  imageStyle: ImageStyle;
+  voiceoverStyle: VoiceoverStyle;
+  music: MusicStyle;
   captionStyle: CaptionStyle;
 }
 
