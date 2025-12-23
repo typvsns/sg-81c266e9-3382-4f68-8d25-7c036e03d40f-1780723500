@@ -43,7 +43,7 @@ export default async function handler(
   try {
     const projectId = process.env.GOOGLE_CLOUD_PROJECT_ID;
     const location = process.env.GOOGLE_CLOUD_LOCATION || "us-central1";
-    const credentialsJson = process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON;
+    const credentialsBase64 = process.env.GOOGLE_APPLICATION_CREDENTIALS_BASE64;
 
     // Validate environment variables
     if (!projectId) {
@@ -51,52 +51,37 @@ export default async function handler(
       return res.status(500).json({ error: "Google Cloud Project ID not configured" });
     }
 
-    if (!credentialsJson) {
-      console.error("Missing GOOGLE_APPLICATION_CREDENTIALS_JSON environment variable");
+    if (!credentialsBase64) {
+      console.error("Missing GOOGLE_APPLICATION_CREDENTIALS_BASE64 environment variable");
       return res.status(500).json({ error: "Google Cloud credentials not configured" });
     }
 
-    // Validate and parse credentials JSON
+    // Decode base64 credentials
     let credentials;
     try {
-      let trimmedJson = credentialsJson.trim();
-      
-      // Remove wrapping quotes if present (handles both single and double quotes)
-      if ((trimmedJson.startsWith('"') && trimmedJson.endsWith('"')) || 
-          (trimmedJson.startsWith("'") && trimmedJson.endsWith("'"))) {
-        trimmedJson = trimmedJson.slice(1, -1);
-      }
-      
-      // Unescape quotes
-      trimmedJson = trimmedJson.replace(/\\"/g, '"');
-      
-      // Unescape newlines (important for private key)
-      trimmedJson = trimmedJson.replace(/\\n/g, '\n');
-      
-      // Try to parse - this will throw if invalid JSON
-      credentials = JSON.parse(trimmedJson);
+      const credentialsJson = Buffer.from(credentialsBase64, "base64").toString("utf-8");
+      credentials = JSON.parse(credentialsJson);
 
       // Validate required fields exist
-      const requiredFields = ['type', 'project_id', 'private_key', 'client_email'];
+      const requiredFields = ["type", "project_id", "private_key", "client_email"];
       const missingFields = requiredFields.filter(field => !credentials[field]);
       
       if (missingFields.length > 0) {
         console.error("Missing required fields:", missingFields);
         console.error("Available fields:", Object.keys(credentials));
         return res.status(500).json({ 
-          error: `Missing required credential fields: ${missingFields.join(', ')}` 
+          error: `Missing required credential fields: ${missingFields.join(", ")}` 
         });
       }
 
-      console.log("Credentials parsed successfully");
+      console.log("Credentials decoded and parsed successfully");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
       
     } catch (parseError) {
-      console.error("Failed to parse credentials JSON:", parseError);
-      console.error("Raw input (first 100 chars):", credentialsJson.substring(0, 100));
+      console.error("Failed to decode/parse credentials:", parseError);
       return res.status(500).json({ 
-        error: `Invalid JSON format: ${parseError instanceof Error ? parseError.message : "Unknown parsing error"}` 
+        error: `Invalid credentials format: ${parseError instanceof Error ? parseError.message : "Unknown parsing error"}` 
       });
     }
 
