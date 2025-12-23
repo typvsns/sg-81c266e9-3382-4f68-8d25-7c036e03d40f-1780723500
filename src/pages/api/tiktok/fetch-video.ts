@@ -24,21 +24,18 @@ export default async function handler(
   }
 
   try {
-    const response = await fetch(
-      "https://tiktok-scraper7.p.rapidapi.com/video/info",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-RapidAPI-Key": rapidApiKey,
-          "X-RapidAPI-Host": "tiktok-scraper7.p.rapidapi.com",
-        },
-        body: JSON.stringify({
-          url,
-          hd: 1,
-        }),
-      }
-    );
+    // Use query parameter approach for the TikTok Scraper API
+    const apiUrl = new URL("https://tiktok-scraper7.p.rapidapi.com/");
+    apiUrl.searchParams.append("url", url);
+    apiUrl.searchParams.append("hd", "1");
+
+    const response = await fetch(apiUrl.toString(), {
+      method: "GET",
+      headers: {
+        "X-RapidAPI-Key": rapidApiKey,
+        "X-RapidAPI-Host": "tiktok-scraper7.p.rapidapi.com",
+      },
+    });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
