@@ -84,6 +84,18 @@ export default async function handler(
 
     const videoDuration = videoMetadata?.duration;
     const targetDuration = calculateTargetDuration(videoDuration);
+    
+    // Calculate estimated duration and scene counts for the prompt
+    // Default to 60s if duration is unknown
+    const estimatedDuration = videoDuration || 60;
+    
+    // Adjust estimated duration based on target logic (e.g. if original is 50s, target is >60s)
+    let finalEstimatedDuration = estimatedDuration;
+    if (estimatedDuration >= 49 && estimatedDuration <= 60) {
+      finalEstimatedDuration = 65; // Push to safe zone
+    }
+    
+    const { minScenes, maxScenes } = calculateSceneCount(finalEstimatedDuration);
 
     // Enhanced viral video creation guide (from PDF)
     const viralGuidePrinciples = `
@@ -201,7 +213,7 @@ CRITICAL DURATION REQUIREMENTS:
 - Count approximate speaking time: ~150 words per minute average
 
 SCENE BREAKDOWN REQUIREMENTS:
-- Break the script into ${minScenes}-${maxScenes} distinct scenes (based on ${Math.round(estimatedDuration)}s duration)
+- Break the script into ${minScenes}-${maxScenes} distinct scenes (based on ${Math.round(finalEstimatedDuration)}s duration)
 - Each scene should be 5-10 seconds long (NEVER exceed 10 seconds)
 - Generate as many scenes as needed to cover the entire script duration
 - For longer scripts, create MORE scenes rather than longer individual scenes
@@ -239,7 +251,7 @@ OUTPUT FORMAT (JSON):
 }
 
 CRITICAL SCENE REQUIREMENTS:
-1. ⏱️ DURATION-BASED SCENES: Create ${minScenes}-${maxScenes} scenes for ~${Math.round(estimatedDuration)}s video
+1. ⏱️ DURATION-BASED SCENES: Create ${minScenes}-${maxScenes} scenes for ~${Math.round(finalEstimatedDuration)}s video
 2. 🎬 MAX 10 SECONDS PER SCENE: Each individual scene must be 5-10 seconds (NEVER longer)
 3. 📊 FULL COVERAGE: Generate enough scenes to cover the ENTIRE script from start to finish
 4. 🔄 SCENE VARIETY: Each scene should have distinct visuals to maintain engagement
