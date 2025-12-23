@@ -64,53 +64,40 @@ export default async function handler(
         "base64"
       ).toString("utf-8");
       
+      console.log("📋 Raw decoded JSON length:", credentialsJson.length);
+      
       credentials = JSON.parse(credentialsJson);
       
-      // CRITICAL FIX: Properly format the private key for Google Auth
-      if (credentials.private_key) {
-        // Step 1: Replace all variations of newline representations
-        let privateKey = credentials.private_key;
-        
-        // Replace literal \n strings with actual newlines
-        privateKey = privateKey.replace(/\\n/g, "\n");
-        
-        // Step 2: Ensure proper PEM format
-        // Remove all existing newlines and whitespace first
-        privateKey = privateKey.replace(/\r?\n/g, "").replace(/\s+/g, " ").trim();
-        
-        // Step 3: Reconstruct with proper PEM structure
-        const pemHeader = "-----BEGIN PRIVATE KEY-----";
-        const pemFooter = "-----END PRIVATE KEY-----";
-        
-        // Extract just the key content (remove headers if present)
-        let keyContent = privateKey;
-        if (keyContent.includes(pemHeader)) {
-          keyContent = keyContent.split(pemHeader)[1];
-        }
-        if (keyContent.includes(pemFooter)) {
-          keyContent = keyContent.split(pemFooter)[0];
-        }
-        
-        // Remove any remaining whitespace from the key content
-        keyContent = keyContent.replace(/\s+/g, "");
-        
-        // Step 4: Add line breaks every 64 characters (standard PEM format)
-        const lines = [];
-        for (let i = 0; i < keyContent.length; i += 64) {
-          lines.push(keyContent.slice(i, i + 64));
-        }
-        
-        // Step 5: Reconstruct the properly formatted PEM key
-        credentials.private_key = `${pemHeader}\n${lines.join("\n")}\n${pemFooter}\n`;
-        
-        console.log("✅ Private key properly formatted for PEM");
-        console.log("Key starts with:", credentials.private_key.substring(0, 50));
-        console.log("Key ends with:", credentials.private_key.substring(credentials.private_key.length - 50));
-      }
-      
-      console.log("✅ Credentials decoded successfully");
+      console.log("✅ Credentials parsed successfully");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
+      console.log("Private Key exists:", !!credentials.private_key);
+      console.log("Private Key length:", credentials.private_key?.length || 0);
+      
+      // Simple approach - just replace escaped newlines with actual newlines
+      if (credentials.private_key) {
+        const originalKey = credentials.private_key;
+        console.log("🔍 Original key first 100 chars:", originalKey.substring(0, 100));
+        console.log("🔍 Original key last 100 chars:", originalKey.substring(originalKey.length - 100));
+        
+        // Replace literal \n with actual newlines
+        credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
+        
+        console.log("✅ After newline replacement:");
+        console.log("🔍 Key first 100 chars:", credentials.private_key.substring(0, 100));
+        console.log("🔍 Key last 100 chars:", credentials.private_key.substring(credentials.private_key.length - 100));
+        console.log("🔍 Key has real newlines:", credentials.private_key.includes('\n'));
+        
+        // Verify PEM structure
+        const hasBeginHeader = credentials.private_key.includes('-----BEGIN PRIVATE KEY-----');
+        const hasEndHeader = credentials.private_key.includes('-----END PRIVATE KEY-----');
+        console.log("✅ Has BEGIN header:", hasBeginHeader);
+        console.log("✅ Has END header:", hasEndHeader);
+        
+        if (!hasBeginHeader || !hasEndHeader) {
+          throw new Error("Private key missing PEM headers");
+        }
+      }
     } catch (error) {
       console.error("❌ Failed to decode credentials:", error);
       return res.status(500).json({ 
