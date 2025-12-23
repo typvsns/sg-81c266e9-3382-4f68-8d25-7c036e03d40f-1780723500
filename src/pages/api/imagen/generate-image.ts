@@ -66,6 +66,11 @@ export default async function handler(
       
       credentials = JSON.parse(credentialsJson);
       
+      // Fix private key format - replace escaped newlines with actual newlines
+      if (credentials.private_key) {
+        credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
+      }
+      
       console.log("✅ Credentials parsed successfully");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
