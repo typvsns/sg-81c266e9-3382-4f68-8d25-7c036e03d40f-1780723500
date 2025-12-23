@@ -9,6 +9,7 @@ import type { VideoProject, StyleOptions, Scene, SceneDescription, ImageStyle, V
 import { analyzeVideo } from "@/services/videoAnalysis";
 import { generateVideo, pollGenerationStatus } from "@/services/videoGeneration";
 import { createProject, updateProjectStyles } from "@/services/projectService";
+import { generateImage } from "@/services/imageGenerationService";
 import Link from "next/link";
 import { User, FolderOpen, FileText } from "lucide-react";
 
@@ -73,6 +74,10 @@ export default function Home() {
 
       setEditedScript(analysis.generatedScript);
       setEditedScenes(mappedScenes);
+
+      // Generate images for all scenes automatically
+      await generateImagesForScenes(mappedScenes);
+
       setCompletedSteps(prev => new Set([...prev, "script"]));
       setCurrentStep("script");
     } catch (error) {
@@ -80,6 +85,28 @@ export default function Home() {
       alert("Failed to analyze video. Please try again.");
     } finally {
       setIsAnalyzing(false);
+    }
+  };
+
+  const generateImagesForScenes = async (scenes: Scene[]) => {
+    const updatedScenes = [...scenes];
+    
+    for (let i = 0; i < updatedScenes.length; i++) {
+      try {
+        const imageUrl = await generateImage({
+          prompt: updatedScenes[i].description,
+          aspectRatio: selectedStyles.aspectRatio,
+        });
+        
+        updatedScenes[i] = {
+          ...updatedScenes[i],
+          imageUrl,
+        };
+        
+        setEditedScenes([...updatedScenes]);
+      } catch (error) {
+        console.error(`Failed to generate image for scene ${i + 1}:`, error);
+      }
     }
   };
 

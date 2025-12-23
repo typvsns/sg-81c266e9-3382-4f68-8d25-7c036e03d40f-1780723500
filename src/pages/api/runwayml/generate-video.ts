@@ -1,43 +1,42 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
+export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { projectId, script, scenes, styles } = req.body;
-
-  if (!script || !styles) {
-    return res.status(400).json({ error: "Script and styles are required" });
-  }
-
   try {
-    // TODO: Integrate with actual RunwayML API
-    // For now, simulate task creation with scenes data
-    const mockTaskId = `task_${Date.now()}`;
+    const { projectId, script, scenes, styles } = req.body;
+
+    if (!projectId || !script || !scenes || !styles) {
+      return res.status(400).json({ error: "Missing required fields" });
+    }
+
+    // TODO: Integrate with RunwayML API
+    // This will use the scene images and movement information to generate video clips
+    // Then stitch them together into a complete video
     
-    console.log("Generating video with:", {
-      projectId,
-      scriptLength: script.length,
-      scenesCount: scenes?.length || 0,
-      styles,
-    });
+    // For now, simulate the video generation process
+    const taskId = `task_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
-    // In production, this would call RunwayML API with scene descriptions
-    // Each scene would be generated as a separate video segment
-    // Segments would be stitched together with voiceover and captions
+    // In production, you would:
+    // 1. For each scene with imageUrl and movement:
+    //    - Call RunwayML Gen-2 or Gen-3 API with the image as input
+    //    - Apply the camera movement (pan, zoom, etc.)
+    //    - Generate video clip for specified duration
+    // 2. Stitch all clips together in order
+    // 3. Add voiceover based on script and voiceoverStyle
+    // 4. Add music based on musicStyle
+    // 5. Add captions based on captionStyle, position, and size
+    // 6. Return final video URL
 
-    return res.status(200).json({
-      taskId: mockTaskId,
-      message: "Video generation started with AI-generated scenes",
+    res.status(200).json({
+      taskId,
+      message: "Video generation started",
+      scenes: scenes.length,
     });
   } catch (error) {
     console.error("Video generation error:", error);
-    return res.status(500).json({
-      error: error instanceof Error ? error.message : "Failed to generate video",
-    });
+    res.status(500).json({ error: "Failed to start video generation" });
   }
 }
