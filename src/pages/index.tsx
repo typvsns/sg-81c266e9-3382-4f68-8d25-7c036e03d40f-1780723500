@@ -96,7 +96,7 @@ export default function Home() {
         imageStyle: (project.image_style as ImageStyle) || "cinematic",
         voiceoverStyle: (project.voiceover_style as VoiceoverStyle) || "professional",
         music: (project.music_style as MusicStyle) || "ambient",
-        captionStyle: (project.caption_style as CaptionStyle) || "modern",
+        captionStyle: (project.caption_style as CaptionStyle) || { style: "modern", position: "bottom", size: "medium" },
         captionPosition: (project.caption_position as CaptionPosition) || "bottom",
         captionSize: (project.caption_size as CaptionSize) || "medium",
       };

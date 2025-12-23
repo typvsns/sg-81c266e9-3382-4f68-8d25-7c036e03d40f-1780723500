@@ -35,7 +35,7 @@ function rowToProject(row: VideoProjectRow): VideoProject {
     // Style settings
     image_style: (row.image_style as ImageStyle) || undefined,
     voiceover_style: (row.voiceover_style as VoiceoverStyle) || undefined,
-    music: (row.music as MusicStyle) || undefined,
+    music_style: (row.music as MusicStyle) || undefined,
     caption_style: row.caption_style ? castToCaptionStyle(row.caption_style) : undefined,
     
     // Generation status
@@ -112,6 +112,8 @@ export async function updateProjectStyles(projectId: string, styles: StyleOption
     voiceover_style: styles.voiceoverStyle,
     music: styles.music,
     caption_style: styles.captionStyle as unknown as Database["public"]["Tables"]["video_projects"]["Update"]["caption_style"],
+    caption_position: styles.captionPosition,
+    caption_size: styles.captionSize,
   };
 
   const { data, error } = await supabase
