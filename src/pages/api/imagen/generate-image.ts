@@ -66,9 +66,29 @@ export default async function handler(
       
       credentials = JSON.parse(credentialsJson);
       
-      // Fix private key format - replace escaped newlines with actual newlines
+      // Fix private key format - handle both escaped and unescaped newlines
       if (credentials.private_key) {
-        credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
+        // First try replacing literal \n with actual newlines
+        let fixedKey = credentials.private_key.replace(/\\n/g, '\n');
+        
+        // If that didn't work, the newlines might already be escaped
+        if (!fixedKey.includes('\n')) {
+          fixedKey = credentials.private_key.replace(/\n/g, '\n');
+        }
+        
+        // Ensure proper RSA key format
+        if (!fixedKey.startsWith('-----BEGIN PRIVATE KEY-----')) {
+          fixedKey = '-----BEGIN PRIVATE KEY-----\n' + fixedKey;
+        }
+        if (!fixedKey.endsWith('-----END PRIVATE KEY-----')) {
+          fixedKey = fixedKey + '\n-----END PRIVATE KEY-----';
+        }
+        
+        credentials.private_key = fixedKey;
+        
+        console.log("✅ Private key formatted successfully");
+        console.log("Key starts with:", credentials.private_key.substring(0, 50));
+        console.log("Key ends with:", credentials.private_key.substring(credentials.private_key.length - 50));
       }
       
       console.log("✅ Credentials parsed successfully");
