@@ -76,7 +76,16 @@ export default async function handler(
 
       // CRITICAL FIX: Replace literal \n with actual newlines in private_key
       if (credentials.private_key) {
-        credentials.private_key = credentials.private_key.replace(/\\n/g, "\n");
+        // Handle both escaped newlines (\\n) and literal \n
+        credentials.private_key = credentials.private_key
+          .replace(/\\n/g, "\n")
+          .replace(/\n\s+/g, "\n")  // Remove any extra whitespace after newlines
+          .trim();
+        
+        console.log("Private key first 50 chars:", credentials.private_key.substring(0, 50));
+        console.log("Private key last 50 chars:", credentials.private_key.substring(credentials.private_key.length - 50));
+        console.log("Private key contains \\n?", credentials.private_key.includes("\\n"));
+        console.log("Private key contains actual newlines?", credentials.private_key.includes("\n"));
       }
 
       console.log("Credentials decoded and parsed successfully");
