@@ -2,32 +2,21 @@ import { useState, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  Search, 
-  Filter, 
-  Plus, 
-  Calendar, 
-  Video, 
-  Youtube, 
-  Instagram, 
-  Clock,
-  Play,
-  Trash2,
-  Eye
-} from "lucide-react";
+import { Play, Edit, Trash2, Search, Filter, Youtube, Instagram, Music2, ArrowLeft, Clock, Video } from "lucide-react";
 import { listUserProjects, deleteProject } from "@/services/projectService";
-import { VideoProject } from "@/types";
-import { format } from "date-fns";
+import type { VideoProject } from "@/types";
+import { formatDistanceToNow } from "date-fns";
 
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<VideoProject[]>([]);
   const [filteredProjects, setFilteredProjects] = useState<VideoProject[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [platformFilter, setPlatformFilter] = useState<string>("all");
@@ -41,264 +30,350 @@ export default function ProjectsPage() {
     filterAndSortProjects();
   }, [projects, searchQuery, statusFilter, platformFilter, sortBy]);
 
-  const loadProjects = async () => {
+  async function loadProjects() {
     try {
-      setIsLoading(true);
       const data = await listUserProjects();
       setProjects(data);
     } catch (error) {
       console.error("Failed to load projects:", error);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-  };
+  }
 
-  const filterAndSortProjects = () => {
+  function filterAndSortProjects() {
     let filtered = [...projects];
 
     // Search filter
     if (searchQuery) {
-      filtered = filtered.filter(p => 
-        p.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        p.generated_script?.toLowerCase().includes(searchQuery.toLowerCase())
+      filtered = filtered.filter(
+        (p) =>
+          p.url.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.generated_script?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          p.video_title?.toLowerCase().includes(searchQuery.toLowerCase())
       );
     }
 
     // Status filter
     if (statusFilter !== "all") {
-      filtered = filtered.filter(p => p.status === statusFilter);
+      filtered = filtered.filter((p) => p.status === statusFilter);
     }
 
     // Platform filter
     if (platformFilter !== "all") {
-      filtered = filtered.filter(p => p.platform === platformFilter);
+      filtered = filtered.filter((p) => p.platform === platformFilter);
     }
 
     // Sort
-    filtered.sort((a, b) => {
-      if (sortBy === "date") {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-      } else {
-        const statusOrder = { draft: 0, analyzing: 1, analyzed: 2, generating: 3, completed: 4, failed: 5 };
-        return statusOrder[a.status] - statusOrder[b.status];
-      }
-    });
+    if (sortBy === "date") {
+      filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    } else if (sortBy === "status") {
+      const statusOrder = ["generating", "analyzed", "analyzing", "draft", "completed", "failed"];
+      filtered.sort((a, b) => statusOrder.indexOf(a.status) - statusOrder.indexOf(b.status));
+    }
 
     setFilteredProjects(filtered);
-  };
+  }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this project?")) return;
-    
+  async function handleDelete(projectId: string) {
     try {
-      await deleteProject(id);
-      setProjects(projects.filter(p => p.id !== id));
+      await deleteProject(projectId);
+      setProjects(projects.filter((p) => p.id !== projectId));
     } catch (error) {
       console.error("Failed to delete project:", error);
     }
-  };
+  }
 
   const getStatusBadge = (status: VideoProject["status"]) => {
-    const variants: Record<VideoProject["status"], { variant: "default" | "secondary" | "destructive" | "outline", label: string }> = {
-      draft: { variant: "outline", label: "Draft" },
-      analyzing: { variant: "secondary", label: "Analyzing" },
-      analyzed: { variant: "default", label: "Analyzed" },
-      editing: { variant: "outline", label: "Editing" },
-      generating: { variant: "secondary", label: "Generating" },
-      completed: { variant: "default", label: "Completed" },
-      failed: { variant: "destructive", label: "Failed" },
-      error: { variant: "destructive", label: "Error" }
+    const variants: Record<VideoProject["status"], { variant: "default" | "secondary" | "destructive" | "outline", color: string }> = {
+      draft: { variant: "secondary", color: "bg-gray-500/20 text-gray-300 border-gray-500/30" },
+      analyzing: { variant: "default", color: "bg-blue-500/20 text-blue-300 border-blue-500/30" },
+      analyzed: { variant: "default", color: "bg-green-500/20 text-green-300 border-green-500/30" },
+      editing: { variant: "secondary", color: "bg-yellow-500/20 text-yellow-300 border-yellow-500/30" },
+      generating: { variant: "default", color: "bg-purple-500/20 text-purple-300 border-purple-500/30" },
+      completed: { variant: "default", color: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" },
+      failed: { variant: "destructive", color: "bg-red-500/20 text-red-300 border-red-500/30" },
+      error: { variant: "destructive", color: "bg-red-500/20 text-red-300 border-red-500/30" },
     };
-    const { variant, label } = variants[status];
-    return <Badge variant={variant}>{label}</Badge>;
+
+    const config = variants[status];
+    return (
+      <Badge className={`${config.color} backdrop-blur-sm border font-mono`}>
+        {status}
+      </Badge>
+    );
   };
 
   const getPlatformIcon = (platform: string) => {
-    const icons = {
-      youtube: <Youtube className="w-4 h-4 text-red-500" />,
-      instagram: <Instagram className="w-4 h-4 text-pink-500" />,
-      tiktok: <Video className="w-4 h-4 text-cyan-500" />
-    };
-    return icons[platform as keyof typeof icons] || <Video className="w-4 h-4" />;
+    switch (platform) {
+      case "youtube":
+        return <Youtube className="h-5 w-5 text-red-400" />;
+      case "instagram":
+        return <Instagram className="h-5 w-5 text-pink-400" />;
+      case "tiktok":
+        return <Music2 className="h-5 w-5 text-cyan-400" />;
+      default:
+        return <Video className="h-5 w-5 text-gray-400" />;
+    }
   };
 
   return (
     <>
       <Head>
         <title>My Projects - ClipPost</title>
+        <meta name="description" content="Manage your AI-generated video projects" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-        <div className="container mx-auto px-4 py-8 max-w-7xl">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent mb-2">
-                My Projects
-              </h1>
-              <p className="text-gray-600 dark:text-gray-400">
-                Manage and track all your video transformation projects
-              </p>
-            </div>
-            <Link href="/">
-              <Button className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white">
-                <Plus className="w-4 h-4 mr-2" />
-                New Project
-              </Button>
+      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-black to-cyan-900">
+        {/* Header */}
+        <header className="border-b border-white/10 backdrop-blur-md bg-black/20">
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+            <Link href="/" className="flex items-center gap-2 text-white hover:opacity-80 transition-opacity">
+              <ArrowLeft className="h-5 w-5" />
+              <span className="font-bold text-xl bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent font-['Outfit']">
+                ClipPost
+              </span>
             </Link>
+            <div className="flex gap-2">
+              <Link href="/profile">
+                <Button variant="ghost" className="text-white hover:bg-white/10">
+                  Profile
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        <main className="container mx-auto px-4 py-12">
+          {/* Page Header */}
+          <div className="text-center mb-12">
+            <h1 className="text-5xl font-bold mb-4 bg-gradient-to-r from-purple-400 via-pink-400 to-cyan-400 bg-clip-text text-transparent font-['Outfit']">
+              My Projects
+            </h1>
+            <p className="text-gray-300 text-lg max-w-2xl mx-auto">
+              Manage and track all your AI-generated video projects
+            </p>
           </div>
 
-          {/* Filters */}
-          <Card className="p-6 mb-6 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  placeholder="Search projects..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
-                />
+          {/* Filters & Search */}
+          <Card className="mb-8 backdrop-blur-md bg-black/40 border-white/10">
+            <CardContent className="pt-6">
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Input
+                    placeholder="Search projects..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10 bg-white/5 border-white/10 text-white placeholder:text-gray-500"
+                  />
+                </div>
+
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-900 border-white/10">
+                    <SelectItem value="all">All Statuses</SelectItem>
+                    <SelectItem value="draft">Draft</SelectItem>
+                    <SelectItem value="analyzing">Analyzing</SelectItem>
+                    <SelectItem value="analyzed">Analyzed</SelectItem>
+                    <SelectItem value="generating">Generating</SelectItem>
+                    <SelectItem value="completed">Completed</SelectItem>
+                    <SelectItem value="failed">Failed</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={platformFilter} onValueChange={setPlatformFilter}>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                    <SelectValue placeholder="Platform" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-900 border-white/10">
+                    <SelectItem value="all">All Platforms</SelectItem>
+                    <SelectItem value="youtube">YouTube</SelectItem>
+                    <SelectItem value="instagram">Instagram</SelectItem>
+                    <SelectItem value="tiktok">TikTok</SelectItem>
+                  </SelectContent>
+                </Select>
+
+                <Select value={sortBy} onValueChange={(v) => setSortBy(v as "date" | "status")}>
+                  <SelectTrigger className="bg-white/5 border-white/10 text-white">
+                    <SelectValue placeholder="Sort by" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gray-900 border-white/10">
+                    <SelectItem value="date">Date (Newest)</SelectItem>
+                    <SelectItem value="status">Status</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="draft">Draft</SelectItem>
-                  <SelectItem value="analyzing">Analyzing</SelectItem>
-                  <SelectItem value="analyzed">Analyzed</SelectItem>
-                  <SelectItem value="generating">Generating</SelectItem>
-                  <SelectItem value="completed">Completed</SelectItem>
-                  <SelectItem value="failed">Failed</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={platformFilter} onValueChange={setPlatformFilter}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All Platforms" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Platforms</SelectItem>
-                  <SelectItem value="youtube">YouTube</SelectItem>
-                  <SelectItem value="instagram">Instagram</SelectItem>
-                  <SelectItem value="tiktok">TikTok</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={sortBy} onValueChange={(v) => setSortBy(v as "date" | "status")}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Sort by" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="date">Sort by Date</SelectItem>
-                  <SelectItem value="status">Sort by Status</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            </CardContent>
           </Card>
 
           {/* Projects Grid */}
-          {isLoading ? (
+          {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <Card key={i} className="p-6">
-                  <Skeleton className="h-32 w-full mb-4" />
-                  <Skeleton className="h-4 w-3/4 mb-2" />
-                  <Skeleton className="h-4 w-1/2" />
+              {[...Array(6)].map((_, i) => (
+                <Card key={i} className="backdrop-blur-md bg-black/40 border-white/10">
+                  <CardHeader>
+                    <Skeleton className="h-6 w-3/4 bg-white/10" />
+                    <Skeleton className="h-4 w-1/2 bg-white/10" />
+                  </CardHeader>
+                  <CardContent>
+                    <Skeleton className="h-20 w-full bg-white/10" />
+                  </CardContent>
                 </Card>
               ))}
             </div>
           ) : filteredProjects.length === 0 ? (
-            <Card className="p-12 text-center bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm">
-              <Video className="w-16 h-16 mx-auto mb-4 text-gray-400" />
-              <h3 className="text-xl font-semibold mb-2 text-gray-700 dark:text-gray-300">
-                No projects found
-              </h3>
-              <p className="text-gray-600 dark:text-gray-400 mb-6">
-                {searchQuery || statusFilter !== "all" || platformFilter !== "all"
-                  ? "Try adjusting your filters"
-                  : "Create your first video transformation project"}
-              </p>
-              <Link href="/">
-                <Button className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Project
-                </Button>
-              </Link>
+            <Card className="backdrop-blur-md bg-black/40 border-white/10">
+              <CardContent className="py-16 text-center">
+                <Video className="h-16 w-16 mx-auto mb-4 text-gray-500" />
+                <h3 className="text-xl font-semibold mb-2 text-white">No projects found</h3>
+                <p className="text-gray-400 mb-6">
+                  {searchQuery || statusFilter !== "all" || platformFilter !== "all"
+                    ? "Try adjusting your filters"
+                    : "Create your first AI video project"}
+                </p>
+                <Link href="/">
+                  <Button className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600">
+                    Create Project
+                  </Button>
+                </Link>
+              </CardContent>
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredProjects.map((project) => (
-                <Card key={project.id} className="p-6 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm hover:shadow-lg transition-shadow">
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2">
+                <Card key={project.id} className="backdrop-blur-md bg-black/40 border-white/10 hover:border-purple-500/30 transition-all group">
+                  <CardHeader>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
                         {getPlatformIcon(project.platform)}
-                        {getStatusBadge(project.status)}
+                        <CardTitle className="text-white truncate text-lg">
+                          {project.video_title || "Untitled Project"}
+                        </CardTitle>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDelete(project.id)}
-                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                      {getStatusBadge(project.status)}
                     </div>
+                    <CardDescription className="flex items-center gap-1 text-gray-400 font-mono text-xs">
+                      <Clock className="h-3 w-3" />
+                      {formatDistanceToNow(new Date(project.created_at), { addSuffix: true })}
+                    </CardDescription>
+                  </CardHeader>
 
-                    <div>
-                      <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-1 mb-1">
-                        {project.url}
+                  <CardContent className="space-y-4">
+                    {/* Script Preview */}
+                    {project.generated_script && (
+                      <p className="text-sm text-gray-300 line-clamp-3 italic">
+                        "{project.generated_script}"
                       </p>
-                      {project.generated_script && (
-                        <p className="text-sm text-gray-500 dark:text-gray-500 line-clamp-2">
-                          {project.generated_script}
-                        </p>
-                      )}
-                    </div>
+                    )}
 
-                    <div className="flex items-center gap-4 text-xs text-gray-500 dark:text-gray-400">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        {format(new Date(project.created_at), "MMM d, yyyy")}
+                    {/* Progress Bar */}
+                    {project.status === "generating" && project.progress !== undefined && (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-xs text-gray-400 font-mono">
+                          <span>Progress</span>
+                          <span>{project.progress}%</span>
+                        </div>
+                        <div className="h-2 bg-white/10 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-gradient-to-r from-purple-500 to-cyan-500 transition-all duration-300"
+                            style={{ width: `${project.progress}%` }}
+                          />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {format(new Date(project.created_at), "h:mm a")}
-                      </div>
-                    </div>
+                    )}
 
-                    {project.output_url ? (
-                      <div className="flex gap-2">
-                        <Button asChild className="flex-1" size="sm">
-                          <a href={project.output_url} target="_blank" rel="noopener noreferrer">
-                            <Play className="w-4 h-4 mr-1" />
-                            Watch
-                          </a>
+                    {/* Actions */}
+                    <div className="flex gap-2 pt-2">
+                      {project.status === "completed" && project.output_url && (
+                        <Button
+                          size="sm"
+                          className="flex-1 bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600"
+                          onClick={() => window.open(project.output_url, "_blank")}
+                        >
+                          <Play className="h-4 w-4 mr-1" />
+                          Watch
                         </Button>
+                      )}
+                      {(project.status === "draft" || project.status === "analyzed") && (
                         <Link href={`/?project=${project.id}`} className="flex-1">
-                          <Button variant="outline" className="w-full" size="sm">
-                            <Eye className="w-4 h-4 mr-1" />
-                            View
+                          <Button size="sm" variant="outline" className="w-full border-white/20 text-white hover:bg-white/10">
+                            <Edit className="h-4 w-4 mr-1" />
+                            Continue
                           </Button>
                         </Link>
-                      </div>
-                    ) : (
-                      <Link href={`/?project=${project.id}`}>
-                        <Button variant="outline" className="w-full" size="sm">
-                          Continue Editing
-                        </Button>
-                      </Link>
-                    )}
-                  </div>
+                      )}
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button size="sm" variant="ghost" className="text-red-400 hover:bg-red-500/10 hover:text-red-300">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-gray-900 border-white/10">
+                          <AlertDialogHeader>
+                            <AlertDialogTitle className="text-white">Delete Project</AlertDialogTitle>
+                            <AlertDialogDescription className="text-gray-400">
+                              Are you sure? This action cannot be undone.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel className="bg-white/5 border-white/10 text-white hover:bg-white/10">
+                              Cancel
+                            </AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => handleDelete(project.id)}
+                              className="bg-red-600 hover:bg-red-700"
+                            >
+                              Delete
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </CardContent>
                 </Card>
               ))}
             </div>
           )}
-        </div>
+
+          {/* Stats Summary */}
+          {!loading && projects.length > 0 && (
+            <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4">
+              <Card className="backdrop-blur-md bg-black/40 border-white/10">
+                <CardContent className="pt-6 text-center">
+                  <div className="text-3xl font-bold text-purple-400 mb-1">{projects.length}</div>
+                  <div className="text-sm text-gray-400 font-mono">Total Projects</div>
+                </CardContent>
+              </Card>
+              <Card className="backdrop-blur-md bg-black/40 border-white/10">
+                <CardContent className="pt-6 text-center">
+                  <div className="text-3xl font-bold text-green-400 mb-1">
+                    {projects.filter((p) => p.status === "completed").length}
+                  </div>
+                  <div className="text-sm text-gray-400 font-mono">Completed</div>
+                </CardContent>
+              </Card>
+              <Card className="backdrop-blur-md bg-black/40 border-white/10">
+                <CardContent className="pt-6 text-center">
+                  <div className="text-3xl font-bold text-yellow-400 mb-1">
+                    {projects.filter((p) => p.status === "generating" || p.status === "analyzing").length}
+                  </div>
+                  <div className="text-sm text-gray-400 font-mono">In Progress</div>
+                </CardContent>
+              </Card>
+              <Card className="backdrop-blur-md bg-black/40 border-white/10">
+                <CardContent className="pt-6 text-center">
+                  <div className="text-3xl font-bold text-red-400 mb-1">
+                    {projects.filter((p) => p.status === "failed").length}
+                  </div>
+                  <div className="text-sm text-gray-400 font-mono">Failed</div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </main>
       </div>
     </>
   );
