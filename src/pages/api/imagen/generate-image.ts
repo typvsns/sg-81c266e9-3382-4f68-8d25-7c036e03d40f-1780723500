@@ -45,25 +45,67 @@ export default async function handler(
     const location = process.env.GOOGLE_CLOUD_LOCATION || "us-central1";
     const credentialsJson = process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON;
 
-    if (!projectId || !credentialsJson) {
-      console.error("Missing Google Cloud credentials");
+    // Validate environment variables
+    if (!projectId) {
+      console.error("Missing GOOGLE_CLOUD_PROJECT_ID environment variable");
+      return res.status(500).json({ error: "Google Cloud Project ID not configured" });
+    }
+
+    if (!credentialsJson) {
+      console.error("Missing GOOGLE_APPLICATION_CREDENTIALS_JSON environment variable");
       return res.status(500).json({ error: "Google Cloud credentials not configured" });
     }
 
-    // Parse credentials
-    const credentials = JSON.parse(credentialsJson);
+    // Validate and parse credentials JSON
+    let credentials;
+    try {
+      // Trim whitespace and validate JSON structure
+      const trimmedJson = credentialsJson.trim();
+      
+      if (!trimmedJson.startsWith("{") || !trimmedJson.endsWith("}")) {
+        console.error("Invalid credentials format: must be valid JSON object");
+        return res.status(500).json({ 
+          error: "Invalid credentials format. Please check GOOGLE_APPLICATION_CREDENTIALS_JSON in environment variables." 
+        });
+      }
+
+      credentials = JSON.parse(trimmedJson);
+
+      // Validate required fields
+      if (!credentials.type || !credentials.project_id || !credentials.private_key || !credentials.client_email) {
+        console.error("Missing required fields in service account credentials");
+        return res.status(500).json({ 
+          error: "Invalid service account credentials structure" 
+        });
+      }
+    } catch (parseError) {
+      console.error("Failed to parse GOOGLE_APPLICATION_CREDENTIALS_JSON:", parseError);
+      return res.status(500).json({ 
+        error: `Invalid JSON in credentials: ${parseError instanceof Error ? parseError.message : "Unknown error"}` 
+      });
+    }
 
     // Get access token using service account
-    const auth = new GoogleAuth({
-      credentials,
-      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
-    });
+    let accessToken;
+    try {
+      const auth = new GoogleAuth({
+        credentials,
+        scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+      });
 
-    const client = await auth.getClient();
-    const accessToken = await client.getAccessToken();
+      const client = await auth.getClient();
+      const tokenResponse = await client.getAccessToken();
 
-    if (!accessToken.token) {
-      throw new Error("Failed to get access token");
+      if (!tokenResponse.token) {
+        throw new Error("Failed to get access token from Google Auth");
+      }
+
+      accessToken = tokenResponse.token;
+    } catch (authError) {
+      console.error("Authentication error:", authError);
+      return res.status(500).json({ 
+        error: `Authentication failed: ${authError instanceof Error ? authError.message : "Unknown error"}` 
+      });
     }
 
     // Convert aspect ratio to Imagen format
@@ -87,10 +129,12 @@ export default async function handler(
       },
     };
 
+    console.log("Calling Imagen API with prompt:", prompt.substring(0, 100) + "...");
+
     const response = await fetch(endpoint, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${accessToken.token}`,
+        "Authorization": `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(requestBody),
@@ -106,12 +150,15 @@ export default async function handler(
 
     // Extract image from response
     if (!data.predictions || !data.predictions[0] || !data.predictions[0].bytesBase64Encoded) {
-      throw new Error("No image generated");
+      console.error("Unexpected Imagen API response:", JSON.stringify(data));
+      throw new Error("No image generated in API response");
     }
 
     // Convert base64 to data URL
     const base64Image = data.predictions[0].bytesBase64Encoded;
     const imageUrl = `data:image/png;base64,${base64Image}`;
+
+    console.log("Image generated successfully");
 
     return res.status(200).json({
       imageUrl,
