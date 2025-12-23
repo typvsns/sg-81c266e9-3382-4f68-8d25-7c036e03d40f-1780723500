@@ -96,7 +96,7 @@ export default function Home() {
         imageStyle: (project.image_style as ImageStyle) || "cinematic",
         voiceoverStyle: (project.voiceover_style as VoiceoverStyle) || "professional",
         music: (project.music_style as MusicStyle) || "ambient",
-        captionStyle: (project.caption_style as CaptionStyle) || { style: "modern", position: "bottom", size: "medium" },
+        captionStyle: (project.caption_style as CaptionStyle) || "modern",
         captionPosition: (project.caption_position as CaptionPosition) || "bottom",
         captionSize: (project.caption_size as CaptionSize) || "medium",
       };
@@ -237,20 +237,25 @@ export default function Home() {
                 <ScriptEditor
                   originalScript={project.original_script || ""}
                   generatedScript={project.generated_script || ""}
-                  onConfirm={handleScriptConfirm}
-                  videoMetadata={{
-                    title: project.video_title,
-                    description: project.video_description,
-                    duration: project.video_duration,
-                    thumbnail: project.video_thumbnail,
+                  metadata={{
+                    title: project.video_title || "Untitled Project",
+                    description: project.video_description || "",
+                    thumbnail: project.video_thumbnail || "",
+                    platform: project.platform,
+                    originalUrl: project.url
                   }}
+                  onContinue={handleScriptConfirm}
+                  onBack={() => setCurrentStep("url")}
                 />
               </div>
             )}
 
             {currentStep === "style" && (
               <div className="animate-slide-in">
-                <StyleCustomizer onConfirm={handleStyleConfirm} />
+                <StyleCustomizer
+                  onGenerate={handleStyleConfirm}
+                  onBack={() => setCurrentStep("script")}
+                />
               </div>
             )}
 

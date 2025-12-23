@@ -1,27 +1,35 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { VideoProject, StyleOptions, CaptionStyle, ImageStyle, VoiceoverStyle, MusicStyle } from "@/types";
+import { VideoProject, StyleOptions, CaptionStyle, ImageStyle, VoiceoverStyle, MusicStyle, CaptionPosition, CaptionSize } from "@/types";
 
 type VideoProjectRow = Database["public"]["Tables"]["video_projects"]["Row"];
 type VideoProjectInsert = Database["public"]["Tables"]["video_projects"]["Insert"];
 type VideoProjectUpdate = Database["public"]["Tables"]["video_projects"]["Update"];
 type Json = Database["public"]["Tables"]["video_projects"]["Insert"]["metadata"];
 
-// Helper to safely cast JSON to specific types
-function castToCaptionStyle(json: unknown): CaptionStyle {
-  const defaultStyle: CaptionStyle = {
+// Interface for the JSON stored in caption_style column
+interface CaptionConfig {
+  style: CaptionStyle;
+  position: CaptionPosition;
+  size: CaptionSize;
+}
+
+// Helper to safely cast JSON to CaptionConfig
+function castToCaptionConfig(json: unknown): CaptionConfig {
+  const defaultConfig: CaptionConfig = {
     style: "modern",
     position: "bottom",
     size: "medium",
   };
   
-  if (!json || typeof json !== "object") return defaultStyle;
-  return json as CaptionStyle;
+  if (!json || typeof json !== "object") return defaultConfig;
+  return json as CaptionConfig;
 }
 
 // Convert database row to VideoProject type
 function rowToProject(row: VideoProjectRow): VideoProject {
-  const captionStyle = row.caption_style ? castToCaptionStyle(row.caption_style) : undefined;
+  // Extract caption settings from JSON column
+  const captionConfig = row.caption_style ? castToCaptionConfig(row.caption_style) : undefined;
   
   return {
     id: row.id,
@@ -38,9 +46,11 @@ function rowToProject(row: VideoProjectRow): VideoProject {
     image_style: (row.image_style as ImageStyle) || undefined,
     voiceover_style: (row.voiceover_style as VoiceoverStyle) || undefined,
     music_style: (row.music as MusicStyle) || undefined,
-    caption_style: captionStyle,
-    caption_position: captionStyle?.position,
-    caption_size: captionStyle?.size,
+    
+    // Flatten caption settings for frontend use
+    caption_style: captionConfig?.style,
+    caption_position: captionConfig?.position,
+    caption_size: captionConfig?.size,
     
     // Generation status
     progress: row.progress || 0,
@@ -110,23 +120,26 @@ export async function updateProjectScript(projectId: string, script: string): Pr
   return rowToProject(data);
 }
 
-export async function updateProjectStyles(projectId: string, styles: StyleOptions): Promise<VideoProject> {
-  const update: VideoProjectUpdate = {
-    image_style: styles.imageStyle,
-    voiceover_style: styles.voiceoverStyle,
-    music: styles.music,
-    caption_style: styles.captionStyle as unknown as Database["public"]["Tables"]["video_projects"]["Update"]["caption_style"],
+export async function updateProjectStyles(projectId: string, styles: StyleOptions) {
+  // Pack caption settings into the JSON object expected by the DB
+  const captionConfig: CaptionConfig = {
+    style: styles.captionStyle,
+    position: styles.captionPosition,
+    size: styles.captionSize
   };
 
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("video_projects")
-    .update(update)
-    .eq("id", projectId)
-    .select()
-    .single();
+    .update({
+      image_style: styles.imageStyle,
+      voiceover_style: styles.voiceoverStyle,
+      music: styles.music, // Column name is 'music', not 'music_style'
+      caption_style: captionConfig as any, // Cast to any/Json to satisfy Supabase types
+      status: "editing"
+    })
+    .eq("id", projectId);
 
   if (error) throw error;
-  return rowToProject(data);
 }
 
 export async function updateProjectStatus(

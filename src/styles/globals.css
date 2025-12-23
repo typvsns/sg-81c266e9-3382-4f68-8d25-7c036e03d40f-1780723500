@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Outfit:wght@300;400;600;700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,52 +6,59 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 45%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 72% 51%;
+    --background: 270 60% 8%;
+    --foreground: 0 0% 98%;
+    --card: 270 50% 12%;
+    --card-foreground: 0 0% 98%;
+    --popover: 270 50% 12%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 270 80% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 270 40% 20%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 270 30% 25%;
+    --muted-foreground: 0 0% 70%;
+    --accent: 190 80% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 5.9% 10%;
+    --border: 270 30% 25%;
+    --input: 270 30% 20%;
+    --ring: 270 80% 60%;
     --radius: 0.5rem;
-    
-    /* Custom brand colors - Darker Purple and Cyan */
-    --brand-purple: 270 95% 25%;
-    --brand-cyan: 190 95% 25%;
+    --chart-1: 270 80% 60%;
+    --chart-2: 190 80% 50%;
+    --chart-3: 280 70% 55%;
+    --chart-4: 200 75% 55%;
+    --chart-5: 260 65% 50%;
   }
 
   .dark {
-    --background: 240 10% 3.9%;
+    --background: 270 60% 8%;
     --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
+    --card: 270 50% 12%;
     --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
+    --popover: 270 50% 12%;
     --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
+    --primary: 270 80% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 270 40% 20%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
+    --muted: 270 30% 25%;
+    --muted-foreground: 0 0% 70%;
+    --accent: 190 80% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    --border: 270 30% 25%;
+    --input: 270 30% 20%;
+    --ring: 270 80% 60%;
+    --radius: 0.5rem;
+    --chart-1: 270 80% 60%;
+    --chart-2: 190 80% 50%;
+    --chart-3: 280 70% 55%;
+    --chart-4: 200 75% 55%;
+    --chart-5: 260 65% 50%;
   }
 }
 
@@ -61,68 +68,98 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
-    /* Darker gradient background */
-    background: linear-gradient(135deg, #1a0b2e 0%, #0f172a 50%, #0a192f 100%);
-    background-attachment: fixed;
-    min-height: 100vh;
-  }
-  code, pre {
-    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-family: 'Inter', sans-serif;
   }
 }
 
-/* Glassmorphism effect */
-.glass {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+/* Dark deep purple background */
+body {
+  background: #1a0f2e;
+  min-height: 100vh;
 }
 
-.glass-dark {
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-/* Gradient text - Darker purple to darker cyan */
-.gradient-text {
-  background: linear-gradient(135deg, #6b21a8 0%, #0e7490 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Custom scrollbar */
+/* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(26, 11, 46, 0.5);
+  background: rgba(139, 92, 246, 0.1);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(135deg, #6b21a8 0%, #0e7490 100%);
+  background: rgba(139, 92, 246, 0.4);
   border-radius: 5px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(135deg, #7c3aed 0%, #0891b2 100%);
+  background: rgba(139, 92, 246, 0.6);
 }
 
-/* Animated gradient border */
-@keyframes gradient-border {
-  0%, 100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
+/* High contrast inputs and cards */
+.input-enhanced {
+  @apply bg-[#2a1f3f] border-2 border-purple-700/50 text-white placeholder:text-gray-400;
+  @apply focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30;
+  @apply transition-all duration-200;
 }
 
-.gradient-border {
-  background: linear-gradient(90deg, #6b21a8, #0e7490, #6b21a8);
-  background-size: 200% 200%;
-  animation: gradient-border 3s ease infinite;
+.card-enhanced {
+  @apply bg-[#251a3a] border-2 border-purple-700/30;
+  @apply shadow-lg shadow-purple-900/20;
+}
+
+/* Better button contrast */
+.btn-primary {
+  @apply bg-purple-600 hover:bg-purple-500 text-white font-semibold;
+  @apply shadow-lg shadow-purple-900/30;
+  @apply transition-all duration-200;
+}
+
+.btn-secondary {
+  @apply bg-[#2a1f3f] hover:bg-[#342849] text-white font-semibold;
+  @apply border-2 border-purple-700/50;
+  @apply transition-all duration-200;
+}
+
+/* Typography improvements */
+h1, h2, h3, h4, h5, h6 {
+  @apply text-white font-bold;
+}
+
+p {
+  @apply text-gray-200;
+}
+
+.text-muted {
+  @apply text-gray-400;
+}
+
+/* Better focus states */
+*:focus-visible {
+  @apply outline-none ring-2 ring-purple-500 ring-offset-2 ring-offset-[#1a0f2e];
+}
+
+/* Platform selector improvements */
+.platform-btn {
+  @apply bg-[#2a1f3f] border-2 border-purple-700/40 hover:border-purple-500;
+  @apply transition-all duration-200;
+}
+
+.platform-btn.selected {
+  @apply border-purple-500 ring-2 ring-purple-500/30;
+  @apply shadow-lg shadow-purple-500/20;
+}
+
+/* Step indicator improvements */
+.step-indicator {
+  @apply bg-[#2a1f3f] border-2 border-purple-700/40 text-white;
+}
+
+.step-indicator.active {
+  @apply bg-purple-600 border-purple-500 shadow-lg shadow-purple-500/30;
+}
+
+.step-indicator.completed {
+  @apply bg-purple-700 border-purple-600;
 }

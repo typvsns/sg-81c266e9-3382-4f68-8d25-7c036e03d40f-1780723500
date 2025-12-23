@@ -6,12 +6,18 @@ export interface VideoAnalysis {
   metadata: Record<string, any>;
 }
 
-export interface CaptionStyle {
-  style: "modern" | "classic" | "bold" | "minimal" | "outline" | "shadow";
-  position: "top" | "center" | "bottom";
-  size: "small" | "medium" | "large";
+export interface VideoMetadata {
+  title: string;
+  description: string;
+  thumbnail: string;
+  channel?: string;
+  username?: string;
+  duration?: string;
+  platform: Platform;
+  originalUrl: string;
 }
 
+export type CaptionStyle = "modern" | "classic" | "minimal" | "bold";
 export type CaptionPosition = "top" | "center" | "bottom";
 export type CaptionSize = "small" | "medium" | "large";
 
