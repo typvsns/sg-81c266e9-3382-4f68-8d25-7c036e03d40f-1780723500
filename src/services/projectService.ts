@@ -3,7 +3,6 @@ import type { Database } from "@/integrations/supabase/types";
 import { VideoProject, StyleOptions, CaptionStyle, ImageStyle, VoiceoverStyle, MusicStyle, CaptionPosition, CaptionSize } from "@/types";
 
 type VideoProjectRow = Database["public"]["Tables"]["video_projects"]["Row"];
-type VideoProjectInsert = Database["public"]["Tables"]["video_projects"]["Insert"];
 type VideoProjectUpdate = Database["public"]["Tables"]["video_projects"]["Update"];
 type Json = Database["public"]["Tables"]["video_projects"]["Insert"]["metadata"];
 
@@ -64,25 +63,32 @@ function rowToProject(row: VideoProjectRow): VideoProject {
   };
 }
 
-export async function createProject(url: string, platform: "youtube" | "instagram" | "tiktok"): Promise<VideoProject> {
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  const insert: VideoProjectInsert = {
-    user_id: user?.id || null,
-    source_url: url,
-    platform,
-    status: "draft",
-    aspect_ratio: "9:16", // Default to vertical video format (most common for social media)
-  };
+export async function createProject(
+  url: string,
+  platform: string
+): Promise<VideoProject> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    const { data, error } = await supabase
+      .from("video_projects")
+      .insert({
+        source_url: url,
+        platform,
+        user_id: user?.id,
+        status: "analyzing"
+      })
+      .select()
+      .single();
 
-  const { data, error } = await supabase
-    .from("video_projects")
-    .insert(insert)
-    .select()
-    .single();
+    if (error) throw error;
+    if (!data) throw new Error("Failed to create project");
 
-  if (error) throw error;
-  return rowToProject(data);
+    return rowToProject(data);
+  } catch (err) {
+    console.error("Error creating project:", err);
+    throw new Error(`Failed to create project: ${err instanceof Error ? err.message : "Unknown error"}`);
+  }
 }
 
 export async function updateProjectAnalysis(
@@ -159,7 +165,6 @@ export async function updateProjectStatus(
   }
 
   // Only update error_message if it's an error status
-  // We don't have a status_message column for normal updates
   if (status === "error" && statusMessage) {
     updates.error_message = statusMessage;
   }
@@ -175,43 +180,104 @@ export async function updateProjectStatus(
   }
 }
 
-export async function getProject(projectId: string): Promise<VideoProject | null> {
-  const { data, error } = await supabase
-    .from("video_projects")
-    .select("*")
-    .eq("id", projectId)
-    .single();
+export async function updateProject(
+  projectId: string,
+  updates: Partial<VideoProjectUpdate>
+): Promise<VideoProject> {
+  const maxRetries = 3;
+  const retryDelay = 1000; // 1 second
 
-  if (error) {
-    if (error.code === "PGRST116") return null; // Not found
-    throw error;
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const { data, error } = await supabase
+        .from("video_projects")
+        .update(updates)
+        .eq("id", projectId)
+        .select()
+        .single();
+
+      if (error) {
+        // If it's a timeout and we have retries left, retry
+        if ((error.message.includes("timeout") || error.code === '57014') && attempt < maxRetries) {
+          console.warn(`Attempt ${attempt} failed with timeout, retrying...`);
+          await new Promise(resolve => setTimeout(resolve, retryDelay * attempt));
+          continue;
+        }
+        throw error;
+      }
+
+      if (!data) {
+        throw new Error("Project not found");
+      }
+
+      return rowToProject(data);
+    } catch (err) {
+      if (attempt === maxRetries) {
+        console.error("Failed to update project after retries:", err);
+        throw new Error(`Failed to update project: ${err instanceof Error ? err.message : "Unknown error"}`);
+      }
+      await new Promise(resolve => setTimeout(resolve, retryDelay * attempt));
+    }
   }
-
-  return rowToProject(data);
+  throw new Error("Failed to update project after all retries");
 }
 
-export async function listUserProjects(): Promise<VideoProject[]> {
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  const query = supabase
-    .from("video_projects")
-    .select("*")
-    .order("created_at", { ascending: false });
+export async function getProject(
+  projectId: string
+): Promise<VideoProject> {
+  try {
+    const { data, error } = await supabase
+      .from("video_projects")
+      .select("*")
+      .eq("id", projectId)
+      .single();
 
-  // If user is authenticated, get their projects, otherwise get anonymous projects
-  const { data, error } = user 
-    ? await query.eq("user_id", user.id)
-    : await query.is("user_id", null);
+    if (error) throw error;
+    if (!data) throw new Error("Project not found");
 
-  if (error) throw error;
-  return data.map(rowToProject);
+    return rowToProject(data);
+  } catch (err) {
+    console.error("Error fetching project:", err);
+    throw new Error(`Failed to fetch project: ${err instanceof Error ? err.message : "Unknown error"}`);
+  }
 }
+
+export async function getProjects(): Promise<VideoProject[]> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    const { data, error } = await supabase
+      .from("video_projects")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    return (data || []).map(rowToProject);
+  } catch (err) {
+    console.error("Error fetching projects:", err);
+    throw new Error(`Failed to fetch projects: ${err instanceof Error ? err.message : "Unknown error"}`);
+  }
+}
+
+// Alias for backward compatibility
+export const listUserProjects = getProjects;
 
 export async function deleteProject(projectId: string): Promise<void> {
-  const { error } = await supabase
-    .from("video_projects")
-    .delete()
-    .eq("id", projectId);
+  try {
+    const { error } = await supabase
+      .from("video_projects")
+      .delete()
+      .eq("id", projectId);
 
-  if (error) throw error;
+    if (error) throw error;
+  } catch (err) {
+    console.error("Error deleting project:", err);
+    throw new Error(`Failed to delete project: ${err instanceof Error ? err.message : "Unknown error"}`);
+  }
 }

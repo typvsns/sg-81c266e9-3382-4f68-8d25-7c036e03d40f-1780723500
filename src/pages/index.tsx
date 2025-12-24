@@ -5,15 +5,13 @@ import { ScriptEditor } from "@/components/ScriptEditor";
 import { StyleCustomizer } from "@/components/StyleCustomizer";
 import { ReviewConfirmation } from "@/components/ReviewConfirmation";
 import { VideoGenerator } from "@/components/VideoGenerator";
-import type { VideoProject, StyleOptions, Scene, SceneDescription, ImageStyle, VoiceoverStyle, MusicStyle, CaptionPosition, CaptionSize, CaptionStyle, AspectRatio } from "@/types";
-import { analyzeVideo } from "@/services/videoAnalysis";
-import { generateVideo, pollGenerationStatus } from "@/services/videoGeneration";
-import { createProject, updateProjectStyles } from "@/services/projectService";
-import { generateImage } from "@/services/imageGenerationService";
-import Link from "next/link";
-import { User, FolderOpen, FileText } from "lucide-react";
+import type { VideoProject, StyleOptions, Scene, AspectRatio } from "@/types";
+import { pollGenerationStatus } from "@/services/videoGeneration";
+import { createProject, updateProjectStyles, updateProjectScript } from "@/services/projectService";
 
 type Step = "url" | "script" | "style" | "review" | "generate";
+
+const STEPS: Step[] = ["url", "script", "style", "review", "generate"];
 
 export default function Home() {
   const [currentStep, setCurrentStep] = useState<Step>("url");
@@ -30,8 +28,6 @@ export default function Home() {
     captionSize: "medium",
     aspectRatio: "9:16",
   });
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
   const [pollInterval, setPollInterval] = useState<NodeJS.Timeout | null>(null);
   const [completedSteps, setCompletedSteps] = useState<Set<Step>>(new Set(["url"]));
 
@@ -41,58 +37,63 @@ export default function Home() {
     };
   }, [pollInterval]);
 
+  const getCurrentStepIndex = () => STEPS.indexOf(currentStep);
+
   const handleAnalysisComplete = async (data: any) => {
-    setIsAnalyzing(true);
-    const { videoUrl, platform, aspectRatio, scenes, originalScript, generatedScript, metadata } = data;
+    const { videoUrl, platform, aspectRatio, scenes, originalScript, generatedScript, metadata, projectId } = data;
     
     setSelectedAspectRatio(aspectRatio);
     setSelectedStyles(prev => ({ ...prev, aspectRatio }));
     
-    try {
-      const newProject = await createProject(videoUrl, platform);
-      
-      // Map scenes if needed, but they should already be processed
-      const mappedScenes: Scene[] = (scenes || []).map((scene: any, index: number) => ({
-        id: `scene-${index + 1}-${Date.now()}`,
-        description: scene.visualDescription,
-        duration: scene.duration,
-        movement: scene.cameraAngle || "Smooth cinematic movement",
-        imageUrl: scene.imageUrl,
-        narration: scene.narration
-      }));
+    // Project is already created in the component, we just need to set state
+    // If projectId is passed, we fetch the fresh project data or just construct it
+    const mappedScenes: Scene[] = (scenes || []).map((scene: any, index: number) => ({
+      id: `scene-${index + 1}-${Date.now()}`,
+      description: scene.visualDescription,
+      duration: scene.duration,
+      movement: scene.cameraAngle || "Smooth cinematic movement",
+      imageUrl: scene.imageUrl,
+      narration: scene.narration
+    }));
 
-      setProject({
-        ...newProject,
-        original_script: originalScript,
-        generated_script: generatedScript,
-        scenes: mappedScenes,
-        video_title: metadata?.title,
-        video_description: metadata?.description,
-        video_duration: metadata?.duration,
-        video_thumbnail: metadata?.thumbnail,
-        aspect_ratio: aspectRatio,
-      });
+    setProject({
+      id: projectId,
+      url: videoUrl,
+      platform,
+      status: "analyzed",
+      original_script: originalScript,
+      generated_script: generatedScript,
+      scenes: mappedScenes, // Note: scenes are not stored in DB main columns usually, handled via updateProjectAnalysis
+      metadata: {
+        ...metadata,
+        title: metadata?.title,
+        description: metadata?.description,
+        duration: metadata?.duration,
+        thumbnail: metadata?.thumbnail,
+      },
+      aspect_ratio: aspectRatio,
+      created_at: new Date().toISOString(),
+    } as VideoProject);
 
-      setEditedScript(generatedScript);
-      setEditedScenes(mappedScenes);
+    setEditedScript(generatedScript);
+    setEditedScenes(mappedScenes);
 
-      setCompletedSteps(prev => new Set([...prev, "script"]));
-      setCurrentStep("script");
-    } catch (error) {
-      console.error("Project creation error:", error);
-      alert("Failed to save project data. Please try again.");
-    } finally {
-      setIsAnalyzing(false);
-    }
+    setCompletedSteps(prev => new Set([...prev, "script"]));
+    setCurrentStep("script");
   };
 
-  const handleScriptConfirm = (script: string, scenes: Scene[]) => {
+  const handleScriptConfirm = async (script: string, scenes: Scene[]) => {
     setEditedScript(script);
     setEditedScenes(scenes);
     if (project) {
-      setProject({ ...project, generated_script: script });
-      setCompletedSteps(prev => new Set([...prev, "style"]));
-      setCurrentStep("style");
+      try {
+        await updateProjectScript(project.id, script);
+        setProject({ ...project, generated_script: script });
+        setCompletedSteps(prev => new Set([...prev, "style"]));
+        setCurrentStep("style");
+      } catch (error) {
+        console.error("Failed to update script:", error);
+      }
     }
   };
 
@@ -100,7 +101,6 @@ export default function Home() {
     if (!project) return;
 
     try {
-      // Keep the aspect ratio that was selected upfront
       const stylesWithAspectRatio = { ...styles, aspectRatio: selectedAspectRatio };
       await updateProjectStyles(project.id, stylesWithAspectRatio);
       setSelectedStyles(stylesWithAspectRatio);
@@ -125,49 +125,10 @@ export default function Home() {
   };
 
   const handleGenerateVideo = async () => {
-    if (!project || !editedScript) return;
+    if (!project) return;
 
-    setIsGenerating(true);
     setCompletedSteps(prev => new Set([...prev, "generate"]));
     setCurrentStep("generate");
-
-    try {
-      const result = await generateVideo(
-        project.id,
-        editedScript,
-        editedScenes,
-        selectedStyles
-      );
-      
-      const taskId = result.taskId;
-      setProject(prev => prev ? { ...prev, generation_job_id: taskId } : null);
-
-      const interval = setInterval(async () => {
-        try {
-          const status = await pollGenerationStatus(taskId);
-
-          if (status.status === "succeeded" && status.videoUrl) {
-            clearInterval(interval);
-            setPollInterval(null);
-            setProject(prev => prev ? { ...prev, output_url: status.videoUrl, status: "completed" } : null);
-            setIsGenerating(false);
-          } else if (status.status === "failed") {
-            clearInterval(interval);
-            setPollInterval(null);
-            setIsGenerating(false);
-            alert("Video generation failed. Please try again.");
-          }
-        } catch (error) {
-          console.error("Polling error:", error);
-        }
-      }, 5000);
-
-      setPollInterval(interval);
-    } catch (error) {
-      console.error("Generation error:", error);
-      setIsGenerating(false);
-      alert("Failed to generate video. Please try again.");
-    }
   };
 
   const handleCreateAnother = () => {
@@ -183,17 +144,53 @@ export default function Home() {
     }
   };
 
-  const handleStepClick = (step: Step) => {
-    if (completedSteps.has(step)) {
-      setCurrentStep(step);
+  const renderCurrentStep = () => {
+    switch (currentStep) {
+      case "url":
+        return <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />;
+      case "script":
+        return (
+          <ScriptEditor
+            script={editedScript}
+            scenes={editedScenes}
+            onConfirm={handleScriptConfirm}
+            onBack={() => setCurrentStep("url")}
+          />
+        );
+      case "style":
+        return (
+          <StyleCustomizer
+            initialStyles={selectedStyles}
+            onConfirm={handleStyleConfirm}
+            onBack={() => setCurrentStep("script")}
+          />
+        );
+      case "review":
+        return (
+          <ReviewConfirmation
+            project={project!}
+            script={editedScript}
+            scenes={editedScenes}
+            styles={selectedStyles}
+            onConfirm={handleGenerateVideo}
+            onBack={() => setCurrentStep("style")}
+          />
+        );
+      case "generate":
+        return (
+          <VideoGenerator
+            projectId={project!.id}
+            script={editedScript}
+            scenes={editedScenes}
+            styles={selectedStyles}
+            onComplete={() => {}}
+            onCreateAnother={handleCreateAnother}
+          />
+        );
+      default:
+        return null;
     }
   };
-
-  const isStepClickable = (step: Step): boolean => {
-    return completedSteps.has(step);
-  };
-
-  const steps: Step[] = ["url", "script", "style", "review", "generate"];
 
   return (
     <>
@@ -202,210 +199,84 @@ export default function Home() {
         <meta name="description" content="Transform any video into engaging content with AI" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-[#39077e] to-[#6a0aef]">
-        {/* Header */}
-        <header className="border-b border-gray-300 shadow" style={{ backgroundColor: "#bbbbbb" }}>
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <h1 className="text-2xl font-bold text-gray-900">ClipPost</h1>
-            <div className="flex items-center gap-4">
-              <button className="flex items-center gap-2 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-900 rounded-lg transition-colors">
-                <FileText size={20} />
-                <span>Projects</span>
-              </button>
-              <button className="flex items-center gap-2 px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-900 rounded-lg transition-colors">
-                <User size={20} />
-                <span>Profile</span>
-              </button>
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 flex flex-col">
+        <main className="container mx-auto px-4 py-8 pb-24 flex-grow">
+          <div className="max-w-4xl mx-auto space-y-8">
+            {/* Header */}
+            <div className="text-center space-y-4">
+              <h1 className="text-5xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
+                ClipPost
+              </h1>
+              <p className="text-xl text-gray-600">
+                Transform any video into viral content with AI
+              </p>
             </div>
-          </div>
-        </header>
 
-        <main className="container mx-auto px-4 py-12">
-          {/* Hero Section */}
-          <div className="text-center mb-12 animate-fade-in">
-            <h2 className="text-5xl md:text-6xl font-bold text-white mb-4 font-['Outfit'] drop-shadow-2xl">
-              Transform Videos with AI
-            </h2>
-            <p className="text-xl text-white/90 max-w-2xl mx-auto font-['JetBrains_Mono'] drop-shadow-lg">
-              Paste a video URL, get AI-generated scripts with scene breakdowns, and create stunning new content
-            </p>
-          </div>
+            {/* Step Indicator */}
+            <div className="flex items-center justify-center gap-4">
+              {[1, 2, 3, 4].map((stepNum) => {
+                const currentIndex = getCurrentStepIndex();
+                const stepIndex = stepNum - 1; // 0-based index for logic
+                // Adjust mapping: 1=url(0), 2=script(1), 3=style(2), 4=review(3)/generate(4)
+                
+                let isActive = false;
+                let isCompleted = false;
 
-          {/* Step Indicator */}
-          <div className="flex items-center justify-center mb-12 gap-2">
-            {steps.map((step, index) => {
-              const isCompleted = completedSteps.has(step);
-              const isCurrent = currentStep === step;
-              const isClickable = isStepClickable(step);
-              
-              return (
-                <div key={step} className="flex items-center">
-                  <button
-                    onClick={() => handleStepClick(step)}
-                    disabled={!isClickable}
-                    className={`
-                      w-10 h-10 rounded-full flex items-center justify-center font-bold transition-all duration-300 shadow-lg
-                      ${isCurrent
-                        ? "bg-cyan-400 text-white scale-110 shadow-cyan-400/50"
-                        : isCompleted
-                        ? "bg-white text-purple-700 hover:scale-105 cursor-pointer"
-                        : "bg-white/30 text-white/60 cursor-not-allowed"}
-                    `}
-                  >
-                    {index + 1}
-                  </button>
-                  {index < steps.length - 1 && (
+                if (stepNum === 1) { // URL
+                  isActive = currentIndex === 0;
+                  isCompleted = currentIndex > 0;
+                } else if (stepNum === 2) { // Script
+                  isActive = currentIndex === 1;
+                  isCompleted = currentIndex > 1;
+                } else if (stepNum === 3) { // Style
+                  isActive = currentIndex === 2;
+                  isCompleted = currentIndex > 2;
+                } else if (stepNum === 4) { // Review/Generate
+                  isActive = currentIndex >= 3;
+                  isCompleted = false; // Last step
+                }
+
+                return (
+                  <div key={stepNum} className="flex items-center gap-2">
                     <div
-                      className={`w-12 h-1 transition-all duration-300 ${
-                        steps.indexOf(currentStep) > index
-                          ? "bg-white"
-                          : "bg-white/30"
+                      className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all duration-300 ${
+                        isActive
+                          ? "bg-gradient-to-r from-purple-500 to-cyan-500 text-white scale-110 shadow-lg"
+                          : isCompleted
+                          ? "bg-green-500 text-white"
+                          : "bg-gray-200 text-gray-500"
                       }`}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                    >
+                      {isCompleted ? "✓" : stepNum}
+                    </div>
+                    {stepNum < 4 && (
+                      <div
+                        className={`w-12 h-1 rounded transition-all duration-300 ${
+                          isCompleted
+                            ? "bg-green-500"
+                            : "bg-gray-200"
+                        }`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
 
-          {/* Main Content */}
-          <div className="max-w-4xl mx-auto">
-            {currentStep === "url" && (
-              <div className="animate-slide-in">
-                <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
-              </div>
-            )}
-
-            {currentStep === "script" && project && (
-              <div className="animate-slide-in">
-                <ScriptEditor
-                  originalScript={project.original_script || ""}
-                  generatedScript={editedScript}
-                  scenes={editedScenes}
-                  aspectRatio={selectedAspectRatio}
-                  onScriptChange={setEditedScript}
-                  onScenesChange={setEditedScenes}
-                  onNext={() => handleScriptConfirm(editedScript, editedScenes)}
-                />
-              </div>
-            )}
-
-            {currentStep === "style" && (
-              <div className="animate-slide-in">
-                <StyleCustomizer
-                  onGenerate={handleStyleConfirm}
-                  onBack={() => setCurrentStep("script")}
-                />
-              </div>
-            )}
-
-            {currentStep === "review" && project && (
-              <div className="animate-slide-in">
-                <ReviewConfirmation
-                  project={project}
-                  script={editedScript}
-                  scenes={editedScenes}
-                  styles={selectedStyles}
-                  onGenerate={handleGenerateVideo}
-                  onBack={() => setCurrentStep("style")}
-                />
-              </div>
-            )}
-
-            {currentStep === "generate" && project && (
-              <div className="animate-slide-in">
-                <VideoGenerator
-                  projectId={project.id}
-                  onComplete={() => {
-                    // Handle completion logic if needed
-                  }}
-                  onStartOver={handleCreateAnother}
-                />
-              </div>
-            )}
+            {/* Content */}
+            <div className="transition-all duration-300 ease-in-out">
+              {renderCurrentStep()}
+            </div>
           </div>
         </main>
 
-        {/* Footer */}
-        <footer className="border-t border-gray-300 py-8 mt-16 shadow-inner" style={{ backgroundColor: "#bbbbbb" }}>
-          <div className="container mx-auto px-4 text-center text-gray-700">
-            <p>&copy; {new Date().getFullYear()} ClipPost. All rights reserved.</p>
+        {/* Footer - Anchored at bottom */}
+        <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10">
+          <div className="container mx-auto px-4 text-center text-sm text-gray-600">
+            © {new Date().getFullYear()} ClipPost. Transform videos with AI.
           </div>
         </footer>
       </div>
-
-      <style jsx global>{`
-        @keyframes fade-in {
-          from { opacity: 0; }
-          to { opacity: 1; }
-        }
-        @keyframes slide-in {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        .animate-fade-in {
-          animation: fade-in 0.6s ease-out;
-        }
-        .animate-slide-in {
-          animation: slide-in 0.5s ease-out;
-        }
-        .aspect-ratio-btn {
-          background: rgba(255, 255, 255, 0.9);
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          transition: all 0.3s ease;
-        }
-        .aspect-ratio-btn:hover {
-          background: rgba(255, 255, 255, 1);
-          transform: translateY(-2px);
-          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-        }
-        .aspect-ratio-btn.selected {
-          background: white;
-          border-color: #22d3ee;
-          box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.3);
-        }
-        .platform-btn {
-          background: rgba(255, 255, 255, 0.9);
-          border: 2px solid rgba(255, 255, 255, 0.3);
-          transition: all 0.3s ease;
-        }
-        .platform-btn:hover {
-          background: rgba(255, 255, 255, 1);
-          transform: translateY(-2px);
-          box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-        }
-        .platform-btn.selected {
-          background: white;
-          border-color: #22d3ee;
-          box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.3);
-        }
-        .input-enhanced {
-          background: rgba(255, 255, 255, 0.95);
-          border: 2px solid rgba(255, 255, 255, 0.5);
-          transition: all 0.3s ease;
-        }
-        .input-enhanced:focus {
-          outline: none;
-          border-color: #22d3ee;
-          box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.3);
-        }
-        .btn-primary {
-          background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);
-          border: none;
-          color: white;
-          font-weight: 600;
-          transition: all 0.3s ease;
-          box-shadow: 0 4px 15px rgba(34, 211, 238, 0.4);
-        }
-        .btn-primary:hover:not(:disabled) {
-          transform: translateY(-2px);
-          box-shadow: 0 6px 20px rgba(34, 211, 238, 0.5);
-        }
-        .btn-primary:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-      `}</style>
     </>
   );
 }

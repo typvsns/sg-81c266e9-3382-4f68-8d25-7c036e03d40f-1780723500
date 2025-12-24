@@ -374,10 +374,22 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-black">{analysisProgress.message}</span>
-              <span className="text-sm text-black">{analysisProgress.progress}%</span>
+              <span className="text-sm font-medium text-black">
+                {analysisProgress.message}
+              </span>
+              <span className="text-sm text-black">
+                {analysisProgress.progress}%
+              </span>
             </div>
-            <Progress value={analysisProgress.progress} className="h-2" />
+            <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-purple-500 to-cyan-500 rounded-full transition-all duration-500 ease-out"
+                style={{ width: `${analysisProgress.progress}%` }}
+              />
+            </div>
+            <p className="text-xs text-gray-600 italic">
+              Stage: {analysisProgress.stage}
+            </p>
           </div>
 
           {/* Stage Indicators */}
