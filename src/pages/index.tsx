@@ -44,6 +44,14 @@ export default function Home() {
   const handleAnalysisComplete = async (data: any) => {
     const { videoUrl, platform, aspectRatio, scenes, originalScript, generatedScript, metadata, projectId } = data;
 
+    console.log("🎯 INDEX.TSX - handleAnalysisComplete called");
+    console.log("📊 Received data keys:", Object.keys(data));
+    console.log("📝 originalScript length:", originalScript?.length || 0);
+    console.log("📝 originalScript preview:", originalScript?.substring(0, 100));
+    console.log("✨ generatedScript length:", generatedScript?.length || 0);
+    console.log("✨ generatedScript preview:", generatedScript?.substring(0, 100));
+    console.log("🎬 scenes count:", scenes?.length || 0);
+
     setSelectedAspectRatio(aspectRatio);
     setSelectedStyles((prev) => ({ ...prev, aspectRatio }));
 

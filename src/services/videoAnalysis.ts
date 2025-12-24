@@ -169,6 +169,16 @@ export async function analyzeVideo({
     console.log("   Metadata:", scriptData.metadata);
     console.log("═══════════════════════════════════════════════════════");
 
+    // 🔥 CRITICAL: Verify we're returning the GENERATED script, not the original
+    console.log("═══════════════════════════════════════════════════════");
+    console.log("🚨 FINAL RETURN VALUE CHECK:");
+    console.log("   originalScript length:", transcript.length);
+    console.log("   generatedScript length:", scriptData.generatedScript?.length || 0);
+    console.log("   originalScript preview:", transcript.substring(0, 100));
+    console.log("   generatedScript preview:", scriptData.generatedScript?.substring(0, 100) || "MISSING");
+    console.log("   Are they different?", transcript !== scriptData.generatedScript);
+    console.log("═══════════════════════════════════════════════════════");
+
     return {
       originalScript: transcript,
       generatedScript: scriptData.generatedScript,
