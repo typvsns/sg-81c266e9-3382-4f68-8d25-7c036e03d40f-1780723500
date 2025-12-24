@@ -72,12 +72,6 @@
   }
 }
 
-/* Purple gradient background */
-body {
-  background: linear-gradient(135deg, #39077e 0%, #6a0aef 100%);
-  min-height: 100vh;
-}
-
 /* Scrollbar styling */
 ::-webkit-scrollbar {
   width: 10px;
