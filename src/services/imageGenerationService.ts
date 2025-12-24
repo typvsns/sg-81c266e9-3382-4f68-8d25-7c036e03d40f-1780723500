@@ -1,96 +1,113 @@
 /**
  * Image Generation Service
- * Handles AI image generation using Google Imagen 3 via Replicate
+ * Handles AI image generation using Google Imagen 4 Fast via Replicate
  */
 
-interface ImageGenerationOptions {
+export interface ImageGenerationOptions {
   prompt: string;
-  style?: string;
   aspectRatio?: "16:9" | "9:16" | "1:1";
+  style?: "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic";
 }
 
-interface ImageGenerationResult {
+export interface ImageGenerationResult {
   success: boolean;
   imageUrl?: string;
+  prompt?: string;
+  style?: string;
+  aspectRatio?: string;
   error?: string;
-  provider?: string;
 }
 
 /**
- * Generate an image using Google Imagen 3 via Replicate
+ * Generate an image using Google Imagen 4 Fast
  */
 export async function generateImage(
   options: ImageGenerationOptions
 ): Promise<ImageGenerationResult> {
-  const { prompt, style = "realistic", aspectRatio = "16:9" } = options;
-
   try {
-    console.log("🎨 Generating image with Google Imagen 3 via Replicate...");
-    console.log("📝 Prompt:", prompt);
-    console.log("🎨 Style:", style);
-    console.log("📐 Aspect Ratio:", aspectRatio);
-
-    // Enhance prompt with style descriptor
-    const styleDescriptors: Record<string, string> = {
-      cinematic: "cinematic lighting, dramatic composition, film-like quality",
-      minimal: "minimalist, clean, simple aesthetic",
-      vibrant: "vibrant colors, bold, colorful imagery",
-      documentary: "realistic, authentic, photographic style",
-      animated: "animated style, motion graphics aesthetic",
-      artistic: "artistic, creative, expressive visual",
-    };
-
-    const enhancedPrompt = styleDescriptors[style] 
-      ? `${prompt}, ${styleDescriptors[style]}`
-      : prompt;
-
     const response = await fetch("/api/replicate/generate-image", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ 
-        prompt: enhancedPrompt, 
-        aspectRatio 
-      }),
+      body: JSON.stringify(options),
     });
 
-    const data = await response.json();
-
     if (!response.ok) {
-      console.error("Imagen 3 API error:", data);
-      return {
-        success: false,
-        error: data.error || "Failed to generate image with Imagen 3",
-        provider: "replicate-imagen3",
-      };
+      const errorData = await response.json();
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
     }
 
-    return {
-      success: true,
-      imageUrl: data.imageUrl,
-      provider: "replicate-imagen3",
-    };
-  } catch (error) {
+    const data = await response.json();
+    return data;
+  } catch (error: any) {
     console.error("Error generating image:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Unknown error occurred",
+      error: error.message || "Failed to generate image",
     };
   }
 }
 
 /**
- * Generate multiple images in parallel with aspect ratio
+ * Generate multiple images for a scene
  */
-export async function generateImages(
+export async function generateSceneImages(
   prompts: string[],
-  style?: string,
-  aspectRatio?: "16:9" | "9:16" | "1:1"
+  options: Omit<ImageGenerationOptions, "prompt">
 ): Promise<ImageGenerationResult[]> {
-  const generatePromises = prompts.map((prompt) =>
-    generateImage({ prompt, style, aspectRatio })
-  );
+  try {
+    const results = await Promise.all(
+      prompts.map((prompt) =>
+        generateImage({
+          ...options,
+          prompt,
+        })
+      )
+    );
 
-  return Promise.all(generatePromises);
+    return results;
+  } catch (error: any) {
+    console.error("Error generating scene images:", error);
+    return prompts.map(() => ({
+      success: false,
+      error: error.message || "Failed to generate images",
+    }));
+  }
+}
+
+/**
+ * Get style description for UI display
+ */
+export function getStyleDescription(style: string): string {
+  const descriptions: Record<string, string> = {
+    cinematic: "Movie-quality visuals with dramatic lighting and composition",
+    minimal: "Clean, modern aesthetic with elegant simplicity",
+    vibrant: "Bold, energetic colors that pop and grab attention",
+    documentary: "Authentic, realistic style like professional photography",
+    animated: "3D rendered look with Pixar-quality animation style",
+    artistic: "Creative, expressive visuals with unique artistic flair",
+  };
+
+  return descriptions[style] || descriptions.cinematic;
+}
+
+/**
+ * Validate aspect ratio
+ */
+export function isValidAspectRatio(ratio: string): ratio is "16:9" | "9:16" | "1:1" {
+  return ["16:9", "9:16", "1:1"].includes(ratio);
+}
+
+/**
+ * Get aspect ratio dimensions for preview
+ */
+export function getAspectRatioDimensions(ratio: string): { width: number; height: number } {
+  const dimensions: Record<string, { width: number; height: number }> = {
+    "16:9": { width: 1920, height: 1080 },
+    "9:16": { width: 1080, height: 1920 },
+    "1:1": { width: 1080, height: 1080 },
+  };
+
+  return dimensions[ratio] || dimensions["16:9"];
 }

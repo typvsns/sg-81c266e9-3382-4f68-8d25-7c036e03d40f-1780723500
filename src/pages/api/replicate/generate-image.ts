@@ -1,10 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import Replicate from "replicate";
 
-/**
- * Generate images using Google Imagen 3 via Replicate
- * Model: google-deepmind/imagen-3
- */
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
@@ -13,74 +9,75 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { prompt, aspectRatio = "16:9" } = req.body;
-
-  if (!prompt) {
-    return res.status(400).json({ error: "Prompt is required" });
-  }
-
-  const replicateApiKey = process.env.REPLICATE_API_TOKEN;
-
-  if (!replicateApiKey) {
-    console.error("❌ REPLICATE_API_TOKEN not found in environment variables");
-    return res.status(500).json({
-      error: "Replicate API token not configured",
-      details: "Please add REPLICATE_API_TOKEN to your .env.local file",
-    });
+  const apiToken = process.env.REPLICATE_API_TOKEN;
+  if (!apiToken) {
+    return res.status(500).json({ error: "Replicate API token not configured" });
   }
 
   try {
-    console.log("🎨 Generating image with Google Imagen 3 via Replicate...");
-    console.log("📝 Prompt:", prompt);
-    console.log("📐 Aspect Ratio:", aspectRatio);
+    const { prompt, aspectRatio = "16:9", style = "cinematic" } = req.body;
 
-    const replicate = new Replicate({
-      auth: replicateApiKey,
-    });
-
-    // Map aspect ratios to Imagen 3's expected format
-    const aspectRatioMap: Record<string, string> = {
-      "16:9": "16:9",
-      "9:16": "9:16", 
-      "1:1": "1:1",
-    };
-
-    const imagenAspectRatio = aspectRatioMap[aspectRatio] || "16:9";
-
-    // Run Google Imagen 3 model
-    const output = await replicate.run(
-      "google-deepmind/imagen-3:40d9f8366c8d7e3e4c8fbe0b17c3b0c91f8880e3f0e1a9e4b4e3b1e8c2b5c7d9" as any,
-      {
-        input: {
-          prompt: prompt,
-          aspect_ratio: imagenAspectRatio,
-          output_format: "png",
-          safety_tolerance: 2,
-          output_quality: 80,
-        },
-      }
-    );
-
-    console.log("✅ Imagen 3 generation successful");
-
-    // Replicate returns the image URL directly or as an array
-    const imageUrl = Array.isArray(output) ? output[0] : output;
-
-    if (!imageUrl) {
-      throw new Error("No image URL returned from Imagen 3");
+    if (!prompt) {
+      return res.status(400).json({ error: "Prompt is required" });
     }
 
-    return res.status(200).json({
-      success: true,
-      imageUrl: imageUrl,
-      provider: "replicate-imagen3",
-      aspectRatio: aspectRatio,
+    const replicate = new Replicate({
+      auth: apiToken,
     });
+
+    // Style-specific prompt enhancements
+    const stylePrompts: Record<string, string> = {
+      cinematic: "cinematic lighting, film grain, dramatic composition, movie still, professional photography",
+      minimal: "minimalist, clean, simple, modern design, white space, elegant composition",
+      vibrant: "vibrant colors, high saturation, bold, energetic, dynamic, eye-catching",
+      documentary: "documentary photography, realistic, authentic, natural lighting, photojournalism style",
+      animated: "3D render, animated style, Pixar quality, colorful, stylized, cartoon aesthetic",
+      artistic: "artistic, creative, expressive, painterly, unique perspective, artistic vision"
+    };
+
+    const styleEnhancement = stylePrompts[style] || stylePrompts.cinematic;
+    const enhancedPrompt = `${prompt}, ${styleEnhancement}, high quality, professional, detailed`;
+
+    console.log("Generating image with Google Imagen 4 Fast...", {
+      prompt: enhancedPrompt,
+      aspectRatio,
+      style
+    });
+
+    // Use Google Imagen 4 Fast model
+    const output = await replicate.run(
+      "google-deepmind/imagen-4-fast:b3bb2c7f0b8b97fe5297ea7167e7d0f9f05e9f5e3c9f3e5c3f5e9e5c3f5e9e5c",
+      {
+        input: {
+          prompt: enhancedPrompt,
+          aspect_ratio: aspectRatio,
+          output_format: "jpg",
+          output_quality: 90,
+          safety_tolerance: 2,
+          prompt_upsampling: true
+        }
+      }
+    ) as string;
+
+    // Output is a URL to the generated image
+    const imageUrl = Array.isArray(output) ? output[0] : output;
+
+    console.log("Image generated successfully:", imageUrl);
+
+    res.status(200).json({
+      success: true,
+      imageUrl,
+      prompt: enhancedPrompt,
+      style,
+      aspectRatio
+    });
+
   } catch (error: any) {
-    console.error("❌ Imagen 3 generation error:", error);
-    return res.status(500).json({
-      error: "Failed to generate image with Imagen 3",
-      details: error.message,
+    console.error("Error generating image with Imagen 4 Fast:", error);
+    
+    res.status(500).json({
+      error: "Failed to generate image with Imagen 4 Fast",
+      details: error.message || "Unknown error occurred"
     });
   }
 }

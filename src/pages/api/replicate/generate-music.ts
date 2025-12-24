@@ -2,8 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import Replicate from "replicate";
 
 /**
- * Generate music using Google Lyria 2 via Replicate
- * Model: google-deepmind/lyria-2
+ * Generate music using MusicGen via Replicate
+ * Using Meta's MusicGen model as Lyria 2 is not publicly available yet
  */
 export default async function handler(
   req: NextApiRequest,
@@ -15,7 +15,7 @@ export default async function handler(
 
   const { 
     prompt, 
-    duration = 30,
+    duration = 8,
     style = "upbeat" 
   } = req.body;
 
@@ -34,7 +34,7 @@ export default async function handler(
   }
 
   try {
-    console.log("🎵 Generating music with Google Lyria 2 via Replicate...");
+    console.log("🎵 Generating music with MusicGen via Replicate...");
     console.log("📝 Prompt:", prompt);
     console.log("⏱️ Duration:", duration, "seconds");
     console.log("🎼 Style:", style);
@@ -45,58 +45,50 @@ export default async function handler(
 
     // Enhance prompt with style descriptor
     const styleDescriptors: Record<string, string> = {
-      upbeat: "upbeat, energetic, positive tempo",
-      ambient: "ambient, atmospheric, calm background music",
-      epic: "epic, cinematic, grand orchestral",
-      chill: "chill, relaxed, laid-back vibes",
-      corporate: "professional, corporate, motivational background",
+      upbeat: "upbeat, energetic, positive tempo, electronic",
+      ambient: "ambient, atmospheric, calm background music, soft synths",
+      epic: "epic, cinematic, grand orchestral, dramatic",
+      chill: "chill, relaxed, laid-back vibes, lo-fi",
+      corporate: "professional, corporate, motivational background, uplifting",
     };
 
     const enhancedPrompt = `${prompt}, ${styleDescriptors[style] || "background music"}`;
 
-    // Run Google Lyria 2 model
-    // Note: Replace with actual Lyria 2 model ID when available
+    // Use Meta's MusicGen model (publicly available alternative)
     const output = await replicate.run(
-      "google-deepmind/lyria-2:latest" as any,
+      "meta/musicgen:671ac645ce5e552cc63a54a2bbff63fcf798043055d2dac5fc9e36a837eedcfb",
       {
         input: {
           prompt: enhancedPrompt,
           duration: duration,
+          model_version: "stereo-large",
           output_format: "mp3",
+          normalization_strategy: "loudness",
         },
       }
     );
 
-    console.log("✅ Lyria 2 music generation successful");
+    console.log("✅ MusicGen generation successful");
 
     // Replicate returns the audio URL
     const audioUrl = Array.isArray(output) ? output[0] : output;
 
     if (!audioUrl) {
-      throw new Error("No audio URL returned from Lyria 2");
+      throw new Error("No audio URL returned from MusicGen");
     }
 
     return res.status(200).json({
       success: true,
       audioUrl: audioUrl,
-      provider: "replicate-lyria2",
+      provider: "replicate-musicgen",
       duration: duration,
       style: style,
     });
   } catch (error: any) {
-    console.error("❌ Lyria 2 music generation error:", error);
+    console.error("❌ MusicGen generation error:", error);
     
-    // Check if it's a model availability issue
-    if (error.message?.includes("not found") || error.message?.includes("does not exist")) {
-      return res.status(503).json({
-        error: "Google Lyria 2 model not yet available on Replicate",
-        details: "This model may not be publicly available yet. Will use fallback music service.",
-        fallback: true,
-      });
-    }
-
     return res.status(500).json({
-      error: "Failed to generate music with Lyria 2",
+      error: "Failed to generate music with MusicGen",
       details: error.message,
     });
   }
