@@ -70,28 +70,29 @@ export default async function handler(
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
       
-      // Fix private key: only replace literal \n sequences, strip \r
+      // Fix private key
       if (credentials.private_key) {
-        let fixedKey = credentials.private_key;
+        let privateKey = credentials.private_key;
         
         // Remove any \r characters
-        fixedKey = fixedKey.replace(/\r/g, '');
+        privateKey = privateKey.replace(/\r/g, '');
         
-        // Only replace literal \n (backslash followed by n) with actual newlines
-        // After JSON.parse, \\n in the JSON becomes \n in the string
-        // We need to check if we actually have literal \n or actual newlines
-        const hasLiteralBackslashN = fixedKey.includes('\\n');
+        // Check if we have literal \n or actual newlines
+        const hasLiteralBackslashN = privateKey.includes('\\n');
         
+        console.log("Has literal \\n:", hasLiteralBackslashN);
+        
+        // Only replace literal \n with actual newlines if needed
         if (hasLiteralBackslashN) {
-          // Replace literal \n with actual newlines
-          fixedKey = fixedKey.replace(/\\n/g, '\n');
+          privateKey = privateKey.replace(/\\n/g, '\n');
+          console.log("✅ Replaced literal \\n with actual newlines");
         }
         
         // Remove any trailing empty lines
-        fixedKey = fixedKey.replace(/\n+$/, '\n');
+        privateKey = privateKey.replace(/\n+$/, '\n');
         
         // Reconstruct key with proper line lengths
-        const lines = fixedKey.split('\n');
+        const lines = privateKey.split('\n');
         if (lines.length > 2 && lines[0].includes('BEGIN PRIVATE KEY')) {
           const header = lines[0];
           let footer = lines[lines.length - 1];
@@ -106,6 +107,9 @@ export default async function handler(
             footer = lines.find(line => line.includes('END PRIVATE KEY')) || '-----END PRIVATE KEY-----';
           }
           
+          console.log("Header:", header);
+          console.log("Footer:", footer);
+          
           // Extract all body content (everything between header and footer)
           const bodyLines = lines.slice(1, -1).filter(line => 
             line.trim() !== '' && 
@@ -114,31 +118,27 @@ export default async function handler(
           );
           const bodyContent = bodyLines.join('');
           
+          console.log("Body content length:", bodyContent.length);
+          
           // Reconstruct with exactly 64 chars per line
           const reconstructedBody: string[] = [];
           for (let i = 0; i < bodyContent.length; i += 64) {
             reconstructedBody.push(bodyContent.substring(i, i + 64));
           }
           
+          console.log("Reconstructed body lines:", reconstructedBody.length);
+          
           // Reassemble the key with proper footer
-          fixedKey = [header, ...reconstructedBody, footer].join('\n');
+          privateKey = [header, ...reconstructedBody, footer].join('\n');
         }
         
-        credentials.private_key = fixedKey;
+        credentials.private_key = privateKey;
         
-        // Validate key structure
-        const finalLines = fixedKey.split('\n');
+        const finalLines = privateKey.split('\n');
         console.log("✅ Private key processed");
         console.log("Total lines:", finalLines.length);
         console.log("First line:", finalLines[0]);
         console.log("Last line:", finalLines[finalLines.length - 1]);
-        
-        // Check if any body lines have incorrect lengths
-        for (let i = 1; i < finalLines.length - 1; i++) {
-          if (finalLines[i] && finalLines[i].length !== 64 && finalLines[i].length > 0) {
-            console.warn(`⚠️ Line ${i + 1} has unusual length: ${finalLines[i].length} chars`);
-          }
-        }
       }
       
     } catch (error) {
