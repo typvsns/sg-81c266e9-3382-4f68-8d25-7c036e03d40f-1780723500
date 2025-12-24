@@ -3,6 +3,7 @@ import ffmpegInstaller from "@ffmpeg-installer/ffmpeg";
 import fs from "fs";
 import path from "path";
 import { promisify } from "util";
+import { getVideoDurationInSeconds } from "get-video-duration";
 
 // Set FFmpeg path
 ffmpeg.setFfmpegPath(ffmpegInstaller.path);
@@ -19,21 +20,19 @@ interface AudioExtractionResult {
 }
 
 /**
- * Probe video file to get accurate duration using ffprobe
+ * Probe video file to get accurate duration using get-video-duration
+ * This works without FFmpeg/FFprobe installation
  */
 async function probeVideoDuration(videoPath: string): Promise<number> {
-  return new Promise<number>((resolve, reject) => {
-    ffmpeg.ffprobe(videoPath, (err, metadata) => {
-      if (err) {
-        console.error("❌ FFprobe error:", err);
-        reject(err);
-      } else {
-        const duration = metadata.format.duration || 0;
-        console.log(`🔍 FFprobe detected duration: ${duration}s`);
-        resolve(duration);
-      }
-    });
-  });
+  try {
+    console.log(`🔍 Probing video duration: ${videoPath}`);
+    const duration = await getVideoDurationInSeconds(videoPath);
+    console.log(`✅ Video duration detected: ${duration.toFixed(2)}s`);
+    return duration;
+  } catch (err) {
+    console.error("❌ Duration probe error:", err);
+    throw new Error(`Failed to probe video duration: ${err instanceof Error ? err.message : 'Unknown error'}`);
+  }
 }
 
 /**
