@@ -38,35 +38,32 @@ export default async function handler(
     const styleEnhancement = stylePrompts[style] || stylePrompts.cinematic;
     const enhancedPrompt = `${prompt}, ${styleEnhancement}`;
 
-    // Convert aspect ratio to width/height for FLUX
-    const aspectRatioMap: Record<string, { width: number; height: number }> = {
-      "16:9": { width: 1344, height: 768 },
-      "9:16": { width: 768, height: 1344 },
-      "1:1": { width: 1024, height: 1024 },
-      "4:3": { width: 1152, height: 896 },
-      "3:4": { width: 896, height: 1152 }
+    // Map our aspect ratios to Imagen-4-fast format
+    const aspectRatioMap: Record<string, string> = {
+      "16:9": "16:9",
+      "9:16": "9:16",
+      "1:1": "1:1",
+      "4:3": "4:3",
+      "3:4": "3:4"
     };
 
-    const dimensions = aspectRatioMap[aspectRatio] || aspectRatioMap["16:9"];
+    const imagenAspectRatio = aspectRatioMap[aspectRatio] || "16:9";
 
-    console.log("Generating image with FLUX.1 [schnell]...", {
+    console.log("Generating image with Imagen-4-fast...", {
       prompt: enhancedPrompt,
-      aspectRatio,
-      dimensions,
+      aspectRatio: imagenAspectRatio,
       style
     });
 
-    // Use FLUX.1 [schnell] - fast, high-quality model
+    // Use Imagen-4-fast model
     const output = await replicate.run(
-      "black-forest-labs/flux-schnell",
+      "google-deepmind/imagen-4-fast",
       {
         input: {
           prompt: enhancedPrompt,
-          width: dimensions.width,
-          height: dimensions.height,
-          num_inference_steps: 4,
-          output_format: "webp",
-          output_quality: 90
+          aspect_ratio: imagenAspectRatio,
+          output_format: "jpg",
+          safety_filter_level: "block_only_high"
         }
       }
     ) as unknown as string | string[];
@@ -85,10 +82,10 @@ export default async function handler(
     });
 
   } catch (error: any) {
-    console.error("Error generating image with FLUX:", error);
+    console.error("Error generating image with Imagen-4-fast:", error);
     
     res.status(500).json({
-      error: "Failed to generate image with FLUX",
+      error: "Failed to generate image with Imagen-4-fast",
       details: error.message || "Unknown error occurred"
     });
   }
