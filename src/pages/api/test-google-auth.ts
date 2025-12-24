@@ -131,7 +131,7 @@ export default async function handler(
       type: credentials.type,
       project_id: credentials.project_id,
       private_key_id: credentials.private_key_id,
-      private_key: fixedKey,
+      private_key: privateKey,
       client_email: credentials.client_email,
       client_id: credentials.client_id,
       auth_uri: credentials.auth_uri,
