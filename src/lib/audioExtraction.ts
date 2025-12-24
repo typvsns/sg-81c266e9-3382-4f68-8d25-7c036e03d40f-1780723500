@@ -31,23 +31,41 @@ export async function extractAudioFromVideo(
   const audioPath = path.join(tempDir, outputFileName);
 
   try {
+    // Validate input
+    if (!videoBuffer || videoBuffer.length === 0) {
+      throw new Error("Video buffer is empty or invalid");
+    }
+
+    console.log(`📊 Input video buffer size: ${(videoBuffer.length / 1024 / 1024).toFixed(2)}MB`);
+
     // Ensure temp directory exists
     try {
       await mkdir(tempDir, { recursive: true });
+      console.log(`📁 Temp directory ready: ${tempDir}`);
     } catch (err) {
-      // Directory might already exist, ignore error
+      console.warn("⚠️ Temp directory might already exist:", err);
     }
 
     console.log("📁 Writing video to temporary file...");
     await writeFile(videoPath, videoBuffer);
-    console.log(`✅ Video saved: ${videoPath}`);
+    
+    // Verify video file was written
+    if (!fs.existsSync(videoPath)) {
+      throw new Error("Failed to write video file to disk");
+    }
+    
+    const videoStats = fs.statSync(videoPath);
+    console.log(`✅ Video saved: ${videoPath} (${(videoStats.size / 1024 / 1024).toFixed(2)}MB)`);
 
     // Extract audio using FFmpeg
-    console.log("🎵 Extracting audio from video...");
+    console.log("🎵 Starting FFmpeg audio extraction...");
+    console.log(`🔧 FFmpeg path: ${ffmpegInstaller.path}`);
+    
     const duration = await new Promise<number>((resolve, reject) => {
       let audioDuration = 0;
+      let hasError = false;
 
-      ffmpeg(videoPath)
+      const ffmpegCommand = ffmpeg(videoPath)
         .outputOptions([
           "-vn", // No video
           "-acodec libmp3lame", // MP3 codec
@@ -55,18 +73,49 @@ export async function extractAudioFromVideo(
           "-ar 16000", // 16kHz sample rate (optimal for Whisper)
           "-ab 64k", // 64kbps bitrate (sufficient for speech)
         ])
+        .on("start", (commandLine) => {
+          console.log("🚀 FFmpeg command:", commandLine);
+        })
         .on("codecData", (data) => {
-          audioDuration = parseFloat(data.duration);
+          audioDuration = parseFloat(data.duration) || 0;
+          console.log(`📊 Detected audio duration: ${audioDuration}s`);
+        })
+        .on("progress", (progress) => {
+          if (progress.percent) {
+            console.log(`⏳ FFmpeg progress: ${Math.round(progress.percent)}%`);
+          }
         })
         .on("end", () => {
-          console.log("✅ Audio extraction complete");
-          resolve(audioDuration);
+          if (!hasError) {
+            console.log("✅ FFmpeg extraction complete");
+            
+            // Verify output file exists
+            if (!fs.existsSync(audioPath)) {
+              reject(new Error("FFmpeg completed but audio file was not created"));
+            } else {
+              const audioStats = fs.statSync(audioPath);
+              console.log(`✅ Audio file created: ${(audioStats.size / 1024).toFixed(2)}KB`);
+              resolve(audioDuration);
+            }
+          }
         })
-        .on("error", (err) => {
+        .on("error", (err, stdout, stderr) => {
+          hasError = true;
           console.error("❌ FFmpeg error:", err.message);
+          console.error("📋 FFmpeg stdout:", stdout);
+          console.error("📋 FFmpeg stderr:", stderr);
           reject(new Error(`FFmpeg extraction failed: ${err.message}`));
         })
         .save(audioPath);
+
+      // Timeout after 2 minutes
+      setTimeout(() => {
+        if (!hasError) {
+          hasError = true;
+          ffmpegCommand.kill("SIGKILL");
+          reject(new Error("FFmpeg extraction timed out after 2 minutes"));
+        }
+      }, 120000);
     });
 
     // Clean up video file

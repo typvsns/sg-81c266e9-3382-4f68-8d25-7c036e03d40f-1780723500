@@ -44,18 +44,39 @@ export default async function handler(
     const fileSizeMB = (videoBuffer.length / (1024 * 1024)).toFixed(2);
     console.log(`✅ Downloaded ${fileSizeMB}MB video file`);
 
+    // Validate video buffer
+    if (videoBuffer.length === 0) {
+      throw new Error("Downloaded video file is empty");
+    }
+
     // Step 2: Extract audio from video using FFmpeg
     console.log("🎵 Extracting audio from video...");
     const extractionResult = await extractAudioFromVideo(videoBuffer);
 
     if (!extractionResult.success || !extractionResult.audioPath) {
-      throw new Error(extractionResult.error || "Audio extraction failed");
+      const errorMsg = extractionResult.error || "Audio extraction failed";
+      console.error("❌ Audio extraction failed:", errorMsg);
+      throw new Error(`Audio extraction failed: ${errorMsg}`);
     }
 
     audioPath = extractionResult.audioPath;
     console.log(`✅ Audio extracted: ${audioPath}`);
+    
+    // Validate audio file exists and has content
+    if (!fs.existsSync(audioPath)) {
+      throw new Error(`Audio file does not exist: ${audioPath}`);
+    }
+    
+    const audioStats = fs.statSync(audioPath);
+    if (audioStats.size === 0) {
+      throw new Error("Extracted audio file is empty");
+    }
+    
     if (extractionResult.duration) {
       console.log(`⏱️ Audio duration: ${extractionResult.duration.toFixed(2)}s`);
+      if (extractionResult.duration === 0) {
+        throw new Error("Audio duration is 0 seconds - extraction may have failed");
+      }
     }
 
     // Step 3: Read the extracted audio file
