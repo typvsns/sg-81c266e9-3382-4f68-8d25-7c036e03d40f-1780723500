@@ -117,11 +117,21 @@ export default async function handler(
     // Clean up temporary audio file
     await cleanupAudioFile(audioPath);
 
-    return res.status(200).json({
+    // CRITICAL: Log what we're about to return
+    const responseData = {
       text: transcription.text,
-      duration: extractionResult.duration || transcription.duration, // Prioritize FFmpeg-detected duration
+      duration: extractionResult.duration || transcription.duration,
       language: transcription.language,
-    });
+    };
+    
+    console.log("📤 Transcription API response being sent:");
+    console.log("   - Text length:", responseData.text?.length, "characters");
+    console.log("   - Duration:", responseData.duration, "seconds");
+    console.log("   - Duration source:", extractionResult.duration ? "FFmpeg" : "Whisper");
+    console.log("   - Language:", responseData.language);
+    console.log("   - Full response:", JSON.stringify(responseData, null, 2));
+
+    return res.status(200).json(responseData);
   } catch (error) {
     console.error("❌ Transcription error:", error);
     
