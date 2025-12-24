@@ -12,8 +12,11 @@ export default async function handler(
       return res.status(500).json({ error: "No credentials found" });
     }
 
-    // Decode base64
-    const credentialsJson = Buffer.from(credentialsBase64, "base64").toString("utf-8");
+    // CRITICAL: Strip ALL whitespace from base64 before decoding
+    const cleanBase64 = credentialsBase64.replace(/\s/g, '');
+    
+    // Decode ONCE
+    const credentialsJson = Buffer.from(cleanBase64, "base64").toString("utf-8");
     console.log("Decoded JSON length:", credentialsJson.length);
     
     // Parse JSON
@@ -21,22 +24,40 @@ export default async function handler(
     console.log("Project ID:", credentials.project_id);
     console.log("Client email:", credentials.client_email);
     
-    // Check private key
-    const privateKey = credentials.private_key;
+    // Fix private key
+    let privateKey = credentials.private_key;
     console.log("Private key type:", typeof privateKey);
     console.log("Private key length:", privateKey?.length);
-    console.log("Private key first 50 chars:", privateKey?.substring(0, 50));
-    console.log("Contains \\n:", privateKey?.includes("\\n"));
-    console.log("Contains actual newline:", privateKey?.includes("\n"));
+    console.log("Private key first 100 chars:", privateKey?.substring(0, 100));
     
-    // Fix newlines - split on literal \n text and join with actual newlines
-    const keyParts = privateKey.split('\\n');
-    const fixedKey = keyParts.join('\n');
+    // Remove any \r characters
+    privateKey = privateKey.replace(/\r/g, '');
     
-    const lines = fixedKey.split("\n");
-    console.log("After fix - Split into", lines.length, "lines");
+    // Check if we have literal \n or actual newlines
+    const hasLiteralBackslashN = privateKey.includes('\\n');
+    const hasActualNewlines = privateKey.includes('\n');
+    
+    console.log("Has literal \\n:", hasLiteralBackslashN);
+    console.log("Has actual newlines:", hasActualNewlines);
+    
+    // Only replace literal \n with actual newlines if needed
+    if (hasLiteralBackslashN) {
+      privateKey = privateKey.replace(/\\n/g, '\n');
+      console.log("✅ Replaced literal \\n with actual newlines");
+    }
+    
+    const lines = privateKey.split("\n");
+    console.log("Split into", lines.length, "lines");
     console.log("First line:", lines[0]);
+    console.log("Second line length:", lines[1]?.length);
+    console.log("Second line:", lines[1]);
     console.log("Last line:", lines[lines.length - 1]);
+    
+    // Print all line lengths to diagnose the issue
+    console.log("\nAll line lengths:");
+    lines.forEach((line, i) => {
+      console.log(`Line ${i + 1}: ${line.length} chars${line.length < 60 && line.length > 0 ? ' ⚠️ TOO SHORT' : ''}`);
+    });
     
     // The key should start with -----BEGIN and end with -----END
     if (!lines[0].includes("BEGIN PRIVATE KEY")) {
@@ -53,7 +74,7 @@ export default async function handler(
     // Create fixed credentials
     const fixedCredentials = {
       ...credentials,
-      private_key: fixedKey
+      private_key: privateKey
     };
     
     // Try to authenticate

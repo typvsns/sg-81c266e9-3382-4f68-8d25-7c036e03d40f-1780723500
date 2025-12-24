@@ -59,32 +59,51 @@ export default async function handler(
     // Decode base64 credentials and parse JSON
     let credentials;
     try {
-      const credentialsJson = Buffer.from(credentialsBase64, "base64").toString("utf-8");
+      // CRITICAL: Strip ALL whitespace from base64 before decoding
+      const cleanBase64 = credentialsBase64.replace(/\s/g, '');
+      
+      // Decode ONCE
+      const credentialsJson = Buffer.from(cleanBase64, "base64").toString("utf-8");
       credentials = JSON.parse(credentialsJson);
       
       console.log("✅ Credentials decoded and parsed");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
       
-      // CRITICAL FIX: The private_key in the JSON has literal "\\n" text sequences
-      // After JSON.parse(), these become "\n" text (backslash + n as characters, not actual newlines)
-      // We need to split on this literal text pattern and join with actual newline characters
+      // Fix private key: only replace literal \n sequences, strip \r
       if (credentials.private_key) {
-        const originalKey = credentials.private_key;
+        let fixedKey = credentials.private_key;
         
-        // Split on the literal "\n" text pattern and join with actual newlines
-        // This is more reliable than regex replace for this specific case
-        const keyParts = originalKey.split('\\n');
-        const fixedKey = keyParts.join('\n');
+        // Remove any \r characters
+        fixedKey = fixedKey.replace(/\r/g, '');
+        
+        // Only replace literal \n (backslash followed by n) with actual newlines
+        // After JSON.parse, \\n in the JSON becomes \n in the string
+        // We need to check if we actually have literal \n or actual newlines
+        const hasLiteralBackslashN = fixedKey.includes('\\n');
+        
+        if (hasLiteralBackslashN) {
+          // Replace literal \n with actual newlines
+          fixedKey = fixedKey.replace(/\\n/g, '\n');
+        }
         
         credentials.private_key = fixedKey;
         
-        console.log("✅ Private key newlines fixed");
-        console.log("Original key had \\\\n:", originalKey.includes('\\n'));
-        console.log("Fixed key has actual newlines:", fixedKey.includes('\n'));
-        console.log("Fixed key starts with BEGIN:", fixedKey.startsWith("-----BEGIN"));
-        console.log("Fixed key line count:", fixedKey.split('\n').length);
-        console.log("First 100 chars of fixed key:", fixedKey.substring(0, 100));
+        // Validate key structure
+        const lines = fixedKey.split('\n');
+        console.log("✅ Private key processed");
+        console.log("Total lines:", lines.length);
+        console.log("First line:", lines[0]);
+        console.log("Last line:", lines[lines.length - 1]);
+        console.log("Line 2 length:", lines[1]?.length);
+        console.log("Line 2 content:", lines[1]);
+        
+        // Check if key body lines have correct lengths (should be ~64 chars)
+        for (let i = 1; i < lines.length - 1; i++) {
+          if (lines[i] && lines[i].length < 60 && lines[i].length > 0) {
+            console.warn(`⚠️ Line ${i + 1} has unusual length: ${lines[i].length} chars`);
+          }
+        }
       }
       
     } catch (error) {
