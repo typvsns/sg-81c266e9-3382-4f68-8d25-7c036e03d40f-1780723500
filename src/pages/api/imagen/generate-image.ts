@@ -56,67 +56,34 @@ export default async function handler(
       return res.status(500).json({ error: "Google Cloud credentials not configured" });
     }
 
-    // Decode base64 credentials
+    // Decode base64 credentials and fix private key format
     let credentials;
     try {
-      const credentialsJson = Buffer.from(
-        process.env.GOOGLE_APPLICATION_CREDENTIALS_BASE64 || "",
-        "base64"
-      ).toString("utf-8");
+      const credentialsJson = Buffer.from(credentialsBase64, "base64").toString("utf-8");
+      const parsedCredentials = JSON.parse(credentialsJson);
       
-      credentials = JSON.parse(credentialsJson);
-      
-      // Fix private key format - handle both escaped and unescaped newlines
-      if (credentials.private_key) {
-        // First try replacing literal \n with actual newlines
-        let fixedKey = credentials.private_key.replace(/\\n/g, '\n');
+      // Fix the private key by replacing literal \n with actual newlines
+      if (parsedCredentials.private_key) {
+        // The private key from JSON.parse will have literal \n characters
+        // We need to replace them with actual newline characters
+        let fixedPrivateKey = parsedCredentials.private_key;
         
-        // If that didn't work, the newlines might already be escaped
-        if (!fixedKey.includes('\n')) {
-          fixedKey = credentials.private_key.replace(/\n/g, '\n');
-        }
+        // Replace all instances of the two-character sequence \n with actual newline
+        fixedPrivateKey = fixedPrivateKey.split('\\n').join('\n');
         
-        // Ensure proper RSA key format
-        if (!fixedKey.startsWith('-----BEGIN PRIVATE KEY-----')) {
-          fixedKey = '-----BEGIN PRIVATE KEY-----\n' + fixedKey;
-        }
-        if (!fixedKey.endsWith('-----END PRIVATE KEY-----')) {
-          fixedKey = fixedKey + '\n-----END PRIVATE KEY-----';
-        }
-        
-        credentials.private_key = fixedKey;
-        
-        console.log("✅ Private key formatted successfully");
-        console.log("Key starts with:", credentials.private_key.substring(0, 50));
-        console.log("Key ends with:", credentials.private_key.substring(credentials.private_key.length - 50));
+        parsedCredentials.private_key = fixedPrivateKey;
       }
       
-      console.log("✅ Credentials parsed successfully");
+      credentials = parsedCredentials;
+      
+      console.log("✅ Credentials decoded and private key formatted");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
-      console.log("Private Key type:", credentials.type);
-      
-      // Verify all required fields are present
-      if (!credentials.project_id || !credentials.client_email || !credentials.private_key) {
-        throw new Error("Missing required credential fields");
-      }
-      
-      // Ensure the credentials object has all required fields for GoogleAuth
-      credentials = {
-        type: credentials.type || "service_account",
-        project_id: credentials.project_id,
-        private_key_id: credentials.private_key_id,
-        private_key: credentials.private_key,
-        client_email: credentials.client_email,
-        client_id: credentials.client_id,
-        auth_uri: credentials.auth_uri || "https://accounts.google.com/o/oauth2/auth",
-        token_uri: credentials.token_uri || "https://oauth2.googleapis.com/token",
-        auth_provider_x509_cert_url: credentials.auth_provider_x509_cert_url || "https://www.googleapis.com/oauth2/v1/certs",
-        client_x509_cert_url: credentials.client_x509_cert_url
-      };
+      console.log("Private key starts with:", credentials.private_key.substring(0, 30));
+      console.log("Private key contains newlines:", credentials.private_key.includes('\n'));
       
     } catch (error) {
-      console.error("❌ Failed to decode credentials:", error);
+      console.error("❌ Failed to decode/parse credentials:", error);
       return res.status(500).json({ 
         error: "Invalid Google credentials configuration",
         details: error instanceof Error ? error.message : String(error)
