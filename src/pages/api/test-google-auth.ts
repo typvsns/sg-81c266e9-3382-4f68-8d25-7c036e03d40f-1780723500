@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import { GoogleAuth } from "google-auth-library";
+import { createPrivateKey } from "crypto";
 
 export default async function handler(
   req: NextApiRequest,
@@ -127,12 +128,26 @@ export default async function handler(
     
     // Create fixed credentials
     const fixedCredentials = {
-      ...credentials,
-      private_key: privateKey
+      type: credentials.type,
+      project_id: credentials.project_id,
+      private_key_id: credentials.private_key_id,
+      private_key: fixedKey,
+      client_email: credentials.client_email,
+      client_id: credentials.client_id,
+      auth_uri: credentials.auth_uri,
+      token_uri: credentials.token_uri,
+      auth_provider_x509_cert_url: credentials.auth_provider_x509_cert_url,
+      client_x509_cert_url: credentials.client_x509_cert_url,
+      universe_domain: credentials.universe_domain
     };
     
+    console.log("\nFinal credentials structure:");
+    console.log("- Has private_key:", !!fixedCredentials.private_key);
+    console.log("- Private key starts with:", fixedCredentials.private_key.substring(0, 30));
+    console.log("- Private key ends with:", fixedCredentials.private_key.substring(fixedCredentials.private_key.length - 30));
+    
     // Try to authenticate
-    console.log("Attempting authentication...");
+    console.log("\nAttempting authentication...");
     const auth = new GoogleAuth({
       credentials: fixedCredentials,
       scopes: ["https://www.googleapis.com/auth/cloud-platform"],
