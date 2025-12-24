@@ -67,7 +67,13 @@ export function ScriptEditor({
           });
           
           if (!response.ok) throw new Error("Failed to generate image");
-          return await response.json();
+          const data = await response.json();
+          console.log("Image generation response:", data);
+          
+          // Extract imageUrl correctly from response
+          const imageUrl = typeof data.imageUrl === "string" ? data.imageUrl : data.imageUrl?.url || data.url;
+          
+          return { imageUrl };
         })
       );
 
@@ -113,10 +119,19 @@ export function ScriptEditor({
       if (!response.ok) throw new Error("Failed to regenerate image");
 
       const data = await response.json();
+      console.log("Image generation response:", data);
+
+      // Extract imageUrl correctly from response
+      const imageUrl = typeof data.imageUrl === "string" ? data.imageUrl : data.imageUrl?.url || data.url;
+      
+      if (!imageUrl) {
+        console.error("No valid image URL in response:", data);
+        throw new Error("Invalid image URL received");
+      }
 
       setEditedScenes((prev) =>
         prev.map((s) =>
-          s.id === sceneId ? { ...s, imageUrl: data.imageUrl } : s
+          s.id === sceneId ? { ...s, imageUrl: imageUrl } : s
         )
       );
     } catch (error) {

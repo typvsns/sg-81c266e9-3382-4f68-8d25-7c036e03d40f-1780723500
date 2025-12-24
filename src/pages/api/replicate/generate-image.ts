@@ -1,6 +1,27 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import Replicate from "replicate";
 
+const replicate = new Replicate({
+  auth: process.env.REPLICATE_API_TOKEN || "",
+});
+
+/**
+ * Map user-friendly aspect ratio to Imagen-4-fast format
+ * Imagen-4-fast supports: "1:1", "16:9", "9:16", "3:4", "4:3"
+ */
+function mapAspectRatio(aspectRatio: string): string {
+  const mapping: Record<string, string> = {
+    "1:1": "1:1",
+    "16:9": "16:9",
+    "9:16": "9:16",
+    "4:5": "3:4", // Map 4:5 to closest supported format (3:4)
+    "4:3": "4:3",
+    "3:4": "3:4",
+  };
+
+  return mapping[aspectRatio] || "9:16"; // Default to vertical if unknown
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
@@ -9,91 +30,58 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const apiToken = process.env.REPLICATE_API_TOKEN;
-  if (!apiToken) {
-    return res.status(500).json({ error: "Replicate API token not configured" });
-  }
-
   try {
-    const { prompt, aspectRatio = "16:9", style = "cinematic" } = req.body;
+    const { prompt, aspectRatio = "9:16" } = req.body;
 
     if (!prompt) {
       return res.status(400).json({ error: "Prompt is required" });
     }
 
-    const replicate = new Replicate({
-      auth: apiToken,
+    console.log("🎨 Generating image with Imagen-4-fast:");
+    console.log("  - Prompt:", prompt.substring(0, 100) + "...");
+    console.log("  - Requested aspect ratio:", aspectRatio);
+
+    // Map to Imagen-4-fast supported aspect ratio
+    const imagenAspectRatio = mapAspectRatio(aspectRatio);
+    console.log("  - Mapped aspect ratio:", imagenAspectRatio);
+
+    // Generate image using Replicate's Imagen-4-fast model
+    const output = await replicate.run("google/imagen-4-fast", {
+      input: {
+        prompt: prompt,
+        aspect_ratio: imagenAspectRatio, // Use aspect_ratio string, not width/height
+        output_format: "png",
+        safety_tolerance: 2,
+      },
     });
 
-    // Style-specific prompt enhancements
-    const stylePrompts: Record<string, string> = {
-      cinematic: "cinematic lighting, film grain, dramatic composition, movie still, professional photography, 8k, ultra detailed",
-      minimal: "minimalist, clean, simple, modern design, white space, elegant composition, professional",
-      vibrant: "vibrant colors, high saturation, bold, energetic, dynamic, eye-catching, colorful",
-      documentary: "documentary photography, realistic, authentic, natural lighting, photojournalism style, raw",
-      animated: "3D render, animated style, Pixar quality, colorful, stylized, cartoon aesthetic, smooth",
-      artistic: "artistic, creative, expressive, painterly, unique perspective, artistic vision, masterpiece"
-    };
+    console.log("✅ Image generated successfully");
+    console.log("Output type:", typeof output);
 
-    const styleEnhancement = stylePrompts[style] || stylePrompts.cinematic;
-    const enhancedPrompt = `${prompt}, ${styleEnhancement}`;
-
-    // Map aspect ratios to exact dimensions for FLUX.1 [schnell]
-    // FLUX requires width and height that are multiples of 32
-    const dimensionMap: Record<string, { width: number; height: number }> = {
-      "16:9": { width: 1344, height: 768 },   // 16:9 landscape
-      "9:16": { width: 768, height: 1344 },   // 9:16 vertical/portrait
-      "1:1": { width: 1024, height: 1024 },   // 1:1 square
-      "4:3": { width: 1152, height: 896 },    // 4:3 landscape
-      "3:4": { width: 896, height: 1152 },    // 3:4 portrait
-      "4:5": { width: 896, height: 1120 }     // 4:5 portrait (Instagram)
-    };
-
-    const dimensions = dimensionMap[aspectRatio] || dimensionMap["16:9"];
-
-    console.log("Generating image with FLUX.1 [schnell]...", {
-      prompt: enhancedPrompt,
-      aspectRatio,
-      dimensions,
-      style
-    });
-
-    // Use FLUX.1 [schnell] for fast, high-quality image generation
-    const output = await replicate.run(
-      "black-forest-labs/flux-schnell",
-      {
-        input: {
-          prompt: enhancedPrompt,
-          width: dimensions.width,
-          height: dimensions.height,
-          num_outputs: 1,
-          output_format: "jpg",
-          output_quality: 90,
-          disable_safety_checker: false
-        }
-      }
-    );
-
-    // FLUX returns an array of URLs
-    const imageUrl = Array.isArray(output) ? output[0] : output;
-
-    console.log("Image generated successfully:", imageUrl);
-
-    res.status(200).json({
-      success: true,
-      imageUrl,
-      prompt: enhancedPrompt,
-      style,
-      aspectRatio,
-      dimensions
-    });
-
-  } catch (error: any) {
-    console.error("Error generating image with FLUX.1 [schnell]:", error);
+    // Handle Replicate output which can be string, array of strings, or FileOutput objects
+    // Convert explicitly to string to avoid [object Object] issues
+    let imageUrlString = "";
+    const rawOutput = Array.isArray(output) ? output[0] : output;
     
-    res.status(500).json({
-      error: "Failed to generate image with FLUX.1 [schnell]",
-      details: error.message || "Unknown error occurred"
+    if (typeof rawOutput === 'string') {
+        imageUrlString = rawOutput;
+    } else {
+        // Fallback for FileOutput or other objects -> string conversion usually gives URL
+        imageUrlString = String(rawOutput);
+    }
+    
+    console.log("Final Image URL:", imageUrlString);
+
+    return res.status(200).json({
+      imageUrl: imageUrlString,
+      prompt: prompt, // Fixed: using 'prompt' instead of undefined 'enhancedPrompt'
+      aspectRatio: aspectRatio,
+    });
+  } catch (error: unknown) {
+    console.error("❌ Image generation failed:", error);
+    return res.status(500).json({
+      error: "Failed to generate image",
+      details: error instanceof Error ? error.message : "Unknown error",
     });
   }
 }
