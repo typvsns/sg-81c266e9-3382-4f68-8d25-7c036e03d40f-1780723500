@@ -117,19 +117,31 @@ export default async function handler(
     // Clean up temporary audio file
     await cleanupAudioFile(audioPath);
 
-    // CRITICAL: Log what we're about to return
+    // NUCLEAR LOGGING - Log everything about what we're returning
+    console.log("\n" + "=".repeat(80));
+    console.log("🔥🔥🔥 TRANSCRIPTION API - FINAL RESPONSE BEING SENT 🔥🔥🔥");
+    console.log("=".repeat(80));
+    
     const responseData = {
       text: transcription.text,
       duration: extractionResult.duration || transcription.duration,
       language: transcription.language,
     };
     
-    console.log("📤 Transcription API response being sent:");
-    console.log("   - Text length:", responseData.text?.length, "characters");
-    console.log("   - Duration:", responseData.duration, "seconds");
-    console.log("   - Duration source:", extractionResult.duration ? "FFmpeg" : "Whisper");
-    console.log("   - Language:", responseData.language);
-    console.log("   - Full response:", JSON.stringify(responseData, null, 2));
+    console.log("📦 Complete response object:");
+    console.log(JSON.stringify(responseData, null, 2));
+    console.log("\n📊 Response structure breakdown:");
+    console.log("   - text: type =", typeof responseData.text, "| length =", responseData.text?.length);
+    console.log("   - duration: type =", typeof responseData.duration, "| value =", responseData.duration);
+    console.log("   - language: type =", typeof responseData.language, "| value =", responseData.language);
+    
+    console.log("\n🔍 Duration deep dive:");
+    console.log("   - extractionResult.duration:", extractionResult.duration, "(type:", typeof extractionResult.duration, ")");
+    console.log("   - transcription.duration:", transcription.duration, "(type:", typeof transcription.duration, ")");
+    console.log("   - Final chosen duration:", responseData.duration, "(type:", typeof responseData.duration, ")");
+    
+    console.log("\n✅ HTTP 200 response will be sent with above data");
+    console.log("=".repeat(80) + "\n");
 
     return res.status(200).json(responseData);
   } catch (error) {
