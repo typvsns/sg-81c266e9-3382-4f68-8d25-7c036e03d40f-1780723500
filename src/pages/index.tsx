@@ -229,11 +229,11 @@ export default function Home() {
           <div className="max-w-4xl mx-auto space-y-8">
             {/* Header */}
             <div className="text-center space-y-4">
-              <h1 className="text-5xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
+              <h1 className="text-5xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']" style={{ color: "#ffffff" }}>
                 ClipPost
               </h1>
-              <p className="text-xl text-gray-600">
-                Transform any video into viral content with AI
+              <p className="text-xl text-gray-600" style={{ color: "#ffffff" }}>ClipPost
+
               </p>
             </div>
 
