@@ -38,38 +38,44 @@ export default async function handler(
     const styleEnhancement = stylePrompts[style] || stylePrompts.cinematic;
     const enhancedPrompt = `${prompt}, ${styleEnhancement}`;
 
-    // Map our aspect ratios to Imagen-4-fast format
-    const aspectRatioMap: Record<string, string> = {
-      "16:9": "16:9",
-      "9:16": "9:16",
-      "1:1": "1:1",
-      "4:3": "4:3",
-      "3:4": "3:4"
+    // Map aspect ratios to exact dimensions for FLUX.1 [schnell]
+    // FLUX requires width and height that are multiples of 32
+    const dimensionMap: Record<string, { width: number; height: number }> = {
+      "16:9": { width: 1344, height: 768 },   // 16:9 landscape
+      "9:16": { width: 768, height: 1344 },   // 9:16 vertical/portrait
+      "1:1": { width: 1024, height: 1024 },   // 1:1 square
+      "4:3": { width: 1152, height: 896 },    // 4:3 landscape
+      "3:4": { width: 896, height: 1152 },    // 3:4 portrait
+      "4:5": { width: 896, height: 1120 }     // 4:5 portrait (Instagram)
     };
 
-    const imagenAspectRatio = aspectRatioMap[aspectRatio] || "16:9";
+    const dimensions = dimensionMap[aspectRatio] || dimensionMap["16:9"];
 
-    console.log("Generating image with Imagen-4-fast...", {
+    console.log("Generating image with FLUX.1 [schnell]...", {
       prompt: enhancedPrompt,
-      aspectRatio: imagenAspectRatio,
+      aspectRatio,
+      dimensions,
       style
     });
 
-    // Use Imagen-4-fast model with correct identifier
+    // Use FLUX.1 [schnell] for fast, high-quality image generation
     const output = await replicate.run(
-      "google/imagen-4-fast",
+      "black-forest-labs/flux-schnell",
       {
         input: {
           prompt: enhancedPrompt,
-          aspect_ratio: imagenAspectRatio,
+          width: dimensions.width,
+          height: dimensions.height,
+          num_outputs: 1,
           output_format: "jpg",
-          safety_filter_level: "block_only_high"
+          output_quality: 90,
+          disable_safety_checker: false
         }
       }
     );
 
-    // Access the image URL using .url() method
-    const imageUrl = (output as any).url();
+    // FLUX returns an array of URLs
+    const imageUrl = Array.isArray(output) ? output[0] : output;
 
     console.log("Image generated successfully:", imageUrl);
 
@@ -78,14 +84,15 @@ export default async function handler(
       imageUrl,
       prompt: enhancedPrompt,
       style,
-      aspectRatio
+      aspectRatio,
+      dimensions
     });
 
   } catch (error: any) {
-    console.error("Error generating image with Imagen-4-fast:", error);
+    console.error("Error generating image with FLUX.1 [schnell]:", error);
     
     res.status(500).json({
-      error: "Failed to generate image with Imagen-4-fast",
+      error: "Failed to generate image with FLUX.1 [schnell]",
       details: error.message || "Unknown error occurred"
     });
   }
