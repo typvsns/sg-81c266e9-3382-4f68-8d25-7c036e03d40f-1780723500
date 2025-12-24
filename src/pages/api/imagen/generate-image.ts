@@ -56,31 +56,44 @@ export default async function handler(
       return res.status(500).json({ error: "Google Cloud credentials not configured" });
     }
 
-    // Decode base64 credentials and fix private key format
+    // Decode base64 credentials and parse JSON
     let credentials;
     try {
       const credentialsJson = Buffer.from(credentialsBase64, "base64").toString("utf-8");
-      const parsedCredentials = JSON.parse(credentialsJson);
+      credentials = JSON.parse(credentialsJson);
       
-      // Fix the private key by replacing literal \n with actual newlines
-      if (parsedCredentials.private_key) {
-        // The private key from JSON.parse will have literal \n characters
-        // We need to replace them with actual newline characters
-        let fixedPrivateKey = parsedCredentials.private_key;
-        
-        // Replace all instances of the two-character sequence \n with actual newline
-        fixedPrivateKey = fixedPrivateKey.split('\\n').join('\n');
-        
-        parsedCredentials.private_key = fixedPrivateKey;
-      }
-      
-      credentials = parsedCredentials;
-      
-      console.log("✅ Credentials decoded and private key formatted");
+      console.log("✅ Credentials decoded and parsed");
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
-      console.log("Private key starts with:", credentials.private_key.substring(0, 30));
-      console.log("Private key contains newlines:", credentials.private_key.includes('\n'));
+      
+      // After JSON.parse, \\n becomes \n (literal backslash-n as text)
+      // We need to replace this text pattern with actual newline characters
+      if (credentials.private_key) {
+        const originalKey = credentials.private_key;
+        
+        // Check what we received
+        console.log("Original private_key first 50 chars:", originalKey.substring(0, 50));
+        console.log("Contains literal \\n:", originalKey.includes("\\n"));
+        console.log("Contains actual newline:", originalKey.includes("\n"));
+        
+        // Replace the literal \n text (which appears as a single backslash + n after JSON.parse)
+        // with actual newline characters
+        let fixedKey = originalKey;
+        
+        // Handle the case where JSON.parse left us with literal \n characters
+        // Split on \n and join with actual newlines
+        if (originalKey.includes("\n") && !originalKey.includes("-----BEGIN PRIVATE KEY-----\n-----")) {
+          // The key has \n but they're not properly formatted yet
+          const lines = originalKey.split("\n");
+          fixedKey = lines.join("\n");
+        }
+        
+        credentials.private_key = fixedKey;
+        
+        console.log("Fixed private_key first 50 chars:", fixedKey.substring(0, 50));
+        console.log("Fixed key starts with BEGIN:", fixedKey.startsWith("-----BEGIN"));
+        console.log("Fixed key has proper newlines:", fixedKey.split("\n").length > 2);
+      }
       
     } catch (error) {
       console.error("❌ Failed to decode/parse credentials:", error);
@@ -109,6 +122,16 @@ export default async function handler(
       console.log("✅ Successfully obtained access token");
     } catch (authError) {
       console.error("❌ Authentication error:", authError);
+      
+      // Log more details about the credentials for debugging
+      console.error("Credentials structure:", {
+        hasPrivateKey: !!credentials.private_key,
+        privateKeyLength: credentials.private_key?.length,
+        privateKeyStart: credentials.private_key?.substring(0, 30),
+        hasClientEmail: !!credentials.client_email,
+        clientEmail: credentials.client_email
+      });
+      
       return res.status(500).json({ 
         error: `Authentication failed: ${authError instanceof Error ? authError.message : "Unknown error"}`,
         details: authError instanceof Error ? authError.stack : undefined
