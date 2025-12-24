@@ -67,43 +67,35 @@ export async function analyzeVideo({
           if (transcribeResponse.ok) {
             const transcribeData = await transcribeResponse.json();
             
-            // 🔥 CRITICAL DEBUG SECTION - EXTENSIVE LOGGING 🔥
+            // 🔥🔥🔥 CRITICAL DIAGNOSTIC SECTION 🔥🔥🔥
             console.log("═══════════════════════════════════════════════════════");
-            console.log("📊 RAW TRANSCRIPTION API RESPONSE:");
-            console.log(JSON.stringify(transcribeData, null, 2));
+            console.log("🔍 TRANSCRIPTION API RESPONSE RECEIVED");
             console.log("═══════════════════════════════════════════════════════");
-            console.log("🔍 DURATION EXTRACTION DIAGNOSTICS:");
-            console.log("   - transcribeData object:", transcribeData);
-            console.log("   - transcribeData.duration value:", transcribeData.duration);
-            console.log("   - transcribeData.duration type:", typeof transcribeData.duration);
-            console.log("   - transcribeData.duration === undefined:", transcribeData.duration === undefined);
-            console.log("   - transcribeData.duration === null:", transcribeData.duration === null);
-            console.log("   - transcribeData.duration > 0:", transcribeData.duration > 0);
-            console.log("   - Number(transcribeData.duration):", Number(transcribeData.duration));
-            console.log("   - Available keys:", Object.keys(transcribeData));
+            console.log("📦 Full response object:", transcribeData);
+            console.log("📦 Response keys:", Object.keys(transcribeData));
+            console.log("═══════════════════════════════════════════════════════");
+            console.log("⏱️ DURATION FIELD ANALYSIS:");
+            console.log("   Raw value:", transcribeData.duration);
+            console.log("   Type:", typeof transcribeData.duration);
+            console.log("   Is undefined?", transcribeData.duration === undefined);
+            console.log("   Is null?", transcribeData.duration === null);
+            console.log("   Is number?", typeof transcribeData.duration === "number");
+            console.log("   Truthy?", !!transcribeData.duration);
+            console.log("   Number():", Number(transcribeData.duration));
             console.log("═══════════════════════════════════════════════════════");
             
             transcript = transcribeData.text || "";
             console.log("✅ Whisper transcription successful:", transcript.length, "characters");
             
-            // 🔥 MULTI-STRATEGY DURATION CAPTURE 🔥
-            if (transcribeData.duration !== undefined && transcribeData.duration !== null && transcribeData.duration > 0) {
+            // 🔥 EXTRACT DURATION - Multiple strategies
+            if (transcribeData.duration !== undefined && transcribeData.duration !== null) {
               videoDuration = Number(transcribeData.duration);
-              console.log("✅✅✅ DURATION CAPTURED (Strategy 1 - Direct):", videoDuration, "seconds");
-            } else if (transcribeData.duration) {
-              videoDuration = Number(transcribeData.duration);
-              console.log("✅✅✅ DURATION CAPTURED (Strategy 2 - Truthy):", videoDuration, "seconds");
-            } else if (typeof transcribeData.duration === "number") {
-              videoDuration = transcribeData.duration;
-              console.log("✅✅✅ DURATION CAPTURED (Strategy 3 - Type Check):", videoDuration, "seconds");
+              console.log("✅✅✅ DURATION CAPTURED:", videoDuration, "seconds");
             } else {
-              console.error("❌❌❌ DURATION NOT FOUND IN TRANSCRIPTION RESPONSE!");
-              console.error("   This means the API response doesn't include duration");
-              console.error("   Full response:", transcribeData);
+              console.error("❌❌❌ DURATION MISSING FROM API RESPONSE!");
+              console.error("This is a backend API bug - duration should be included");
             }
             
-            console.log("═══════════════════════════════════════════════════════");
-            console.log("⏱️ videoDuration after capture attempts:", videoDuration);
             console.log("═══════════════════════════════════════════════════════");
           } else {
             const error = await transcribeResponse.json();
@@ -136,21 +128,14 @@ export async function analyzeVideo({
     }
     
     console.log("═══════════════════════════════════════════════════════");
-    console.log("⏱️ FINAL DURATION BEFORE AI CALL:");
-    console.log("   - Duration value:", videoDuration);
-    console.log("   - Duration type:", typeof videoDuration);
-    console.log("   - Duration > 0:", videoDuration > 0);
-    console.log("   - Is valid number:", !isNaN(videoDuration) && isFinite(videoDuration));
+    console.log("⏱️ FINAL DURATION CHECK BEFORE AI:");
+    console.log("   Duration:", videoDuration);
+    console.log("   Type:", typeof videoDuration);
+    console.log("   Valid?", videoDuration > 0);
     console.log("═══════════════════════════════════════════════════════");
 
     // Step 3: Generate enhanced script using AI
     console.log("🤖 Generating enhanced script with AI...");
-    console.log("📤 Sending to AI endpoint with data:", {
-      transcriptLength: transcript.length,
-      projectId,
-      duration: videoDuration,
-      durationType: typeof videoDuration
-    });
     
     const scriptResponse = await fetch("/api/ai/analyze-script", {
       method: "POST",
