@@ -84,144 +84,146 @@ export default function ProjectsPage() {
         <meta name="description" content="Manage your AI-generated video projects" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 flex flex-col">
-        {/* Header */}
-        <header className="border-b border-white/20 bg-white/50 backdrop-blur-md sticky top-0 z-20">
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <ArrowLeft className="h-5 w-5" />
-              <span className="font-bold text-xl bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
-                ClipPost
-              </span>
-            </Link>
-            <Button
-              onClick={() => router.push("/")}
-              className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              New Project
-            </Button>
-          </div>
-        </header>
-
-        <main className="container mx-auto px-4 py-8 pb-24 flex-grow">
-          <div className="max-w-6xl mx-auto space-y-8">
-            {/* Header */}
-            <div>
-              <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
-                My Projects
-              </h1>
-              <p className="text-gray-600 mt-2">
-                Manage your video transformation projects
-              </p>
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 pb-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          {/* Header */}
+          <header className="border-b border-white/20 bg-white/50 backdrop-blur-md sticky top-0 z-20">
+            <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+                <ArrowLeft className="h-5 w-5" />
+                <span className="font-bold text-xl bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
+                  ClipPost
+                </span>
+              </Link>
+              <Button
+                onClick={() => router.push("/")}
+                className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600"
+              >
+                <Plus className="w-4 h-4 mr-2" />
+                New Project
+              </Button>
             </div>
+          </header>
 
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500" />
+          <main className="container mx-auto px-4 py-8 pb-24 flex-grow">
+            <div className="max-w-6xl mx-auto space-y-8">
+              {/* Header */}
+              <div>
+                <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
+                  My Projects
+                </h1>
+                <p className="text-gray-600 mt-2">
+                  Manage your video transformation projects
+                </p>
               </div>
-            ) : projects.length === 0 ? (
-              <Card className="p-12 text-center">
-                <div className="space-y-4">
-                  <Video className="w-16 h-16 mx-auto text-gray-400" />
-                  <h3 className="text-xl font-semibold text-gray-900">
-                    No projects yet
-                  </h3>
-                  <p className="text-gray-600">
-                    Start by creating your first video transformation project
-                  </p>
-                  <Button
-                    onClick={() => router.push("/")}
-                    className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600"
-                  >
-                    Create Project
-                  </Button>
+
+              {loading ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500" />
                 </div>
-              </Card>
-            ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {projects.map((project) => (
-                  <Card
-                    key={project.id}
-                    className="overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 ring-1 ring-gray-200"
-                    onClick={() => handleProjectClick(project)}
-                  >
-                    <div className="aspect-video bg-gray-100 relative overflow-hidden">
-                      {project.metadata?.thumbnail ? (
-                        <img
-                          src={project.metadata.thumbnail as string}
-                          alt="Project thumbnail"
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-50 to-cyan-50">
-                          <Video className="w-12 h-12 text-purple-200" />
+              ) : projects.length === 0 ? (
+                <Card className="p-12 text-center">
+                  <div className="space-y-4">
+                    <Video className="w-16 h-16 mx-auto text-gray-400" />
+                    <h3 className="text-xl font-semibold text-gray-900">
+                      No projects yet
+                    </h3>
+                    <p className="text-gray-600">
+                      Start by creating your first video transformation project
+                    </p>
+                    <Button
+                      onClick={() => router.push("/")}
+                      className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600"
+                    >
+                      Create Project
+                    </Button>
+                  </div>
+                </Card>
+              ) : (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {projects.map((project) => (
+                    <Card
+                      key={project.id}
+                      className="overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 ring-1 ring-gray-200"
+                      onClick={() => handleProjectClick(project)}
+                    >
+                      <div className="aspect-video bg-gray-100 relative overflow-hidden">
+                        {project.metadata?.thumbnail ? (
+                          <img
+                            src={project.metadata.thumbnail as string}
+                            alt="Project thumbnail"
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-50 to-cyan-50">
+                            <Video className="w-12 h-12 text-purple-200" />
+                          </div>
+                        )}
+                        <div className="absolute top-2 right-2">
+                          <Badge
+                            variant={
+                              project.status === "completed"
+                                ? "default"
+                                : project.status === "analyzing" || project.status === "generating"
+                                ? "secondary"
+                                : "outline"
+                            }
+                            className="capitalize shadow-sm"
+                          >
+                            {project.status}
+                          </Badge>
                         </div>
-                      )}
-                      <div className="absolute top-2 right-2">
-                        <Badge
-                          variant={
-                            project.status === "completed"
-                              ? "default"
-                              : project.status === "analyzing" || project.status === "generating"
-                              ? "secondary"
-                              : "outline"
-                          }
-                          className="capitalize shadow-sm"
-                        >
-                          {project.status}
-                        </Badge>
+                        <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm rounded-full p-1.5 shadow-sm">
+                          {getPlatformIcon(project.platform)}
+                        </div>
                       </div>
-                      <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm rounded-full p-1.5 shadow-sm">
-                        {getPlatformIcon(project.platform)}
-                      </div>
-                    </div>
-                    <CardContent className="p-4 space-y-3">
-                      <div>
-                        <h3 className="font-semibold text-lg line-clamp-1 group-hover:text-purple-600 transition-colors">
-                          {project.metadata?.title as string || "Untitled Project"}
-                        </h3>
-                        <p className="text-sm text-gray-500 flex items-center gap-1">
-                          {formatDate(project.created_at)}
-                        </p>
-                      </div>
-                      
-                      <div className="flex gap-2 pt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleEdit(project);
-                          }}
-                          className="flex-1 hover:bg-purple-100 hover:text-purple-700"
-                        >
-                          <Edit2 className="w-4 h-4 mr-1" />
-                          Edit
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => handleDelete(e, project.id)}
-                          className="text-red-400 hover:text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
-        </main>
+                      <CardContent className="p-4 space-y-3">
+                        <div>
+                          <h3 className="font-semibold text-lg line-clamp-1 group-hover:text-purple-600 transition-colors">
+                            {project.metadata?.title as string || "Untitled Project"}
+                          </h3>
+                          <p className="text-sm text-gray-500 flex items-center gap-1">
+                            {formatDate(project.created_at)}
+                          </p>
+                        </div>
+                        
+                        <div className="flex gap-2 pt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEdit(project);
+                            }}
+                            className="flex-1 hover:bg-purple-100 hover:text-purple-700"
+                          >
+                            <Edit2 className="w-4 h-4 mr-1" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => handleDelete(e, project.id)}
+                            className="text-red-400 hover:text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </div>
+          </main>
 
-        {/* Footer - Anchored at bottom */}
-        <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10">
-          <div className="container mx-auto px-4 text-center text-sm text-gray-600">
-            © {new Date().getFullYear()} ClipPost. Transform videos with AI.
-          </div>
-        </footer>
+          {/* Footer - Anchored at bottom */}
+          <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10">
+            <div className="container mx-auto px-4 text-center text-sm text-gray-600">
+              © {new Date().getFullYear()} ClipPost. Transform videos with AI.
+            </div>
+          </footer>
+        </div>
       </div>
     </>
   );

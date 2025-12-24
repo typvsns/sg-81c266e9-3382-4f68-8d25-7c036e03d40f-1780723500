@@ -199,8 +199,8 @@ export default function Home() {
         <meta name="description" content="Transform any video into engaging content with AI" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 flex flex-col">
-        <main className="container mx-auto px-4 py-8 pb-24 flex-grow">
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 pb-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-4xl mx-auto space-y-8">
             {/* Header */}
             <div className="text-center space-y-4">
@@ -268,7 +268,7 @@ export default function Home() {
               {renderCurrentStep()}
             </div>
           </div>
-        </main>
+        </div>
 
         {/* Footer - Anchored at bottom */}
         <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10">
