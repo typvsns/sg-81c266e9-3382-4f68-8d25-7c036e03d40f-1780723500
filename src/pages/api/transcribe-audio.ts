@@ -1,8 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { extractAudioFromVideo, cleanupAudioFile } from "@/lib/audioExtraction";
+import fs from "fs";
 
 /**
- * Transcribe audio from a video URL using OpenAI Whisper API
- * This is used as a fallback when no transcript is available from the platform
+ * Transcribe audio from video URL using OpenAI Whisper
+ * Now extracts audio using FFmpeg before transcription
  */
 export default async function handler(
   req: NextApiRequest,
@@ -18,76 +20,99 @@ export default async function handler(
     return res.status(400).json({ error: "Audio URL is required" });
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
-
-  if (!apiKey) {
+  const openaiApiKey = process.env.OPENAI_API_KEY;
+  if (!openaiApiKey) {
     console.error("❌ OpenAI API key not configured");
-    return res.status(500).json({
-      error: "Speech-to-text service not configured. Please add OPENAI_API_KEY to environment variables.",
-    });
+    return res.status(500).json({ error: "OpenAI API key not configured" });
   }
 
-  try {
-    console.log("🎤 Starting transcription for URL:", audioUrl.substring(0, 100) + "...");
+  let audioPath: string | undefined;
 
-    // Step 1: Download audio/video from URL
+  try {
+    console.log("🎤 Starting audio transcription process...");
+    console.log("📥 Media URL:", audioUrl);
+
+    // Step 1: Download the video file
     console.log("⬇️ Downloading media file...");
-    const audioResponse = await fetch(audioUrl);
-    if (!audioResponse.ok) {
-      console.error(`❌ Failed to download media: ${audioResponse.status} ${audioResponse.statusText}`);
-      throw new Error(`Failed to download media: ${audioResponse.status}`);
+    const mediaResponse = await fetch(audioUrl);
+    
+    if (!mediaResponse.ok) {
+      throw new Error(`Failed to download media: ${mediaResponse.statusText}`);
     }
 
-    const audioBuffer = await audioResponse.arrayBuffer();
-    const audioBlob = new Blob([audioBuffer]);
-    console.log(`✅ Downloaded ${(audioBuffer.byteLength / 1024 / 1024).toFixed(2)}MB media file`);
+    const videoBuffer = Buffer.from(await mediaResponse.arrayBuffer());
+    const fileSizeMB = (videoBuffer.length / (1024 * 1024)).toFixed(2);
+    console.log(`✅ Downloaded ${fileSizeMB}MB video file`);
 
-    // Step 2: Create FormData for OpenAI Whisper API
-    // Note: Whisper supports both audio and video formats
-    // Supported formats: mp3, mp4, mpeg, mpga, m4a, wav, webm
+    // Step 2: Extract audio from video using FFmpeg
+    console.log("🎵 Extracting audio from video...");
+    const extractionResult = await extractAudioFromVideo(videoBuffer);
+
+    if (!extractionResult.success || !extractionResult.audioPath) {
+      throw new Error(extractionResult.error || "Audio extraction failed");
+    }
+
+    audioPath = extractionResult.audioPath;
+    console.log(`✅ Audio extracted: ${audioPath}`);
+    if (extractionResult.duration) {
+      console.log(`⏱️ Audio duration: ${extractionResult.duration.toFixed(2)}s`);
+    }
+
+    // Step 3: Read the extracted audio file
+    const audioBuffer = fs.readFileSync(audioPath);
+    const audioSizeMB = (audioBuffer.length / (1024 * 1024)).toFixed(2);
+    console.log(`📊 Audio file size: ${audioSizeMB}MB`);
+
+    // Step 4: Create form data for OpenAI Whisper API
     console.log("📤 Sending to OpenAI Whisper API...");
     const formData = new FormData();
-    formData.append("file", audioBlob, "media.mp4");
+    const audioBlob = new Blob([audioBuffer], { type: "audio/mpeg" });
+    formData.append("file", audioBlob, "audio.mp3");
     formData.append("model", "whisper-1");
     formData.append("language", "en");
-    formData.append("response_format", "verbose_json"); // Get more detailed response
+    formData.append("response_format", "verbose_json");
 
-    // Step 3: Send to OpenAI Whisper API
-    const transcriptResponse = await fetch("https://api.openai.com/v1/audio/transcriptions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-      },
-      body: formData,
-    });
+    // Step 5: Call OpenAI Whisper API
+    const whisperResponse = await fetch(
+      "https://api.openai.com/v1/audio/transcriptions",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${openaiApiKey}`,
+        },
+        body: formData,
+      }
+    );
 
-    if (!transcriptResponse.ok) {
-      const errorData = await transcriptResponse.text();
-      console.error("❌ OpenAI Whisper error:", errorData);
-      throw new Error(`Failed to transcribe: ${transcriptResponse.status} - ${errorData}`);
+    if (!whisperResponse.ok) {
+      const errorText = await whisperResponse.text();
+      console.error("❌ Whisper API error:", errorText);
+      throw new Error(`Whisper API error: ${whisperResponse.statusText}`);
     }
 
-    const transcriptData = await transcriptResponse.json();
-    const transcript = transcriptData.text || "";
+    const transcription = await whisperResponse.json();
+    console.log("✅ Transcription successful:", transcription.text?.length, "characters");
 
-    if (!transcript || transcript.trim().length === 0) {
-      console.error("❌ No speech detected in the media");
-      throw new Error("No speech detected in the audio");
-    }
-
-    console.log(`✅ Transcription successful! Length: ${transcript.length} characters`);
-    console.log("📝 Transcript preview:", transcript.substring(0, 200) + "...");
+    // Clean up temporary audio file
+    await cleanupAudioFile(audioPath);
 
     return res.status(200).json({
-      transcript,
-      language: transcriptData.language || "en",
-      duration: transcriptData.duration || 0,
+      text: transcription.text,
+      duration: transcription.duration,
+      language: transcription.language,
     });
   } catch (error) {
     console.error("❌ Transcription error:", error);
+    
+    // Clean up temporary audio file on error
+    if (audioPath) {
+      await cleanupAudioFile(audioPath);
+    }
+
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
     return res.status(500).json({
-      error: error instanceof Error ? error.message : "Failed to transcribe audio",
-      details: error instanceof Error ? error.stack : undefined,
+      error: "Transcription failed",
+      details: errorMessage,
     });
   }
 }

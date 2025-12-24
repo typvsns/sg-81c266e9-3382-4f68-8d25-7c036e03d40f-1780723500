@@ -4,7 +4,6 @@
 /node_modules
 /.pnp
 .pnp.js
-.yarn/install-state.gz
 
 # testing
 /coverage
@@ -35,5 +34,17 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# firebase
-firebase-service-account.json
+# Temporary files
+/tmp
+/tmp/*
+*.tmp
+*.temp
+
+# Audio/Video temporary files
+*.mp3
+*.mp4
+*.wav
+*.webm
+*.mov
+audio_*.mp3
+video_*.mp4
