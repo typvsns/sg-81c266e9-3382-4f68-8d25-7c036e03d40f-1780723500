@@ -1,155 +1,113 @@
 import type { VideoAnalysis, Platform, SceneDescription } from "@/types";
 
-interface AnalyzeVideoRequest {
+interface AnalyzeVideoParams {
   projectId: string;
   url: string;
   platform: Platform;
 }
 
-export async function analyzeVideo(request: AnalyzeVideoRequest): Promise<VideoAnalysis> {
-  const { url, platform } = request;
+export async function analyzeVideo({
+  projectId,
+  url,
+  platform,
+}: AnalyzeVideoParams): Promise<VideoAnalysis> {
+  try {
+    console.log(`🎬 Starting video analysis for ${platform}:`, url);
 
-  console.log(`🎬 Starting video analysis for ${platform}:`, url);
+    // Step 1: Fetch video metadata from platform-specific endpoint
+    console.log(`📡 Fetching video from ${platform}...`);
+    const fetchResponse = await fetch(`/api/${platform}/fetch-video`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    });
 
-  // Step 1: Fetch video and extract transcript/metadata
-  console.log(`📡 Fetching video from ${platform}...`);
-  const fetchResponse = await fetch(`/api/${platform}/fetch-video`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url }),
-  });
+    if (!fetchResponse.ok) {
+      const errorData = await fetchResponse.json();
+      throw new Error(errorData.error || `Failed to fetch ${platform} video`);
+    }
 
-  if (!fetchResponse.ok) {
-    const error = await fetchResponse.json();
-    console.error(`❌ Failed to fetch video:`, error);
-    throw new Error(error.error || "Failed to fetch video");
-  }
-
-  const videoData = await fetchResponse.json();
-  console.log("✅ Video data fetched successfully");
-  
-  let transcript = "";
-  let metadata = {};
-
-  // Handle different response formats from different platforms
-  if (platform === "youtube") {
-    // YouTube returns transcript directly
-    transcript = videoData.transcript || "";
-    metadata = {
+    const videoData = await fetchResponse.json();
+    console.log("✅ Video data fetched successfully");
+    console.log("📊 Video metadata:", {
       title: videoData.title,
-      description: videoData.description,
-      thumbnail: videoData.thumbnail,
-      duration: videoData.duration,
-      channelTitle: videoData.channelTitle,
-    };
-    console.log(`📝 YouTube transcript length: ${transcript.length} characters`);
-  } else if (platform === "instagram") {
-    // Instagram returns video URL and transcript from caption
-    transcript = videoData.transcript || videoData.description || "";
-    metadata = {
-      title: videoData.title,
-      description: videoData.description,
-      thumbnail: videoData.thumbnail,
-      username: videoData.username,
-      videoUrl: videoData.videoUrl,
-    };
+      hasVideoUrl: !!videoData.videoUrl,
+      hasDescription: !!videoData.description
+    });
+
+    // Step 2: Transcribe audio using Whisper API with audio extraction
+    console.log(`🎤 Attempting audio transcription for ${platform} video...`);
+    let transcript = "";
     
-    console.log(`📝 Instagram caption length: ${transcript.length} characters`);
-    
-    // If no transcript available, try to transcribe the video
-    if (!transcript && videoData.videoUrl) {
-      console.log("🎤 No caption found, attempting audio transcription...");
+    if (videoData.videoUrl) {
       try {
-        const transcriptResponse = await fetch("/api/transcribe-audio", {
+        console.log("📤 Sending video to transcription API (with audio extraction)...");
+        const transcribeResponse = await fetch("/api/transcribe-audio", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ audioUrl: videoData.videoUrl }),
+          body: JSON.stringify({ 
+            audioUrl: videoData.videoUrl,
+            platform 
+          }),
         });
-        
-        if (transcriptResponse.ok) {
-          const { transcript: audioTranscript } = await transcriptResponse.json();
-          transcript = audioTranscript;
-          console.log(`✅ Transcription successful: ${transcript.length} characters`);
+
+        if (transcribeResponse.ok) {
+          const transcribeData = await transcribeResponse.json();
+          transcript = transcribeData.transcript || "";
+          console.log("✅ Transcription successful:", transcript.length, "characters");
         } else {
-          const error = await transcriptResponse.json();
-          console.error("❌ Transcription failed:", error);
+          const error = await transcribeResponse.json();
+          console.warn("⚠️ Transcription failed:", error.error);
+          console.log("📝 Falling back to video description/caption");
+          transcript = videoData.description || videoData.title || "";
         }
-      } catch (error) {
-        console.error("❌ Failed to transcribe Instagram video:", error);
+      } catch (transcribeError) {
+        console.warn("⚠️ Transcription error:", transcribeError);
+        console.log("📝 Falling back to video description/caption");
+        transcript = videoData.description || videoData.title || "";
       }
+    } else {
+      console.warn("⚠️ No video URL available for transcription");
+      transcript = videoData.description || videoData.title || "";
     }
-  } else if (platform === "tiktok") {
-    // TikTok returns video URL for transcription
-    transcript = videoData.description || "";
-    metadata = {
-      title: videoData.title,
-      description: videoData.description,
-      thumbnail: videoData.thumbnail,
-      username: videoData.username,
-      videoUrl: videoData.videoUrl || videoData.downloadUrl,
-    };
-    
-    console.log(`📝 TikTok description length: ${transcript.length} characters`);
-    
-    // Try to transcribe the TikTok video audio
-    const videoUrl = videoData.videoUrl || videoData.downloadUrl;
-    if (videoUrl) {
-      console.log("🎤 Attempting audio transcription for TikTok video...");
-      try {
-        const transcriptResponse = await fetch("/api/transcribe-audio", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ audioUrl: videoUrl }),
-        });
-        
-        if (transcriptResponse.ok) {
-          const { transcript: audioTranscript } = await transcriptResponse.json();
-          transcript = audioTranscript || transcript;
-          console.log(`✅ Transcription successful: ${transcript.length} characters`);
-        } else {
-          const error = await transcriptResponse.json();
-          console.error("❌ Transcription failed:", error);
-        }
-      } catch (error) {
-        console.error("❌ Failed to transcribe TikTok video:", error);
-      }
+
+    if (!transcript || transcript.trim().length === 0) {
+      throw new Error("Could not extract any text content from the video. The video may not have audio or captions.");
     }
-  }
 
-  // If still no transcript, throw error
-  if (!transcript || transcript.trim().length === 0) {
-    console.error("❌ No transcript available after all attempts");
-    throw new Error("Could not extract or transcribe audio from the video. Please try a different video.");
-  }
+    console.log("📝 Final transcript length:", transcript.length, "characters");
 
-  console.log(`✅ Final transcript length: ${transcript.length} characters`);
+    // Step 3: Generate enhanced script using AI
+    console.log("🤖 Generating enhanced script with AI...");
+    const scriptResponse = await fetch("/api/ai/analyze-script", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ 
+        transcript,
+        projectId 
+      }),
+    });
 
-  // Step 2: Analyze script with AI and generate scenes
-  console.log("🤖 Analyzing script with AI...");
-  const aiResponse = await fetch("/api/ai/analyze-script", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+    if (!scriptResponse.ok) {
+      const errorData = await scriptResponse.json();
+      throw new Error(errorData.error || "Failed to generate script");
+    }
+
+    const scriptData = await scriptResponse.json();
+    console.log("✅ Enhanced script generated successfully");
+
+    return {
       originalScript: transcript,
-      platform,
-      videoMetadata: metadata,
-    }),
-  });
-
-  if (!aiResponse.ok) {
-    const error = await aiResponse.json();
-    console.error("❌ AI analysis failed:", error);
-    throw new Error(error.error || "Failed to analyze script");
+      generatedScript: scriptData.generatedScript,
+      scenes: scriptData.scenes || [],
+      videoMetadata: {
+        title: videoData.title,
+        description: videoData.description,
+        thumbnail: videoData.thumbnail,
+      },
+    };
+  } catch (error) {
+    console.error("❌ Video analysis error:", error);
+    throw error;
   }
-
-  const { generatedScript, scenes } = await aiResponse.json();
-  console.log("✅ AI analysis complete");
-  console.log(`📋 Generated ${scenes?.length || 0} scenes`);
-
-  return {
-    originalScript: transcript,
-    generatedScript,
-    scenes: scenes || [],
-    metadata,
-  };
 }

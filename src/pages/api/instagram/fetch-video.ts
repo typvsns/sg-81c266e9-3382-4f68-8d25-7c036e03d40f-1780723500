@@ -7,7 +7,6 @@ interface InstagramVideoData {
   description: string;
   username: string;
   videoUrl: string;
-  transcript?: string;
 }
 
 export default async function handler(
@@ -27,19 +26,20 @@ export default async function handler(
   const rapidApiKey = process.env.RAPID_API_KEY;
 
   if (!rapidApiKey) {
+    console.error("❌ RAPID_API_KEY is not configured");
     return res.status(500).json({ 
       error: "RapidAPI key not configured. Please add RAPID_API_KEY to your environment variables." 
     });
   }
 
   try {
-    // Extract Instagram post ID from URL
     const postIdMatch = url.match(/\/p\/([^/?]+)/);
     if (!postIdMatch) {
       throw new Error("Invalid Instagram URL format");
     }
 
-    // Use RapidAPI Instagram Downloader
+    console.log("📞 Calling Instagram API for URL:", url);
+
     const response = await fetch(
       `https://instagram-scraper-api2.p.rapidapi.com/v1/post_info?code_or_id_or_url=${encodeURIComponent(url)}`,
       {
@@ -53,7 +53,7 @@ export default async function handler(
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(`Instagram API error: ${response.status} - ${JSON.stringify(errorData)}`);
+      throw new Error(`Instagram API error: ${response.status}`);
     }
 
     const data = await response.json();
@@ -64,7 +64,6 @@ export default async function handler(
 
     const post = data.data;
     
-    // Extract video URL (check various possible locations)
     let videoUrl = "";
     if (post.video_url) {
       videoUrl = post.video_url;
@@ -78,6 +77,8 @@ export default async function handler(
       throw new Error("No video found in this Instagram post. It may be a photo post.");
     }
 
+    console.log("✅ Instagram video extracted successfully");
+
     const result: InstagramVideoData = {
       url,
       thumbnail: post.thumbnail_url || post.display_url || "",
@@ -85,12 +86,11 @@ export default async function handler(
       description: post.caption?.text || "",
       username: post.user?.username || post.owner?.username || "Unknown",
       videoUrl,
-      transcript: post.caption?.text || "", // Use caption as initial transcript
     };
 
     return res.status(200).json(result);
   } catch (error) {
-    console.error("Instagram fetch error:", error);
+    console.error("❌ Instagram fetch error:", error);
     return res.status(500).json({ 
       error: error instanceof Error ? error.message : "Failed to fetch Instagram video" 
     });

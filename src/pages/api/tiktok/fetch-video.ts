@@ -17,20 +17,18 @@ export default async function handler(
   const rapidApiKey = process.env.RAPID_API_KEY;
 
   if (!rapidApiKey) {
-    console.error("RAPID_API_KEY is not configured");
+    console.error("❌ RAPID_API_KEY is not configured");
     return res.status(500).json({ 
       error: "TikTok API is not configured. Please add your RapidAPI key to continue." 
     });
   }
 
   try {
-    // Encode the TikTok URL for the query parameter
     const encodedUrl = encodeURIComponent(url);
     const apiHost = "tiktok-data-scraper-fast-reliable.p.rapidapi.com";
     const apiUrl = `https://${apiHost}/download/video?url=${encodedUrl}`;
 
     console.log("📞 Calling TikTok API with URL:", url);
-    console.log("📍 API Endpoint:", apiUrl);
 
     const response = await fetch(apiUrl, {
       method: "GET",
@@ -44,70 +42,56 @@ export default async function handler(
       const errorData = await response.json().catch(() => ({}));
       console.error("❌ TikTok API error:", response.status, errorData);
       
-      if (response.status === 403 || errorData.message?.includes("not subscribed") || errorData.message?.includes("subscription")) {
+      if (response.status === 403 || errorData.message?.includes("not subscribed")) {
         return res.status(503).json({ 
-          error: "TikTok video analysis requires a RapidAPI subscription. Please subscribe to the 'TikTok Data Scraper - Fast & Reliable' API on RapidAPI to use this feature.",
+          error: "TikTok video analysis requires a RapidAPI subscription.",
           code: "SUBSCRIPTION_REQUIRED"
         });
       }
       
       return res.status(response.status).json({ 
-        error: errorData.message || "Failed to fetch TikTok video",
-        details: errorData
+        error: errorData.message || "Failed to fetch TikTok video"
       });
     }
 
     const responseData = await response.json();
-    console.log("✅ Got response from TikTok API");
-    console.log("📦 API Response:", JSON.stringify(responseData, null, 2));
+    console.log("✅ TikTok API response received");
 
-    // Check if the API returned a successful response
     if (!responseData.status || !responseData.data) {
-      console.error("❌ API returned unsuccessful response or missing data");
+      console.error("❌ Invalid API response");
       return res.status(500).json({ 
-        error: "TikTok API returned an invalid response. Please try a different video URL.",
-        details: responseData
+        error: "TikTok API returned an invalid response."
       });
     }
 
     const video = responseData.data;
-
-    // Extract video information
-    const title = video.title || "TikTok Video";
-    const description = video.title || "";
-    const thumbnail = video.cover || "";
     const downloadUrl = video.play || video.wmplay || "";
-    const videoUrl = downloadUrl; // Use the same URL for both fields
     
-    console.log("📊 Extracted video data:");
-    console.log("  - Title:", title.substring(0, 100));
+    console.log("📊 TikTok video extracted:");
+    console.log("  - Title:", (video.title || "").substring(0, 100));
     console.log("  - Download URL:", downloadUrl ? "✅ Found" : "❌ Missing");
-    console.log("  - Thumbnail:", thumbnail ? "✅ Found" : "❌ Missing");
 
     if (!downloadUrl) {
-      console.error("❌ CRITICAL: No download URL found in API response");
-      console.error("Available fields:", Object.keys(video));
+      console.error("❌ No download URL found");
       return res.status(500).json({ 
-        error: "Could not extract video download URL from TikTok API response.",
-        availableFields: Object.keys(video)
+        error: "Could not extract video download URL from TikTok."
       });
     }
 
     return res.status(200).json({
-      title,
-      description,
-      thumbnail,
+      title: video.title || "TikTok Video",
+      description: video.title || "",
+      thumbnail: video.cover || "",
       duration: 0,
       author: "TikTok User",
-      downloadUrl,
-      videoUrl,
+      videoUrl: downloadUrl,
       username: "TikTok User",
     });
 
   } catch (error) {
     console.error("❌ TikTok fetch error:", error);
     return res.status(500).json({ 
-      error: error instanceof Error ? error.message : "Failed to fetch TikTok video. Please check the URL and try again." 
+      error: error instanceof Error ? error.message : "Failed to fetch TikTok video" 
     });
   }
 }

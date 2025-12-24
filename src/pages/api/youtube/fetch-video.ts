@@ -1,5 +1,4 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { YoutubeTranscript } from "youtube-transcript";
 
 interface YouTubeVideoDetails {
   id: string;
@@ -9,7 +8,7 @@ interface YouTubeVideoDetails {
   duration: string;
   viewCount: string;
   thumbnail: string;
-  transcript: string;
+  videoUrl: string;
 }
 
 function extractVideoId(url: string): string | null {
@@ -51,6 +50,8 @@ export default async function handler(
       return res.status(500).json({ error: "YouTube API key not configured" });
     }
 
+    console.log("📺 Fetching YouTube video details for ID:", videoId);
+
     // Fetch video details from YouTube Data API
     const videoResponse = await fetch(
       `https://www.googleapis.com/youtube/v3/videos?id=${videoId}&part=snippet,contentDetails,statistics&key=${apiKey}`
@@ -68,17 +69,9 @@ export default async function handler(
 
     const video = videoData.items[0];
     
-    // Try to fetch transcript
-    let transcript = "";
-    try {
-      const transcriptData = await YoutubeTranscript.fetchTranscript(videoId);
-      transcript = transcriptData.map((item: any) => item.text).join(" ");
-    } catch (transcriptError) {
-      console.warn("Transcript not available, using description:", transcriptError);
-      // Fallback to description if transcript is not available
-      transcript = video.snippet.description || "";
-    }
+    console.log("✅ YouTube video details fetched:", video.snippet.title);
 
+    // Return video metadata - let videoAnalysis service handle transcription
     const details: YouTubeVideoDetails = {
       id: videoId,
       title: video.snippet.title,
@@ -87,12 +80,13 @@ export default async function handler(
       duration: video.contentDetails.duration,
       viewCount: video.statistics.viewCount,
       thumbnail: video.snippet.thumbnails.high.url,
-      transcript: transcript,
+      // Return the YouTube URL - videoAnalysis will use yt-dlp or similar to get audio
+      videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
     };
 
     return res.status(200).json(details);
   } catch (error) {
-    console.error("YouTube fetch error:", error);
+    console.error("❌ YouTube fetch error:", error);
     return res.status(500).json({ 
       error: "Failed to fetch YouTube video",
       details: error instanceof Error ? error.message : "Unknown error"
