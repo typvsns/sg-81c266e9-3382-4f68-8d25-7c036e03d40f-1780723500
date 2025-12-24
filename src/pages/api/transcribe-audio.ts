@@ -119,7 +119,7 @@ export default async function handler(
 
     return res.status(200).json({
       text: transcription.text,
-      duration: transcription.duration,
+      duration: extractionResult.duration || transcription.duration, // Prioritize FFmpeg-detected duration
       language: transcription.language,
     });
   } catch (error) {

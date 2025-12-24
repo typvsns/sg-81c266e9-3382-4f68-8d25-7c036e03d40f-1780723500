@@ -19,6 +19,24 @@ interface AudioExtractionResult {
 }
 
 /**
+ * Probe video file to get accurate duration using ffprobe
+ */
+async function probeVideoDuration(videoPath: string): Promise<number> {
+  return new Promise<number>((resolve, reject) => {
+    ffmpeg.ffprobe(videoPath, (err, metadata) => {
+      if (err) {
+        console.error("❌ FFprobe error:", err);
+        reject(err);
+      } else {
+        const duration = metadata.format.duration || 0;
+        console.log(`🔍 FFprobe detected duration: ${duration}s`);
+        resolve(duration);
+      }
+    });
+  });
+}
+
+/**
  * Extract audio from video file
  * Converts video to MP3 format optimized for speech transcription
  */
@@ -57,12 +75,16 @@ export async function extractAudioFromVideo(
     const videoStats = fs.statSync(videoPath);
     console.log(`✅ Video saved: ${videoPath} (${(videoStats.size / 1024 / 1024).toFixed(2)}MB)`);
 
+    // CRITICAL: Probe video duration FIRST using ffprobe
+    console.log("🔍 Probing video duration with ffprobe...");
+    const probedDuration = await probeVideoDuration(videoPath);
+    console.log(`✅ Video duration detected: ${probedDuration}s`);
+
     // Extract audio using FFmpeg
     console.log("🎵 Starting FFmpeg audio extraction...");
     console.log(`🔧 FFmpeg path: ${ffmpegInstaller.path}`);
     
-    const duration = await new Promise<number>((resolve, reject) => {
-      let audioDuration = 0;
+    await new Promise<void>((resolve, reject) => {
       let hasError = false;
 
       const ffmpegCommand = ffmpeg(videoPath)
@@ -75,10 +97,6 @@ export async function extractAudioFromVideo(
         ])
         .on("start", (commandLine) => {
           console.log("🚀 FFmpeg command:", commandLine);
-        })
-        .on("codecData", (data) => {
-          audioDuration = parseFloat(data.duration) || 0;
-          console.log(`📊 Detected audio duration: ${audioDuration}s`);
         })
         .on("progress", (progress) => {
           if (progress.percent) {
@@ -95,7 +113,7 @@ export async function extractAudioFromVideo(
             } else {
               const audioStats = fs.statSync(audioPath);
               console.log(`✅ Audio file created: ${(audioStats.size / 1024).toFixed(2)}KB`);
-              resolve(audioDuration);
+              resolve();
             }
           }
         })
@@ -130,7 +148,7 @@ export async function extractAudioFromVideo(
     return {
       success: true,
       audioPath,
-      duration,
+      duration: probedDuration, // Use the probed duration
     };
   } catch (error) {
     // Clean up any temporary files

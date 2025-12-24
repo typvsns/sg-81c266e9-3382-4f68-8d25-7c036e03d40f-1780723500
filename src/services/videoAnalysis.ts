@@ -14,6 +14,9 @@ export async function analyzeVideo({
   try {
     console.log(`🎬 Starting video analysis for ${platform}:`, url);
 
+    // Track duration from different sources
+    let videoDuration = 0;
+
     // Step 1: Fetch video metadata from platform-specific endpoint
     console.log(`📡 Fetching video from ${platform}...`);
     const fetchResponse = await fetch(`/api/${platform}/fetch-video`, {
@@ -66,6 +69,12 @@ export async function analyzeVideo({
             const transcribeData = await transcribeResponse.json();
             transcript = transcribeData.text || "";
             console.log("✅ Whisper transcription successful:", transcript.length, "characters");
+            
+            // CRITICAL: Use the detected duration from FFmpeg if available
+            if (transcribeData.duration && transcribeData.duration > 0) {
+              videoDuration = transcribeData.duration;
+              console.log("✅ Using FFmpeg-detected duration:", videoDuration, "seconds");
+            }
           } else {
             const error = await transcribeResponse.json();
             console.warn("⚠️ Whisper transcription failed:", error.error);
@@ -90,10 +99,9 @@ export async function analyzeVideo({
     console.log("📝 Final transcript length:", transcript.length, "characters");
     console.log("📝 Transcript preview:", transcript.substring(0, 200) + "...");
 
-    // Extract duration from video metadata
-    const duration = Number(videoData.duration || videoData.lengthSeconds || 60);
-    console.log("⏱️ Video duration:", duration, "seconds (type:", typeof duration, ")");
-    console.log("⏱️ Raw duration value:", videoData.duration, "lengthSeconds:", videoData.lengthSeconds);
+    // Extract duration - prioritize what we got from transcription (FFmpeg probe)
+    const duration = videoDuration > 0 ? videoDuration : (Number(videoData.duration || videoData.lengthSeconds || 60));
+    console.log("⏱️ Final video duration:", duration, "seconds (source:", videoDuration > 0 ? "FFmpeg" : "API fallback", ")");
 
     // Step 3: Generate enhanced script using AI
     console.log("🤖 Generating enhanced script with AI...");
