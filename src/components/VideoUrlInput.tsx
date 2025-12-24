@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Youtube, Instagram, Music2, Check } from "lucide-react";
+import { Loader2, Youtube, Instagram, Music2, Check, Video, FileText, Wand2, Film, Sparkles } from "lucide-react";
 import type { VideoAnalysisResult } from "@/types";
 import { analyzeVideo } from "@/services/videoAnalysis";
 import { useToast } from "@/hooks/use-toast";
@@ -60,11 +60,41 @@ const imageStyles: Array<{
 ];
 
 const analysisSteps = [
-  { id: "fetch", label: "Fetching video data" },
-  { id: "transcribe", label: "Transcribing audio" },
-  { id: "analyze", label: "Analyzing script" },
-  { id: "scenes", label: "Generating scene breakdown" },
-  { id: "complete", label: "Analysis complete" },
+  { 
+    id: "fetch", 
+    label: "Fetching Video", 
+    description: "Downloading video data from platform",
+    icon: Video,
+    color: "from-blue-500 to-cyan-500"
+  },
+  { 
+    id: "transcribe", 
+    label: "Transcribing Audio", 
+    description: "Converting speech to text",
+    icon: FileText,
+    color: "from-purple-500 to-pink-500"
+  },
+  { 
+    id: "analyze", 
+    label: "Analyzing Script", 
+    description: "AI processing content structure",
+    icon: Wand2,
+    color: "from-orange-500 to-red-500"
+  },
+  { 
+    id: "scenes", 
+    label: "Generating Scenes", 
+    description: "Creating visual breakdown",
+    icon: Film,
+    color: "from-green-500 to-emerald-500"
+  },
+  { 
+    id: "complete", 
+    label: "Finalizing", 
+    description: "Preparing your results",
+    icon: Sparkles,
+    color: "from-yellow-500 to-amber-500"
+  },
 ];
 
 export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
@@ -168,6 +198,95 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
     e.preventDefault();
     handleAnalyze();
   };
+
+  // Show progress tracker when analyzing
+  if (isAnalyzing) {
+    return (
+      <div className="min-h-[600px] flex items-center justify-center p-8">
+        <div className="w-full max-w-5xl">
+          <h2 className="text-3xl font-bold text-white text-center mb-12">
+            Analyzing Your Video
+          </h2>
+          
+          {/* Horizontal Progress Steps */}
+          <div className="relative">
+            {/* Progress Line */}
+            <div className="absolute top-16 left-0 right-0 h-1 bg-white/10">
+              <div 
+                className="h-full bg-gradient-to-r from-cyan-500 to-purple-500 transition-all duration-500"
+                style={{ width: `${(currentStep / (analysisSteps.length - 1)) * 100}%` }}
+              />
+            </div>
+            
+            {/* Steps */}
+            <div className="relative grid grid-cols-5 gap-4">
+              {analysisSteps.map((step, index) => {
+                const Icon = step.icon;
+                const isActive = index === currentStep;
+                const isComplete = index < currentStep;
+                
+                return (
+                  <div key={step.id} className="flex flex-col items-center">
+                    {/* Icon Box */}
+                    <div
+                      className={`relative w-32 h-32 rounded-2xl border-2 flex flex-col items-center justify-center transition-all duration-500 ${
+                        isComplete
+                          ? "border-green-500 bg-gradient-to-br from-green-500/20 to-emerald-500/20"
+                          : isActive
+                          ? `border-transparent bg-gradient-to-br ${step.color} shadow-lg shadow-current/50`
+                          : "border-white/20 bg-white/5"
+                      }`}
+                    >
+                      {isComplete ? (
+                        <div className="w-16 h-16 rounded-full bg-green-500 flex items-center justify-center">
+                          <Check className="w-8 h-8 text-white" />
+                        </div>
+                      ) : isActive ? (
+                        <>
+                          <Icon className="w-12 h-12 text-white mb-2 animate-pulse" />
+                          <Loader2 className="w-6 h-6 text-white animate-spin" />
+                        </>
+                      ) : (
+                        <Icon className="w-12 h-12 text-white/40" />
+                      )}
+                    </div>
+                    
+                    {/* Step Label */}
+                    <div className="mt-4 text-center">
+                      <h3
+                        className={`font-semibold mb-1 transition-colors ${
+                          isActive || isComplete ? "text-white" : "text-white/50"
+                        }`}
+                      >
+                        {step.label}
+                      </h3>
+                      <p
+                        className={`text-sm transition-colors ${
+                          isActive ? "text-cyan-200" : "text-white/40"
+                        }`}
+                      >
+                        {step.description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          
+          {/* Progress Percentage */}
+          <div className="mt-12 text-center">
+            <div className="text-5xl font-bold text-white mb-2">
+              {Math.round((currentStep / (analysisSteps.length - 1)) * 100)}%
+            </div>
+            <div className="text-cyan-200">
+              Processing your video...
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -307,46 +426,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
           )}
         </Button>
       </form>
-
-      {/* Analysis Progress Tracker */}
-      {isAnalyzing && (
-        <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
-          <h3 className="text-white font-semibold mb-4 text-center">Analyzing Your Video</h3>
-          <div className="space-y-3">
-            {analysisSteps.map((step, index) => (
-              <div
-                key={step.id}
-                className={`flex items-center gap-3 p-3 rounded-lg transition-all ${
-                  index < currentStep
-                    ? "bg-green-500/20 border border-green-500/30"
-                    : index === currentStep
-                    ? "bg-cyan-500/20 border border-cyan-500/30"
-                    : "bg-white/5 border border-white/10"
-                }`}
-              >
-                <div className="flex-shrink-0">
-                  {index < currentStep ? (
-                    <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
-                      <Check className="w-4 h-4 text-white" />
-                    </div>
-                  ) : index === currentStep ? (
-                    <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
-                  ) : (
-                    <div className="w-6 h-6 rounded-full bg-white/10 border border-white/20" />
-                  )}
-                </div>
-                <span
-                  className={`text-sm font-medium ${
-                    index <= currentStep ? "text-white" : "text-white/50"
-                  }`}
-                >
-                  {step.label}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
