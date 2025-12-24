@@ -29,8 +29,9 @@ export default async function handler(
     console.log("Contains \\n:", privateKey?.includes("\\n"));
     console.log("Contains actual newline:", privateKey?.includes("\n"));
     
-    // Fix newlines - replace literal \n text with actual newlines
-    const fixedKey = privateKey.replace(/\\n/g, '\n');
+    // Fix newlines - split on literal \n text and join with actual newlines
+    const keyParts = privateKey.split('\\n');
+    const fixedKey = keyParts.join('\n');
     
     const lines = fixedKey.split("\n");
     console.log("After fix - Split into", lines.length, "lines");

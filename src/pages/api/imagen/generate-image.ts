@@ -66,20 +66,25 @@ export default async function handler(
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
       
-      // CRITICAL FIX: After JSON.parse(), "\\n" in the JSON becomes "\n" (literal backslash + n as a string)
-      // We need to replace these literal \n text sequences with actual newline characters
+      // CRITICAL FIX: The private_key in the JSON has literal "\\n" text sequences
+      // After JSON.parse(), these become "\n" text (backslash + n as characters, not actual newlines)
+      // We need to split on this literal text pattern and join with actual newline characters
       if (credentials.private_key) {
         const originalKey = credentials.private_key;
         
-        // Replace literal \n sequences (as text) with actual newline characters
-        // The replace needs to match the literal backslash-n pattern that JSON.parse creates
-        const fixedKey = originalKey.replace(/\\n/g, '\n');
+        // Split on the literal "\n" text pattern and join with actual newlines
+        // This is more reliable than regex replace for this specific case
+        const keyParts = originalKey.split('\\n');
+        const fixedKey = keyParts.join('\n');
         
         credentials.private_key = fixedKey;
         
         console.log("✅ Private key newlines fixed");
+        console.log("Original key had \\\\n:", originalKey.includes('\\n'));
+        console.log("Fixed key has actual newlines:", fixedKey.includes('\n'));
         console.log("Fixed key starts with BEGIN:", fixedKey.startsWith("-----BEGIN"));
         console.log("Fixed key line count:", fixedKey.split('\n').length);
+        console.log("First 100 chars of fixed key:", fixedKey.substring(0, 100));
       }
       
     } catch (error) {
