@@ -1,22 +1,19 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import type { StyleOptions } from "@/types";
 
 interface StyleCustomizerProps {
-  onGenerate: (styles: StyleOptions) => void;
+  initialStyles: StyleOptions;
+  onConfirm: (styles: StyleOptions) => Promise<void>;
   onBack: () => void;
 }
 
-export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
-  const [styles, setStyles] = useState<StyleOptions>({
-    imageStyle: "cinematic",
-    voiceoverStyle: "professional",
-    music: "upbeat",
-    captionStyle: "modern",
-    captionPosition: "bottom",
-    captionSize: "medium",
-    aspectRatio: "9:16",
-  });
+export function StyleCustomizer({ initialStyles, onConfirm, onBack }: StyleCustomizerProps) {
+  const [styles, setStyles] = useState<StyleOptions>(initialStyles);
+
+  useEffect(() => {
+    setStyles(initialStyles);
+  }, [initialStyles]);
 
   const imageStyles = [
     { id: "cinematic", name: "Cinematic", desc: "Dramatic, film-like visuals" },
@@ -257,7 +254,7 @@ export function StyleCustomizer({ onGenerate, onBack }: StyleCustomizerProps) {
           Back
         </Button>
         <Button
-          onClick={() => onGenerate(styles)}
+          onClick={() => onConfirm(styles)}
           className="btn-primary flex-1 py-6 text-base"
         >
           Continue to Review

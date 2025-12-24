@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,30 +10,35 @@ import { generateImage } from "@/services/imageGenerationService";
 import { useToast } from "@/hooks/use-toast";
 
 interface ScriptEditorProps {
-  originalScript: string;
-  generatedScript: string;
+  script: string;
   scenes: Scene[];
-  aspectRatio: AspectRatio;
-  onScriptChange: (script: string) => void;
-  onScenesChange: (scenes: Scene[]) => void;
-  onNext: () => void;
+  onConfirm: (script: string, scenes: Scene[]) => Promise<void>;
+  onBack: () => void;
 }
 
 export function ScriptEditor({
-  originalScript,
-  generatedScript,
+  script,
   scenes,
-  aspectRatio,
-  onScriptChange,
-  onScenesChange,
-  onNext,
+  onConfirm,
+  onBack,
 }: ScriptEditorProps) {
   const [activeTab, setActiveTab] = useState("script");
+  const [editedScript, setEditedScript] = useState(script);
+  const [editedScenes, setEditedScenes] = useState<Scene[]>(scenes);
   const [generatingImages, setGeneratingImages] = useState<Set<string>>(new Set());
   const { toast } = useToast();
 
+  // Update local state when props change
+  useEffect(() => {
+    setEditedScript(script);
+  }, [script]);
+
+  useEffect(() => {
+    setEditedScenes(scenes);
+  }, [scenes]);
+
   const handleCopyScript = () => {
-    navigator.clipboard.writeText(generatedScript);
+    navigator.clipboard.writeText(editedScript);
     toast({
       title: "Script copied!",
       description: "The script has been copied to your clipboard.",
@@ -41,15 +46,15 @@ export function ScriptEditor({
   };
 
   const handleGenerateAllImages = async () => {
-    setGeneratingImages(new Set(scenes.map((s) => s.id)));
+    setGeneratingImages(new Set(editedScenes.map((s) => s.id)));
 
     try {
       const updatedScenes = await Promise.all(
-        scenes.map(async (scene) => {
+        editedScenes.map(async (scene) => {
           try {
             const imageUrl = await generateImage({
               prompt: scene.description,
-              aspectRatio,
+              aspectRatio: "9:16",
             });
             return { ...scene, imageUrl };
           } catch (error) {
@@ -59,7 +64,7 @@ export function ScriptEditor({
         })
       );
 
-      onScenesChange(updatedScenes);
+      setEditedScenes(updatedScenes);
 
       toast({
         title: "Images generated!",
@@ -80,19 +85,19 @@ export function ScriptEditor({
     setGeneratingImages((prev) => new Set(prev).add(sceneId));
 
     try {
-      const scene = scenes.find((s) => s.id === sceneId);
+      const scene = editedScenes.find((s) => s.id === sceneId);
       if (!scene) return;
 
       const imageUrl = await generateImage({
         prompt: scene.description,
-        aspectRatio,
+        aspectRatio: "9:16",
       });
 
-      const updatedScenes = scenes.map((s) =>
+      const updatedScenes = editedScenes.map((s) =>
         s.id === sceneId ? { ...s, imageUrl } : s
       );
 
-      onScenesChange(updatedScenes);
+      setEditedScenes(updatedScenes);
 
       toast({
         title: "Image regenerated!",
@@ -113,8 +118,12 @@ export function ScriptEditor({
     }
   };
 
-  const hasAnyImages = scenes.some((s) => s.imageUrl);
-  const allImagesGenerated = scenes.every((s) => s.imageUrl);
+  const hasAnyImages = editedScenes.some((s) => s.imageUrl);
+  const allImagesGenerated = editedScenes.every((s) => s.imageUrl);
+
+  const handleNext = () => {
+    onConfirm(editedScript, editedScenes);
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -139,7 +148,7 @@ export function ScriptEditor({
           </TabsTrigger>
           <TabsTrigger value="scenes">
             <Film className="mr-2 h-4 w-4" />
-            Scene Breakdown ({scenes.length})
+            Scene Breakdown ({editedScenes.length})
           </TabsTrigger>
         </TabsList>
 
@@ -148,26 +157,26 @@ export function ScriptEditor({
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">Original Script</CardTitle>
-                <CardDescription>Extracted from the video</CardDescription>
+                <CardDescription>View only</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-[400px] overflow-auto rounded-md border bg-muted/50 p-4">
-                  <p className="whitespace-pre-wrap text-sm">{originalScript}</p>
+                  <p className="whitespace-pre-wrap text-sm">{script}</p>
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">AI-Generated Script</CardTitle>
-                <CardDescription>Optimized for viral content</CardDescription>
+                <CardTitle className="text-base">Edit Script</CardTitle>
+                <CardDescription>Customize the generated script</CardDescription>
               </CardHeader>
               <CardContent>
                 <Textarea
-                  value={generatedScript}
-                  onChange={(e) => onScriptChange(e.target.value)}
+                  value={editedScript}
+                  onChange={(e) => setEditedScript(e.target.value)}
                   className="h-[400px] resize-none font-mono text-sm"
-                  placeholder="AI-generated script will appear here..."
+                  placeholder="Edit your script here..."
                 />
               </CardContent>
             </Card>
@@ -180,7 +189,7 @@ export function ScriptEditor({
               {allImagesGenerated
                 ? "All scene images generated"
                 : hasAnyImages
-                ? `${scenes.filter((s) => s.imageUrl).length} of ${scenes.length} images generated`
+                ? `${editedScenes.filter((s) => s.imageUrl).length} of ${editedScenes.length} images generated`
                 : "Generate images for each scene"}
             </p>
             <Button
@@ -194,7 +203,7 @@ export function ScriptEditor({
           </div>
 
           <div className="space-y-4">
-            {scenes.map((scene, index) => {
+            {editedScenes.map((scene, index) => {
               const isGenerating = generatingImages.has(scene.id);
 
               return (
@@ -265,8 +274,11 @@ export function ScriptEditor({
         </TabsContent>
       </Tabs>
 
-      <div className="flex justify-end">
-        <Button onClick={onNext} size="lg" disabled={!allImagesGenerated}>
+      <div className="flex gap-3 justify-end">
+        <Button onClick={onBack} variant="outline" size="lg">
+          Back
+        </Button>
+        <Button onClick={handleNext} size="lg" disabled={!allImagesGenerated}>
           Continue to Customization
           <Sparkles className="ml-2 h-4 w-4" />
         </Button>

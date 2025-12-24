@@ -1,17 +1,24 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Loader2, CheckCircle2, XCircle, Sparkles } from "lucide-react";
+import type { Scene, StyleOptions } from "@/types";
 
 interface VideoGeneratorProps {
   projectId: string;
+  script: string;
+  scenes: Scene[];
+  styles: StyleOptions;
   onComplete: () => void;
-  onStartOver: () => void;
+  onCreateAnother: () => void;
 }
 
 export function VideoGenerator({
   projectId,
+  script,
+  scenes,
+  styles,
   onComplete,
-  onStartOver,
+  onCreateAnother,
 }: VideoGeneratorProps) {
   const [isGenerating, setIsGenerating] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -65,7 +72,7 @@ export function VideoGenerator({
           <h3 className="text-2xl font-bold text-white mb-3">Generation Failed</h3>
           <p className="text-red-200 mb-6">{error}</p>
           <Button
-            onClick={onStartOver}
+            onClick={onCreateAnother}
             className="bg-white/10 hover:bg-white/20 text-white border-2 border-white/20"
           >
             Try Again
@@ -188,7 +195,7 @@ export function VideoGenerator({
               </Button>
               
               <Button
-                onClick={onStartOver}
+                onClick={onCreateAnother}
                 variant="outline"
                 className="btn-secondary text-lg px-8 py-6 rounded-xl"
               >

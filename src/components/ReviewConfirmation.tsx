@@ -6,7 +6,7 @@ interface ReviewConfirmationProps {
   script: string;
   scenes: Scene[];
   styles: StyleOptions;
-  onGenerate: () => void;
+  onConfirm: () => Promise<void>;
   onBack: () => void;
 }
 
@@ -15,7 +15,7 @@ export function ReviewConfirmation({
   script,
   scenes,
   styles,
-  onGenerate,
+  onConfirm,
   onBack,
 }: ReviewConfirmationProps) {
   const formatStyleName = (value: string) => {
@@ -159,7 +159,7 @@ export function ReviewConfirmation({
           Back to Styles
         </Button>
         <Button
-          onClick={onGenerate}
+          onClick={onConfirm}
           className="btn-primary flex-1 py-6 text-base font-bold"
         >
           <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
