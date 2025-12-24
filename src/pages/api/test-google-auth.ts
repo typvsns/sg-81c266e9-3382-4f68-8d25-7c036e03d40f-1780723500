@@ -63,6 +63,8 @@ export default async function handler(
       console.log(`Line ${i + 1}: ${line.length} chars${warning}`);
       if (warning) {
         console.log(`Line ${i + 1} content: ${line}`);
+        // Show character codes for the problematic line
+        console.log(`Line ${i + 1} char codes:`, line.split('').map((c, idx) => `[${idx}]=${c.charCodeAt(0)}`).join(' '));
       }
     });
     
