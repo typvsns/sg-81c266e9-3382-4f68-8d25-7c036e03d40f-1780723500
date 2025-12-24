@@ -142,12 +142,21 @@ VIRAL VIDEO FRAMEWORK (from ClipPost Strategy Guide):
    - Cover the ENTIRE script - no content should be left out
    - Example: 60s video = 6-12 scenes, 120s video = 12-24 scenes
 
+8. CHARACTER COUNT MATCHING (CRITICAL):
+   - The enhanced script MUST be approximately the SAME LENGTH as the original transcript
+   - Original transcript length: ${transcript.length} characters
+   - Target enhanced script length: ${transcript.length} characters (±10% variance acceptable)
+   - This ensures the generated video matches the original video's duration
+   - Maintain quality while matching length - don't add unnecessary filler
+   - If original is verbose, tighten it. If original is concise, maintain that style.
+
 CRITICAL: You must respond with VALID JSON only. No markdown, no code blocks, no extra text.
 
 Analyze the transcript and create:
 1. An enhanced, polished script that maintains the original message but improves flow, clarity, and engagement
-2. Break the script into ${minScenes}-${maxScenes} scenes to match the ${targetDuration} second duration
-3. For each scene, provide:
+2. MATCH the original script's character count as closely as possible (${transcript.length} characters)
+3. Break the script into ${minScenes}-${maxScenes} scenes to match the ${targetDuration} second duration
+4. For each scene, provide:
    - A brief description of what happens
    - Duration between 5-10 seconds (NEVER exceed 10 seconds)
    - Detailed visual description for AI image generation (be specific about composition, lighting, mood, colors)
@@ -167,7 +176,10 @@ Format:
   ]
 }
 
-ENFORCE: Total scene durations must sum to approximately ${targetDuration} seconds. Each scene must be 5-10 seconds max.`,
+ENFORCE: 
+- Total scene durations must sum to approximately ${targetDuration} seconds
+- Each scene must be 5-10 seconds max
+- Enhanced script must be ${transcript.length} characters (±10% acceptable)`,
         },
         {
           role: "user",
@@ -176,12 +188,15 @@ ENFORCE: Total scene durations must sum to approximately ${targetDuration} secon
 VIDEO DURATION: ${targetDuration} seconds
 REQUIRED SCENES: ${minScenes} to ${maxScenes} scenes
 SCENE DURATION: 5-10 seconds each (max 10 seconds per scene)
+ORIGINAL CHARACTER COUNT: ${transcript.length} characters
+TARGET CHARACTER COUNT: ${transcript.length} characters (±10% variance acceptable)
 
 TRANSCRIPT:
 ${transcript}
 
 Create ${minScenes}-${maxScenes} scenes with:
 - Enhanced, polished narration following viral video framework
+- MATCH original character count: ${transcript.length} characters (±10%)
 - Each scene 5-10 seconds (NEVER exceed 10 seconds)
 - Detailed visual descriptions for AI image generation
 - Clear scene breakdowns with hooks, story arc, and pacing
@@ -247,6 +262,15 @@ Respond with ONLY valid JSON, no markdown.`,
     console.log("✅ Script generated successfully");
     console.log(`📊 Generated ${scenes.length} scenes (target: ${minScenes}-${maxScenes})`);
     console.log(`⏱️  Total duration: ${totalDuration}s (target: ${targetDuration}s)`);
+    console.log(`📝 Character count - Original: ${transcript.length}, Generated: ${generatedScript.length}`);
+    
+    const charCountDiff = Math.abs(generatedScript.length - transcript.length);
+    const charCountVariance = (charCountDiff / transcript.length) * 100;
+    console.log(`📊 Character variance: ${charCountVariance.toFixed(1)}% (${charCountDiff} chars difference)`);
+    
+    if (charCountVariance > 10) {
+      console.warn(`⚠️  Character count variance exceeds 10%: ${charCountVariance.toFixed(1)}%`);
+    }
 
     // Return the enhanced script and scenes
     return res.status(200).json({
@@ -259,6 +283,8 @@ Respond with ONLY valid JSON, no markdown.`,
         targetDuration,
         originalTranscriptLength: transcript.length,
         enhancedScriptLength: generatedScript.length,
+        characterCountVariance: charCountVariance.toFixed(1),
+        characterCountDifference: charCountDiff,
         sceneValidation: {
           withinRange: scenes.length >= minScenes && scenes.length <= maxScenes,
           maxSceneDuration: Math.max(...scenes.map((s: any) => s.duration || 5)),
