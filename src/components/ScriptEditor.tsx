@@ -14,6 +14,7 @@ interface ScriptEditorProps {
   scenes: Scene[];
   onConfirm: (script: string, scenes: Scene[]) => Promise<void>;
   onBack: () => void;
+  originalScript?: string;
 }
 
 export function ScriptEditor({
@@ -21,6 +22,7 @@ export function ScriptEditor({
   scenes,
   onConfirm,
   onBack,
+  originalScript,
 }: ScriptEditorProps) {
   const [activeTab, setActiveTab] = useState("script");
   const [editedScript, setEditedScript] = useState(script);
@@ -156,20 +158,22 @@ export function ScriptEditor({
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Original Script</CardTitle>
-                <CardDescription>View only</CardDescription>
+                <CardTitle className="text-base">Original Transcript</CardTitle>
+                <CardDescription>From speech-to-text</CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="h-[400px] overflow-auto rounded-md border bg-muted/50 p-4">
-                  <p className="whitespace-pre-wrap text-sm">{script}</p>
+                  <p className="whitespace-pre-wrap text-sm">
+                    {originalScript || script}
+                  </p>
                 </div>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Edit Script</CardTitle>
-                <CardDescription>Customize the generated script</CardDescription>
+                <CardTitle className="text-base">AI-Enhanced Script</CardTitle>
+                <CardDescription>Edit and customize for your video</CardDescription>
               </CardHeader>
               <CardContent>
                 <Textarea
@@ -235,31 +239,40 @@ export function ScriptEditor({
                   <CardContent>
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
-                        <p className="text-sm font-medium">Description</p>
+                        <p className="text-sm font-medium">Visual Description</p>
                         <p className="text-sm text-muted-foreground">{scene.description}</p>
+                        
+                        {scene.narration && (
+                          <>
+                            <p className="text-sm font-medium mt-4">Narration</p>
+                            <p className="text-sm text-muted-foreground italic">&quot;{scene.narration}&quot;</p>
+                          </>
+                        )}
                       </div>
 
                       <div className="space-y-2">
-                        <p className="text-sm font-medium">Scene Image</p>
+                        <p className="text-sm font-medium">Scene Image (9:16)</p>
                         {isGenerating ? (
-                          <div className="flex h-[200px] items-center justify-center rounded-lg border-2 border-dashed bg-muted/50">
+                          <div className="flex items-center justify-center rounded-lg border-2 border-dashed bg-muted/50" style={{ aspectRatio: "9/16", minHeight: "300px" }}>
                             <div className="text-center">
                               <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
                               <p className="mt-2 text-sm text-muted-foreground">Generating image...</p>
                             </div>
                           </div>
                         ) : scene.imageUrl ? (
-                          <img
-                            src={scene.imageUrl}
-                            alt={`Scene ${index + 1}`}
-                            className="h-[200px] w-full rounded-lg object-cover"
-                          />
+                          <div className="rounded-lg overflow-hidden border" style={{ aspectRatio: "9/16" }}>
+                            <img
+                              src={scene.imageUrl}
+                              alt={`Scene ${index + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
                         ) : (
-                          <div className="flex h-[200px] items-center justify-center rounded-lg border-2 border-dashed bg-muted/50">
+                          <div className="flex items-center justify-center rounded-lg border-2 border-dashed bg-muted/50" style={{ aspectRatio: "9/16", minHeight: "300px" }}>
                             <div className="text-center">
                               <Sparkles className="mx-auto h-8 w-8 text-muted-foreground" />
                               <p className="mt-2 text-sm text-muted-foreground">
-                                Click "Generate All Images" to create
+                                Click &quot;Generate All Images&quot; to create
                               </p>
                             </div>
                           </div>

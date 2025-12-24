@@ -164,7 +164,10 @@ export default function Home() {
             script={editedScript}
             scenes={editedScenes}
             onConfirm={handleScriptConfirm}
-            onBack={() => setCurrentStep("url")} />);
+            onBack={() => setCurrentStep("url")}
+            originalScript={project?.original_script}
+          />
+        );
 
 
       case "style":
