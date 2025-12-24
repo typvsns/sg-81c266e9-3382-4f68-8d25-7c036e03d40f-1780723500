@@ -95,6 +95,13 @@ export async function analyzeVideo({
 
     // Step 3: Generate enhanced script using AI
     console.log("🤖 Generating enhanced script with AI...");
+    console.log("📤 Sending to AI endpoint:", {
+      transcriptLength: transcript.length,
+      projectId,
+      duration,
+      durationType: typeof duration
+    });
+    
     const scriptResponse = await fetch("/api/ai/analyze-script", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

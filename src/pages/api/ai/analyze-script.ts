@@ -43,11 +43,30 @@ export default async function handler(
 
   const { transcript, projectId, duration } = req.body;
 
+  // Debug logging
+  console.log("🔍 API Request received:");
+  console.log("  - Transcript:", transcript ? `${transcript.length} chars` : "MISSING");
+  console.log("  - ProjectId:", projectId || "MISSING");
+  console.log("  - Duration:", duration);
+  console.log("  - Duration type:", typeof duration);
+  console.log("  - Duration validation:", {
+    isDefined: duration !== undefined,
+    isNotNull: duration !== null,
+    isGreaterThanZero: duration > 0,
+    willPass: !(!duration || duration <= 0)
+  });
+
   if (!transcript || !transcript.trim()) {
     return res.status(400).json({ error: "Transcript is required" });
   }
 
   if (!duration || duration <= 0) {
+    console.error("❌ Duration validation failed:", {
+      received: duration,
+      type: typeof duration,
+      isFalsy: !duration,
+      isZeroOrNegative: duration <= 0
+    });
     return res.status(400).json({ error: "Valid duration is required" });
   }
 
