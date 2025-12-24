@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import type { VideoProject, Scene, StyleOptions } from "@/types";
 
@@ -56,11 +57,15 @@ export function ReviewConfirmation({
         <h3 className="text-xl font-bold text-gray-900 mb-4">📹 Source Video</h3>
         <div className="flex items-start gap-4">
           {project.video_thumbnail && (
-            <img
-              src={project.video_thumbnail}
-              alt={project.video_title || "Video"}
-              className="w-40 h-24 object-cover rounded-lg border-2 border-purple-300 shadow-lg"
-            />
+            <div className="relative w-40 h-24">
+              <Image
+                src={project.video_thumbnail}
+                alt={project.video_title || "Video"}
+                fill
+                className="object-cover rounded-lg border-2 border-purple-300 shadow-lg"
+                sizes="160px"
+              />
+            </div>
           )}
           <div className="flex-1">
             <h4 className="font-bold text-lg text-gray-900 mb-1 line-clamp-2">
@@ -130,11 +135,15 @@ export function ReviewConfirmation({
                   {/* Scene Image */}
                   {scene.imageUrl && (
                     <div className="flex-shrink-0">
-                      <img
-                        src={scene.imageUrl}
-                        alt={`Scene ${index + 1}`}
-                        className={`${getAspectRatioClass(styles.aspectRatio)} w-48 object-cover rounded-lg border-2 border-purple-200`}
-                      />
+                      <div className={`${getAspectRatioClass(styles.aspectRatio)} w-48 relative`}>
+                        <Image
+                          src={scene.imageUrl}
+                          alt={`Scene ${index + 1}`}
+                          fill
+                          className="object-cover rounded-lg border-2 border-purple-200"
+                          sizes="192px"
+                        />
+                      </div>
                     </div>
                   )}
                   

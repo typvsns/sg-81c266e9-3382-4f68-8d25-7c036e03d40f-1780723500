@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
-import { VideoProject, StyleOptions, CaptionStyle, ImageStyle, VoiceoverStyle, MusicStyle, CaptionPosition, CaptionSize } from "@/types";
+import { VideoProject, StyleOptions, CaptionStyle, ImageStyle, VoiceoverStyle, MusicStyle, CaptionPosition, CaptionSize, Scene } from "@/types";
+import { v4 as uuidv4 } from "uuid";
 
 type VideoProjectRow = Database["public"]["Tables"]["video_projects"]["Row"];
 type VideoProjectUpdate = Database["public"]["Tables"]["video_projects"]["Update"];
@@ -328,5 +329,30 @@ export async function duplicateProject(projectId: string): Promise<VideoProject>
   } catch (err) {
     console.error("Error duplicating project:", err);
     throw new Error(`Failed to duplicate project: ${err instanceof Error ? err.message : "Unknown error"}`);
+  }
+}
+
+export async function saveProject(
+  userId: string,
+  videoUrl: string,
+  originalScript: string,
+  scenes: Scene[],
+  metadata?: Record<string, unknown>
+) {
+  try {
+  } catch (error: unknown) {
+    console.error("Error saving project:", error);
+    throw error;
+  }
+}
+
+export async function updateProjectGeneration(
+  projectId: string,
+  updates: Record<string, unknown>
+) {
+  try {
+  } catch (error: unknown) {
+    console.error("Error updating project generation:", error);
+    throw error;
   }
 }

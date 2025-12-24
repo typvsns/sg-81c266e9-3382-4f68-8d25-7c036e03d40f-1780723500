@@ -3,12 +3,12 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
 import { ScriptEditor } from "@/components/ScriptEditor";
-import { StyleCustomizer } from "@/components/StyleCustomizer";
+import StyleCustomizer from "@/components/StyleCustomizer";
 import { ReviewConfirmation } from "@/components/ReviewConfirmation";
 import { VideoGenerator } from "@/components/VideoGenerator";
-import type { VideoProject, StyleOptions, Scene, AspectRatio } from "@/types";
-import { pollGenerationStatus } from "@/services/videoGeneration";
-import { createProject, updateProjectStyles, updateProjectScript } from "@/services/projectService";
+import type { VideoProject, StyleOptions, Scene, AspectRatio, VideoAnalysisResult } from "@/types";
+import { updateProjectStyles, updateProjectScript } from "@/services/projectService";
+import Image from "next/image";
 
 type Step = "url" | "script" | "style" | "review" | "generate";
 
@@ -21,16 +21,19 @@ export default function Home() {
   const [editedScenes, setEditedScenes] = useState<Scene[]>([]);
   const [selectedAspectRatio, setSelectedAspectRatio] = useState<AspectRatio>("9:16");
   const [selectedStyles, setSelectedStyles] = useState<StyleOptions>({
+    theme: "system",
     imageStyle: "cinematic",
     voiceoverStyle: "professional",
+    voiceId: "alloy",
     music: "ambient",
+    transitionSpeed: 1.0,
+    musicVolume: 50,
     captionStyle: "modern",
     captionPosition: "bottom",
     captionSize: "medium",
     aspectRatio: "9:16"
   });
   const [pollInterval, setPollInterval] = useState<NodeJS.Timeout | null>(null);
-  const [completedSteps, setCompletedSteps] = useState<Set<Step>>(new Set(["url"]));
 
   useEffect(() => {
     return () => {
@@ -40,30 +43,37 @@ export default function Home() {
 
   const getCurrentStepIndex = () => STEPS.indexOf(currentStep);
 
-  const handleAnalysisComplete = async (data: any) => {
-    const { videoUrl, platform, aspectRatio, scenes, originalScript, generatedScript, metadata, projectId, imageStyle } = data;
+  const handleAnalysisComplete = async (data: VideoAnalysisResult) => {
+    const { 
+      videoUrl, 
+      platform, 
+      aspectRatio, 
+      scenes, 
+      originalScript, 
+      generatedScript, 
+      metadata, 
+      projectId, 
+      imageStyle 
+    } = data;
 
     console.log("🎯 INDEX.TSX - handleAnalysisComplete called");
     console.log("📊 Received data keys:", Object.keys(data));
     console.log("🎨 Received imageStyle:", imageStyle);
 
     setSelectedAspectRatio(aspectRatio);
-    // Update styles with the imageStyle selected in step 1
     setSelectedStyles((prev) => ({
       ...prev,
       aspectRatio,
-      imageStyle: imageStyle || "cinematic"
+      imageStyle: (imageStyle as any) || "cinematic"
     }));
 
-    // Project is already created in the component, we just need to set state
-    // If projectId is passed, we fetch the fresh project data or just construct it
-    const mappedScenes: Scene[] = (scenes || []).map((scene: any, index: number) => ({
-      id: `scene-${index + 1}-${Date.now()}`,
-      description: scene.visualDescription,
+    const mappedScenes: Scene[] = (scenes || []).map((scene, index) => ({
+      id: scene.id || `scene-${index + 1}-${Date.now()}`,
+      description: scene.description,
       duration: scene.duration,
-      movement: scene.cameraAngle || "Smooth cinematic movement",
+      movement: scene.movement || "Smooth cinematic movement",
       imageUrl: scene.imageUrl,
-      narration: scene.narration
+      narration: scene.narration || ""
     }));
 
     setProject({
@@ -71,7 +81,7 @@ export default function Home() {
       url: videoUrl,
       platform,
       status: "analyzed",
-      original_script: originalScript,
+      original_script: originalScript || data.transcript,
       generated_script: generatedScript,
       scenes: mappedScenes,
       metadata: {
@@ -88,7 +98,6 @@ export default function Home() {
     setEditedScript(generatedScript);
     setEditedScenes(mappedScenes);
 
-    setCompletedSteps((prev) => new Set([...prev, "script"]));
     setCurrentStep("script");
   };
 
@@ -99,7 +108,6 @@ export default function Home() {
       try {
         await updateProjectScript(project.id, script);
         setProject({ ...project, generated_script: script });
-        setCompletedSteps((prev) => new Set([...prev, "style"]));
         setCurrentStep("style");
       } catch (error) {
         console.error("Failed to update script:", error);
@@ -126,7 +134,6 @@ export default function Home() {
         aspect_ratio: selectedAspectRatio
       } : null);
 
-      setCompletedSteps((prev) => new Set([...prev, "review"]));
       setCurrentStep("review");
     } catch (error) {
       console.error("Error saving styles:", error);
@@ -137,7 +144,6 @@ export default function Home() {
   const handleGenerateVideo = async () => {
     if (!project) return;
 
-    setCompletedSteps((prev) => new Set([...prev, "generate"]));
     setCurrentStep("generate");
   };
 
@@ -147,7 +153,6 @@ export default function Home() {
     setEditedScenes([]);
     setSelectedAspectRatio("9:16");
     setCurrentStep("url");
-    setCompletedSteps(new Set(["url"]));
     if (pollInterval) {
       clearInterval(pollInterval);
       setPollInterval(null);
@@ -166,37 +171,41 @@ export default function Home() {
             onConfirm={handleScriptConfirm}
             onBack={() => setCurrentStep("url")}
             originalScript={project?.original_script}
-            aspectRatio={selectedAspectRatio} />);
-
-
-
+            aspectRatio={selectedAspectRatio}
+          />
+        );
       case "style":
         return (
           <StyleCustomizer
             initialStyles={selectedStyles}
             onConfirm={handleStyleConfirm}
-            onBack={() => setCurrentStep("script")} />);
-
+            onBack={() => setCurrentStep("script")}
+          />
+        );
       case "review":
+        if (!project) return null;
         return (
           <ReviewConfirmation
-            project={project!}
+            project={project}
             script={editedScript}
             scenes={editedScenes}
             styles={selectedStyles}
             onConfirm={handleGenerateVideo}
-            onBack={() => setCurrentStep("style")} />);
-
+            onBack={() => setCurrentStep("style")}
+          />
+        );
       case "generate":
+        if (!project) return null;
         return (
           <VideoGenerator
-            projectId={project!.id}
+            projectId={project.id}
             script={editedScript}
             scenes={editedScenes}
             styles={selectedStyles}
             onComplete={() => {}}
-            onCreateAnother={handleCreateAnother} />);
-
+            onCreateAnother={handleCreateAnother}
+          />
+        );
       default:
         return null;
     }
@@ -204,24 +213,22 @@ export default function Home() {
 
   return (
     <>
-      
-
       <div className="min-h-screen pb-24" style={{ backgroundImage: "linear-gradient(135deg, #481286 0%, #000000 100%)", backgroundColor: "transparent" }}>
         {/* Header */}
         <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20" style={{ backgroundColor: "#171717" }}>
           <div className="container mx-auto px-4 py-4 flex items-center justify-between" style={{ backgroundColor: "#171717" }}>
-            <Link href="/" className="flex items-center gap-2">
-              <img src="/revidifylogo.png" alt="Revidify" className="h-8" />
+            <Link href="/" className="flex items-center space-x-2">
+              <Image src="/revidifylogov2.png" alt="Revidify" width={120} height={32} className="h-8 w-auto" priority />
             </Link>
             <div className="flex gap-2">
               <Link href="/projects">
-                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#ffffff" }}>My Projects
-
+                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#ffffff" }}>
+                  My Projects
                 </Button>
               </Link>
               <Link href="/profile">
-                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#ffffff" }}>Profile
-
+                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#ffffff" }}>
+                  Profile
                 </Button>
               </Link>
             </div>
@@ -230,66 +237,67 @@ export default function Home() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-4xl mx-auto space-y-8">
-            {/* Logo and Subtitle - Above Progress Indicator */}
-            <div className="text-center mb-8">
-              <img
-                src="/revidifylogo.png"
-                alt="Revidify Logo"
-                className="h-16 mx-auto mb-4" style={{ boxShadow: "0 4px 8px 0 rgb(0 0 0 / 0.08)" }} />
-
-              <p className="text-xl text-gray-300 font-light tracking-wide" style={{ backgroundColor: "#00000000", color: "#ffffff", fontWeight: "600", fontSize: "24px" }}>
-                Paste. Remix. Post!
-              </p>
+            {/* Hero Section */}
+            <div className="container mx-auto px-4 pt-5 pb-0">
+              <div className="text-center space-y-6 max-w-4xl mx-auto">
+                <Image
+                  src="/revidifylogov2.png"
+                  alt="Revidify Logo"
+                  width={400}
+                  height={400}
+                  className="mx-auto"
+                  priority
+                />
+                <p className="text-[36px] text-neutral-400 font-light">
+                  Paste. Remix. Post!
+                </p>
+              </div>
             </div>
 
             {/* Step Indicator */}
             <div className="flex items-center justify-center gap-4">
               {[1, 2, 3, 4].map((stepNum) => {
                 const currentIndex = getCurrentStepIndex();
-                const stepIndex = stepNum - 1; // 0-based index for logic
-                // Adjust mapping: 1=url(0), 2=script(1), 3=style(2), 4=review(3)/generate(4)
 
                 let isActive = false;
                 let isCompleted = false;
 
-                if (stepNum === 1) {// URL
+                if (stepNum === 1) {
                   isActive = currentIndex === 0;
                   isCompleted = currentIndex > 0;
-                } else if (stepNum === 2) {// Script
+                } else if (stepNum === 2) {
                   isActive = currentIndex === 1;
                   isCompleted = currentIndex > 1;
-                } else if (stepNum === 3) {// Style
+                } else if (stepNum === 3) {
                   isActive = currentIndex === 2;
                   isCompleted = currentIndex > 2;
-                } else if (stepNum === 4) {// Review/Generate
+                } else if (stepNum === 4) {
                   isActive = currentIndex >= 3;
-                  isCompleted = false; // Last step
+                  isCompleted = false;
                 }
 
                 return (
                   <div key={stepNum} className="flex items-center gap-2">
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all duration-300 ${
-                      isActive ?
-                      "bg-gradient-to-r from-purple-500 to-cyan-500 text-white scale-110 shadow-lg" :
-                      isCompleted ?
-                      "bg-green-500 text-white" :
-                      "bg-gray-200 text-gray-500"}`
-                      }>
-
+                        isActive
+                          ? "bg-gradient-to-r from-purple-500 to-cyan-500 text-white scale-110 shadow-lg"
+                          : isCompleted
+                          ? "bg-green-500 text-white"
+                          : "bg-gray-200 text-gray-500"
+                      }`}
+                    >
                       {isCompleted ? "✓" : stepNum}
                     </div>
-                    {stepNum < 4 &&
-                    <div
-                      className={`w-12 h-1 rounded transition-all duration-300 ${
-                      isCompleted ?
-                      "bg-green-500" :
-                      "bg-gray-200"}`
-                      } />
-
-                    }
-                  </div>);
-
+                    {stepNum < 4 && (
+                      <div
+                        className={`w-12 h-1 rounded transition-all duration-300 ${
+                          isCompleted ? "bg-green-500" : "bg-gray-200"
+                        }`}
+                      />
+                    )}
+                  </div>
+                );
               })}
             </div>
 
@@ -307,6 +315,6 @@ export default function Home() {
           </div>
         </footer>
       </div>
-    </>);
-
+    </>
+  );
 }

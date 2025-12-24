@@ -30,8 +30,8 @@ export default function SignInPage() {
       } else {
         router.push("/projects");
       }
-    } catch (err: any) {
-      setError(err.message || "An error occurred during sign in");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An error occurred during sign in");
     } finally {
       setLoading(false);
     }
@@ -49,8 +49,8 @@ export default function SignInPage() {
         setLoading(false);
       }
       // Don't set loading to false here as user will be redirected
-    } catch (err: any) {
-      setError(err.message || "An error occurred during Google sign in");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An error occurred during Google sign in");
       setLoading(false);
     }
   };

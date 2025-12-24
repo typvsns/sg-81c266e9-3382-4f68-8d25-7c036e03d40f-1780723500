@@ -77,19 +77,12 @@ export default async function handler(
       throw new Error("No audio URL returned from MusicGen");
     }
 
-    return res.status(200).json({
-      success: true,
-      audioUrl: audioUrl,
-      provider: "replicate-musicgen",
-      duration: duration,
-      style: style,
-    });
-  } catch (error: any) {
-    console.error("❌ MusicGen generation error:", error);
+    res.status(200).json({ audioUrl });
+  } catch (error: unknown) {
+    console.error("Music generation error:", error);
     
-    return res.status(500).json({
-      error: "Failed to generate music with MusicGen",
-      details: error.message,
+    res.status(500).json({
+      error: error instanceof Error ? error.message : "Failed to generate music",
     });
   }
 }

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +10,6 @@ import { Loader2, Mail, ArrowLeft } from "lucide-react";
 import { resetPassword } from "@/services/authService";
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -31,8 +29,8 @@ export default function ResetPasswordPage() {
       } else {
         setSuccess(true);
       }
-    } catch (err: any) {
-      setError(err.message || "An error occurred while sending reset email");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An error occurred while sending reset email");
     } finally {
       setLoading(false);
     }

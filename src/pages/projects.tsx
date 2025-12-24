@@ -1,11 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit2, Trash2, Video, Youtube, Instagram, Music2, ArrowLeft, Copy } from "lucide-react";
+import { Plus, Edit2, Trash2, Video, Youtube, Instagram, Music2, Copy } from "lucide-react";
 import { listUserProjects, deleteProject, duplicateProject } from "@/services/projectService";
 import { supabase } from "@/integrations/supabase/client";
 import type { VideoProject } from "@/types";
@@ -17,11 +18,7 @@ export default function ProjectsPage() {
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  useEffect(() => {
-    checkAuth();
-  }, []);
-
-  async function checkAuth() {
+  const checkAuth = useCallback(async () => {
     const { data: { user } } = await supabase.auth.getUser();
     setIsAuthenticated(!!user);
     if (user) {
@@ -29,7 +26,11 @@ export default function ProjectsPage() {
     } else {
       setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    checkAuth();
+  }, [checkAuth]);
 
   async function loadProjects() {
     try {
@@ -82,7 +83,7 @@ export default function ProjectsPage() {
   const formatDate = (dateString: string) => {
     try {
       return formatDistanceToNow(new Date(dateString), { addSuffix: true });
-    } catch (e) {
+    } catch {
       return "recently";
     }
   };
@@ -111,8 +112,8 @@ export default function ProjectsPage() {
         {/* Header */}
         <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20" style={{ backgroundColor: "#171717" }}>
           <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <img src="/revidifylogo.png" alt="Revidify" className="h-8" />
+            <Link href="/" className="flex items-center space-x-2">
+              <Image src="/revidifylogov2.png" alt="Revidify" width={120} height={32} className="h-8 w-auto" />
             </Link>
             <Button
               onClick={() => router.push("/")}
@@ -172,10 +173,12 @@ export default function ProjectsPage() {
                     >
                       <div className="aspect-video bg-gradient-to-br from-purple-900/20 to-cyan-900/20 relative overflow-hidden">
                         {project.metadata?.thumbnail ? (
-                          <img
+                          <Image
                             src={project.metadata.thumbnail as string}
                             alt="Project thumbnail"
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            fill
+                            className="object-cover transition-transform duration-500 group-hover:scale-105"
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                           />
                         ) : (
                           <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-500/10 to-cyan-500/10">

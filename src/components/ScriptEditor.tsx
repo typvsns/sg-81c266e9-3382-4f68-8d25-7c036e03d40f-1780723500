@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -52,7 +53,6 @@ export function ScriptEditor({
         return;
       }
 
-      // Generate images for all scenes without images
       const prompts = scenesWithoutImages.map((scene) => scene.description);
       
       const results = await Promise.all(
@@ -70,14 +70,12 @@ export function ScriptEditor({
           const data = await response.json();
           console.log("Image generation response:", data);
           
-          // Extract imageUrl correctly from response
           const imageUrl = typeof data.imageUrl === "string" ? data.imageUrl : data.imageUrl?.url || data.url;
           
           return { imageUrl };
         })
       );
 
-      // Update scenes with generated images
       setEditedScenes((prev) =>
         prev.map((scene) => {
           if (scene.imageUrl) return scene;
@@ -104,7 +102,6 @@ export function ScriptEditor({
       const scene = editedScenes.find((s) => s.id === sceneId);
       if (!scene) return;
 
-      // Use the current visual description from the scene (which may have been edited)
       const visualDescription = scene.description;
 
       const response = await fetch("/api/replicate/generate-image", {
@@ -121,7 +118,6 @@ export function ScriptEditor({
       const data = await response.json();
       console.log("Image generation response:", data);
 
-      // Extract imageUrl correctly from response
       const imageUrl = typeof data.imageUrl === "string" ? data.imageUrl : data.imageUrl?.url || data.url;
       
       if (!imageUrl) {
@@ -200,7 +196,6 @@ export function ScriptEditor({
           </TabsContent>
 
           <TabsContent value="original" className="space-y-4 mt-4">
-            {/* Original Script */}
             <div>
               <label className="block text-sm font-medium mb-2">
                 Original Script
@@ -259,15 +254,18 @@ export function ScriptEditor({
                   </CardHeader>
                   <CardContent>
                     <div className="grid gap-4 md:grid-cols-2">
-                      {/* Left Column: Image and Regenerate */}
                       <div className="space-y-3">
                         {scene.imageUrl ? (
                           <div className="space-y-2">
-                            <img
-                              src={scene.imageUrl}
-                              alt={`Scene ${index + 1}`}
-                              className="w-full rounded-lg shadow-md"
-                            />
+                            <div className="relative w-full aspect-video">
+                              <Image
+                                src={scene.imageUrl}
+                                alt={`Scene ${index + 1}`}
+                                fill
+                                className="rounded-lg shadow-md object-cover"
+                                sizes="(max-width: 768px) 100vw, 50vw"
+                              />
+                            </div>
                             <Button
                               onClick={() => handleRegenerateImage(scene.id)}
                               disabled={generatingImages[scene.id]}
@@ -294,7 +292,6 @@ export function ScriptEditor({
                         )}
                       </div>
 
-                      {/* Right Column: Scene Details */}
                       <div className="space-y-3">
                         <div>
                           <p className="text-sm font-semibold text-gray-700 mb-2">

@@ -40,12 +40,9 @@ export async function generateImage(
 
     const data = await response.json();
     return data;
-  } catch (error: any) {
-    console.error("Error generating image:", error);
-    return {
-      success: false,
-      error: error.message || "Failed to generate image",
-    };
+  } catch (error: unknown) {
+    console.error("Error generating image with Replicate:", error);
+    throw error;
   }
 }
 

@@ -45,8 +45,8 @@ export default function UpdatePasswordPage() {
           router.push("/projects");
         }, 2000);
       }
-    } catch (err: any) {
-      setError(err.message || "An error occurred while updating password");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An error occurred while updating password");
     } finally {
       setLoading(false);
     }

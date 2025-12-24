@@ -99,27 +99,12 @@ export default async function handler(
     const base64Image = Buffer.from(imageData).toString("base64");
     const imageUrl = `data:image/png;base64,${base64Image}`;
 
-    return res.status(200).json({
-      imageUrl,
-      metadata: {
-        prompt: fullPrompt,
-        style,
-        timestamp: new Date().toISOString()
-      }
-    });
-
-  } catch (error: any) {
+    return res.status(200).json({ imageUrl });
+  } catch (error: unknown) {
     console.error("Image generation error:", error);
     
-    // Always return a fallback image instead of erroring
-    return res.status(200).json({
-      imageUrl: `https://images.unsplash.com/photo-1574169208507-84376144848b?w=800&h=600&fit=crop&q=80`,
-      metadata: {
-        prompt: req.body.prompt || "fallback",
-        style: req.body.style || "cinematic",
-        demo: true,
-        error: "Using fallback image"
-      }
+    res.status(500).json({
+      error: error instanceof Error ? error.message : "Failed to generate image",
     });
   }
 }

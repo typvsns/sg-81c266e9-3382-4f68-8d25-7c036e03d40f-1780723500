@@ -1,12 +1,5 @@
 import type { StyleOptions, Scene } from "@/types";
 
-interface GenerateVideoRequest {
-  projectId: string;
-  script: string;
-  scenes: Scene[];
-  styles: StyleOptions;
-}
-
 interface GenerateVideoResponse {
   taskId: string;
   message: string;

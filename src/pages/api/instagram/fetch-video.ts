@@ -53,7 +53,6 @@ export default async function handler(
     );
 
     if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
       throw new Error(`Instagram API error: ${response.status}`);
     }
 
@@ -65,6 +64,13 @@ export default async function handler(
 
     const post = data.data;
     
+    // Check if we got video details
+    if (!data.items || data.items.length === 0) {
+      return res.status(404).json({
+        error: "Video not found or account is private",
+      });
+    }
+
     let videoUrl = "";
     if (post.video_url) {
       videoUrl = post.video_url;

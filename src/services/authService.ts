@@ -4,7 +4,7 @@ import type { User, Session } from "@supabase/supabase-js";
 export interface AuthUser {
   id: string;
   email: string;
-  user_metadata?: any;
+  user_metadata?: Record<string, unknown>;
   created_at?: string;
 }
 
@@ -52,10 +52,10 @@ export async function signUpWithEmail(email: string, password: string, fullName?
     }
 
     return { user: data.user, error: null };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { 
       user: null, 
-      error: { message: error.message || "An unexpected error occurred during sign up" } 
+      error: { message: error instanceof Error ? error.message : "An unexpected error occurred during sign up" } 
     };
   }
 }
@@ -73,11 +73,11 @@ export async function signInWithEmail(email: string, password: string) {
     }
 
     return { user: data.user, session: data.session, error: null };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { 
       user: null, 
       session: null,
-      error: { message: error.message || "An unexpected error occurred during sign in" } 
+      error: { message: error instanceof Error ? error.message : "An unexpected error occurred during sign in" } 
     };
   }
 }
@@ -101,9 +101,9 @@ export async function signInWithGoogle() {
     }
 
     return { error: null, data };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { 
-      error: { message: error.message || "An unexpected error occurred during Google sign in" } 
+      error: { message: error instanceof Error ? error.message : "An unexpected error occurred during Google sign in" } 
     };
   }
 }
@@ -120,9 +120,9 @@ export async function resetPassword(email: string) {
     }
 
     return { error: null };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { 
-      error: { message: error.message || "An unexpected error occurred during password reset" } 
+      error: { message: error instanceof Error ? error.message : "An unexpected error occurred during password reset" } 
     };
   }
 }
@@ -139,9 +139,9 @@ export async function updatePassword(newPassword: string) {
     }
 
     return { error: null };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { 
-      error: { message: error.message || "An unexpected error occurred during password update" } 
+      error: { message: error instanceof Error ? error.message : "An unexpected error occurred during password update" } 
     };
   }
 }
@@ -156,9 +156,9 @@ export async function signOut() {
     }
 
     return { error: null };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { 
-      error: { message: error.message || "An unexpected error occurred during sign out" } 
+      error: { message: error instanceof Error ? error.message : "An unexpected error occurred during sign out" } 
     };
   }
 }

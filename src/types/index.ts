@@ -11,7 +11,7 @@ export interface VideoAnalysis {
   generatedScript: string;
   scenes: SceneDescription[];
   videoMetadata?: VideoMetadata;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export interface SceneDescription {
@@ -36,9 +36,13 @@ export type VoiceoverStyle = "professional" | "energetic" | "calm" | "dramatic" 
 export type MusicStyle = "upbeat" | "ambient" | "epic" | "chill" | "corporate" | "none";
 
 export interface StyleOptions {
+  theme: "light" | "dark" | "system";
   imageStyle: ImageStyle;
+  voiceId: string;
   voiceoverStyle: VoiceoverStyle;
   music: MusicStyle;
+  transitionSpeed: number;
+  musicVolume: number;
   captionStyle: CaptionStyle;
   captionPosition: CaptionPosition;
   captionSize: CaptionSize;
@@ -58,7 +62,7 @@ export interface VideoProject {
   original_script?: string;
   generated_script?: string;
   scenes?: Scene[];
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   
   // Video Metadata (from analysis)
   video_title?: string;
@@ -92,7 +96,7 @@ export interface Scene {
   duration: number;
   movement: string;
   imageUrl?: string;
-  narration?: string;
+  narration: string;
 }
 
 export interface VideoGenerationRequest {
@@ -107,12 +111,21 @@ export interface VideoGenerationRequest {
 }
 
 export interface VideoAnalysisResult {
+  projectId: string;
   platform: "youtube" | "instagram" | "tiktok";
   videoUrl: string;
-  transcript: string;
+  transcript?: string;
+  originalScript?: string;
   duration: number;
   generatedScript: string;
   scenes: Scene[];
   aspectRatio: "9:16" | "16:9" | "1:1";
-  imageStyle: string; // Add image style from front page
+  imageStyle?: string;
+  metadata?: {
+    title?: string;
+    description?: string;
+    duration?: number;
+    thumbnail?: string;
+    [key: string]: unknown;
+  };
 }

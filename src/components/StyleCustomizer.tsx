@@ -1,207 +1,252 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { StyleOptions } from "@/types";
+import { Play, Pause, Loader2, ArrowLeft, ArrowRight } from "lucide-react";
+import type { StyleOptions, ImageStyle } from "@/types";
+import { generateVoicePreview } from "@/services/voicePreviewService";
 
 interface StyleCustomizerProps {
+  initialStyles: StyleOptions;
   onConfirm: (styles: StyleOptions) => void;
   onBack: () => void;
-  initialStyles: StyleOptions;
 }
 
-export function StyleCustomizer({
-  onConfirm,
-  onBack,
-  initialStyles,
-}: StyleCustomizerProps) {
-  const [voiceStyle, setVoiceStyle] = useState<string>(initialStyles.voiceoverStyle || "professional");
-  const [music, setMusic] = useState<string>(initialStyles.music || "upbeat");
-  const [captionStyle, setCaptionStyle] = useState<string>(initialStyles.captionStyle || "bold");
-  const [captionPosition, setCaptionPosition] = useState<string>(initialStyles.captionPosition || "bottom");
-  const [captionSize, setCaptionSize] = useState<string>(initialStyles.captionSize || "medium");
+const VOICE_OPTIONS = [
+  { value: "alloy", label: "Alloy - Neutral" },
+  { value: "echo", label: "Echo - Warm" },
+  { value: "fable", label: "Fable - Expressive" },
+  { value: "onyx", label: "Onyx - Deep" },
+  { value: "nova", label: "Nova - Energetic" },
+  { value: "shimmer", label: "Shimmer - Soft" },
+];
 
-  const handleContinue = () => {
-    onConfirm({
-      imageStyle: initialStyles.imageStyle, // Preserve the image style from step 1
-      voiceoverStyle: voiceStyle as any,
-      music: music as any,
-      captionStyle: captionStyle as any,
-      captionPosition: captionPosition as any,
-      captionSize: captionSize as any,
-      aspectRatio: initialStyles.aspectRatio, // Preserve aspect ratio from step 1
-    });
+const PREVIEW_TEXT = "This is a sample of how this voice will sound in your video narration.";
+
+export default function StyleCustomizer({ initialStyles, onConfirm, onBack }: StyleCustomizerProps) {
+  const [styles, setStyles] = useState<StyleOptions>(initialStyles);
+  const [playingVoice, setPlayingVoice] = useState<string | null>(null);
+  const [loadingVoice, setLoadingVoice] = useState<string | null>(null);
+  const [audioCache, setAudioCache] = useState<Record<string, string>>({});
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Update local state if initialStyles changes
+  useEffect(() => {
+    setStyles(initialStyles);
+  }, [initialStyles]);
+
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+    };
+  }, []);
+
+  const handlePlayPause = async (voiceId: string) => {
+    // If this voice is currently playing, pause it
+    if (playingVoice === voiceId && audioRef.current) {
+      audioRef.current.pause();
+      setPlayingVoice(null);
+      return;
+    }
+
+    // Stop any currently playing audio
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+
+    try {
+      setLoadingVoice(voiceId);
+
+      // Check if we have cached audio for this voice
+      let audioUrl = audioCache[voiceId];
+
+      if (!audioUrl) {
+        // Generate new preview
+        audioUrl = await generateVoicePreview(voiceId, PREVIEW_TEXT);
+        setAudioCache((prev) => ({ ...prev, [voiceId]: audioUrl }));
+      }
+
+      // Create and play audio
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+
+      audio.onplay = () => {
+        setPlayingVoice(voiceId);
+        setLoadingVoice(null);
+      };
+
+      audio.onended = () => {
+        setPlayingVoice(null);
+      };
+
+      audio.onerror = () => {
+        setPlayingVoice(null);
+        setLoadingVoice(null);
+        console.error("Error playing audio");
+      };
+
+      await audio.play();
+    } catch (error) {
+      console.error("Error generating voice preview:", error);
+      setLoadingVoice(null);
+      setPlayingVoice(null);
+    }
+  };
+
+  const updateStyle = (key: keyof StyleOptions, value: any) => {
+    setStyles(prev => ({ ...prev, [key]: value }));
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto">
-      {/* Main Content with Gradient Background */}
-      <div className="bg-gradient-to-br from-purple-900/40 via-blue-900/40 to-cyan-900/40 backdrop-blur-sm rounded-2xl p-8 shadow-2xl border border-white/10">
-        <h2 className="text-3xl font-bold text-white mb-2">
-          Customize Your Video Style
-        </h2>
-        <p className="text-white/70 mb-8">
-          Choose voiceover, music, and caption preferences
-        </p>
-
-        <div className="space-y-8">
-          {/* Voiceover Style */}
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Voice Selection</CardTitle>
+          <CardDescription>Choose the narrator voice for your video</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <div className="space-y-3">
-            <label className="block text-sm font-medium text-white">
-              Voiceover Style
-            </label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {[
-                { value: "professional", label: "Professional" },
-                { value: "energetic", label: "Energetic" },
-                { value: "calm", label: "Calm" },
-                { value: "dramatic", label: "Dramatic" },
-                { value: "casual", label: "Casual" },
-                { value: "authoritative", label: "Authoritative" },
-              ].map((style) => (
+            {VOICE_OPTIONS.map((voice) => (
+              <div
+                key={voice.value}
+                className={`flex items-center justify-between p-3 rounded-lg border transition-colors ${
+                  styles.voiceId === voice.value
+                    ? "border-brand-primary bg-brand-primary/5"
+                    : "border-border hover:border-brand-primary/50"
+                }`}
+              >
                 <button
-                  key={style.value}
-                  onClick={() => setVoiceStyle(style.value)}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    voiceStyle === style.value
-                      ? "border-cyan-400 bg-cyan-400/10 text-white"
-                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
+                  type="button"
+                  onClick={() => updateStyle("voiceId", voice.value)}
+                  className="flex-1 text-left"
+                >
+                  <span className="font-medium">{voice.label}</span>
+                </button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={playingVoice === voice.value ? "default" : "outline"}
+                  disabled={loadingVoice === voice.value}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handlePlayPause(voice.value);
+                  }}
+                  className={`ml-3 ${
+                    playingVoice === voice.value
+                      ? "bg-brand-primary hover:bg-brand-primary-hover text-white"
+                      : ""
                   }`}
                 >
-                  {style.label}
-                </button>
-              ))}
-            </div>
+                  {loadingVoice === voice.value ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : playingVoice === voice.value ? (
+                    <Pause className="h-4 w-4" />
+                  ) : (
+                    <Play className="h-4 w-4" />
+                  )}
+                </Button>
+              </div>
+            ))}
           </div>
+        </CardContent>
+      </Card>
 
-          {/* Music */}
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-white">
-              Background Music
-            </label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {[
-                { value: "upbeat", label: "Upbeat" },
-                { value: "ambient", label: "Ambient" },
-                { value: "epic", label: "Epic" },
-                { value: "chill", label: "Chill" },
-                { value: "corporate", label: "Corporate" },
-                { value: "none", label: "None" },
-              ].map((musicType) => (
-                <button
-                  key={musicType.value}
-                  onClick={() => setMusic(musicType.value)}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    music === musicType.value
-                      ? "border-cyan-400 bg-cyan-400/10 text-white"
-                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
-                  }`}
-                >
-                  {musicType.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Caption Style */}
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-white">
-              Caption Style
-            </label>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {[
-                { value: "bold", label: "Bold" },
-                { value: "minimal", label: "Minimal" },
-                { value: "outlined", label: "Outlined" },
-                { value: "shadow", label: "Shadow" },
-                { value: "gradient", label: "Gradient" },
-                { value: "none", label: "None" },
-              ].map((style) => (
-                <button
-                  key={style.value}
-                  onClick={() => setCaptionStyle(style.value)}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    captionStyle === style.value
-                      ? "border-cyan-400 bg-cyan-400/10 text-white"
-                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
-                  }`}
-                >
-                  {style.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Caption Position */}
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-white">
-              Caption Position
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { value: "top", label: "Top" },
-                { value: "center", label: "Center" },
-                { value: "bottom", label: "Bottom" },
-              ].map((position) => (
-                <button
-                  key={position.value}
-                  onClick={() => setCaptionPosition(position.value)}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    captionPosition === position.value
-                      ? "border-cyan-400 bg-cyan-400/10 text-white"
-                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
-                  }`}
-                >
-                  {position.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Caption Size */}
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-white">
-              Caption Size
-            </label>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                { value: "small", label: "Small" },
-                { value: "medium", label: "Medium" },
-                { value: "large", label: "Large" },
-              ].map((size) => (
-                <button
-                  key={size.value}
-                  onClick={() => setCaptionSize(size.value)}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    captionSize === size.value
-                      ? "border-cyan-400 bg-cyan-400/10 text-white"
-                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
-                  }`}
-                >
-                  {size.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation Buttons */}
-        <div className="flex justify-between mt-8 pt-6 border-t border-white/10">
-          <Button
-            onClick={onBack}
-            variant="outline"
-            className="border-white/20 text-white hover:bg-white/10"
+      <Card>
+        <CardHeader>
+          <CardTitle>Visual Style</CardTitle>
+          <CardDescription>Select the visual aesthetic for your video</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Select
+            value={styles.imageStyle}
+            onValueChange={(value) => updateStyle("imageStyle", value as ImageStyle)}
           >
-            <ChevronLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
-          <Button
-            onClick={handleContinue}
-            className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white"
-          >
-            Continue to Review
-            <ChevronRight className="w-4 h-4 ml-2" />
-          </Button>
-        </div>
+            <SelectTrigger>
+              <SelectValue placeholder="Select a style" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="cinematic">Cinematic</SelectItem>
+              <SelectItem value="minimal">Minimal</SelectItem>
+              <SelectItem value="vibrant">Vibrant</SelectItem>
+              <SelectItem value="documentary">Documentary</SelectItem>
+              <SelectItem value="animated">Animated</SelectItem>
+              <SelectItem value="artistic">Artistic</SelectItem>
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Transition Speed</CardTitle>
+          <CardDescription>Adjust the pace of scene transitions</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <Slider
+              value={[styles.transitionSpeed]}
+              onValueChange={([value]) => updateStyle("transitionSpeed", value)}
+              min={0.5}
+              max={2}
+              step={0.1}
+              className="w-full"
+            />
+            <div className="flex justify-between text-sm text-muted-foreground">
+              <span>Slow</span>
+              <span>{styles.transitionSpeed.toFixed(1)}x</span>
+              <span>Fast</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Music Volume</CardTitle>
+          <CardDescription>Set the background music level</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <Slider
+              value={[styles.musicVolume]}
+              onValueChange={([value]) => updateStyle("musicVolume", value)}
+              min={0}
+              max={100}
+              step={5}
+              className="w-full"
+            />
+            <div className="flex justify-between text-sm text-muted-foreground">
+              <span>Off</span>
+              <span>{styles.musicVolume}%</span>
+              <span>Max</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-between pt-6">
+        <Button
+          variant="outline"
+          onClick={onBack}
+          className="gap-2"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </Button>
+        <Button
+          onClick={() => onConfirm(styles)}
+          className="gap-2 bg-brand-primary hover:bg-brand-primary-hover text-white"
+        >
+          Continue to Review
+          <ArrowRight className="h-4 w-4" />
+        </Button>
       </div>
     </div>
   );

@@ -1,11 +1,12 @@
 import React, { useState } from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card } from "@/components/ui/card";
 import { Loader2, Youtube, Instagram, Music2, Check } from "lucide-react";
 import type { VideoAnalysisResult } from "@/types";
 import { analyzeVideo } from "@/services/videoAnalysis";
 import { useToast } from "@/hooks/use-toast";
+import { v4 as uuidv4 } from "uuid";
 
 interface VideoUrlInputProps {
   onAnalysisComplete: (data: VideoAnalysisResult) => void;
@@ -102,6 +103,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
       // Map VideoAnalysis to VideoAnalysisResult
       const result: VideoAnalysisResult = {
+        projectId: uuidv4(),
         platform,
         videoUrl: url.trim(),
         transcript: analysis.originalScript || "",
@@ -197,7 +199,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             ].map((ratio) => (
               <button
                 key={ratio.value}
-                onClick={() => setAspectRatio(ratio.value as any)}
+                onClick={() => setAspectRatio(ratio.value as "16:9" | "9:16" | "1:1")}
                 className={`p-4 rounded-lg border-2 transition-all text-left ${
                   aspectRatio === ratio.value
                     ? "border-cyan-400 bg-cyan-400/20"
@@ -228,10 +230,12 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
                 }`}
               >
                 <div className="aspect-square relative">
-                  <img
+                  <Image
                     src={style.thumbnail}
                     alt={style.name}
-                    className="w-full h-full object-cover"
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 50vw, 33vw"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
                   
@@ -255,14 +259,15 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
         {/* Analyze Button */}
         <Button
-          onClick={handleAnalyze}
-          disabled={isAnalyzing || !url.trim()}
-          className="w-full bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white font-semibold py-6 text-lg"
+          type="submit"
+          disabled={!url.trim() || isAnalyzing}
+          className="w-full bg-brand-primary hover:bg-brand-primary-hover text-white font-semibold"
+          size="lg"
         >
           {isAnalyzing ? (
             <>
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              Analyzing Video...
+              <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              Analyzing...
             </>
           ) : (
             "Analyze Video & Generate Script"

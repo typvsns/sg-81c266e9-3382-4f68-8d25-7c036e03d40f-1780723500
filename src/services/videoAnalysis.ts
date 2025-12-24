@@ -1,4 +1,4 @@
-import type { VideoAnalysis, Platform, SceneDescription } from "@/types";
+import type { VideoAnalysis, Platform } from "@/types";
 
 interface AnalyzeVideoParams {
   projectId: string;

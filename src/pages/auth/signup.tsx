@@ -48,8 +48,8 @@ export default function SignUpPage() {
           router.push("/projects");
         }, 2000);
       }
-    } catch (err: any) {
-      setError(err.message || "An error occurred during sign up");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An error occurred during sign up");
     } finally {
       setLoading(false);
     }
@@ -66,8 +66,8 @@ export default function SignUpPage() {
         setError(error.message);
         setLoading(false);
       }
-    } catch (err: any) {
-      setError(err.message || "An error occurred during Google sign in");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "An error occurred during Google sign in");
       setLoading(false);
     }
   };

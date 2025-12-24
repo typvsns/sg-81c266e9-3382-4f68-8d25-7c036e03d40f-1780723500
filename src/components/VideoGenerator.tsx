@@ -1,21 +1,25 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Loader2, CheckCircle2, XCircle, Sparkles } from "lucide-react";
-import type { Scene, StyleOptions } from "@/types";
+import type { StyleOptions } from "@/types";
 
 interface VideoGeneratorProps {
   projectId: string;
   script: string;
-  scenes: Scene[];
+  scenes: Array<{
+    id: string;
+    description: string;
+    duration: number;
+    movement: string;
+    narration: string;
+    imageUrl?: string;
+  }>;
   styles: StyleOptions;
   onComplete: () => void;
   onCreateAnother: () => void;
 }
 
 export function VideoGenerator({
-  projectId,
-  script,
-  scenes,
   styles,
   onComplete,
   onCreateAnother,
@@ -24,13 +28,9 @@ export function VideoGenerator({
   const [progress, setProgress] = useState(0);
   const [currentStep, setCurrentStep] = useState("Analyzing script...");
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error] = useState<string | null>(null);
 
-  useEffect(() => {
-    simulateGeneration();
-  }, []);
-
-  const simulateGeneration = async () => {
+  const simulateGeneration = useCallback(async () => {
     const steps = [
       { text: "Analyzing script with AI...", duration: 2000 },
       { text: "Generating visual assets...", duration: 3000 },
@@ -53,7 +53,11 @@ export function VideoGenerator({
     setIsGenerating(false);
     setVideoUrl("/mock-video.mp4");
     onComplete();
-  };
+  }, [onComplete]);
+
+  useEffect(() => {
+    simulateGeneration();
+  }, [simulateGeneration]);
 
   const handleDownload = () => {
     if (videoUrl) {
