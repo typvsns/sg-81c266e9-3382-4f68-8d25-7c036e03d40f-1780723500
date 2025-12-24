@@ -67,6 +67,13 @@ export async function analyzeVideo({
           if (transcribeResponse.ok) {
             const transcribeData = await transcribeResponse.json();
             
+            // 🔥 IMMEDIATE CLIENT-SIDE LOGGING - This will show in browser console
+            console.log("🔥🔥🔥 TRANSCRIBE RESPONSE DATA RECEIVED IN FRONTEND 🔥🔥🔥");
+            console.log("Full response object:", JSON.stringify(transcribeData, null, 2));
+            console.log("Duration field:", transcribeData.duration);
+            console.log("Duration type:", typeof transcribeData.duration);
+            console.log("Text length:", transcribeData.text?.length);
+            
             // 🔥🔥🔥 CRITICAL DIAGNOSTIC SECTION 🔥🔥🔥
             console.log("═══════════════════════════════════════════════════════");
             console.log("🔍 TRANSCRIPTION API RESPONSE RECEIVED");
