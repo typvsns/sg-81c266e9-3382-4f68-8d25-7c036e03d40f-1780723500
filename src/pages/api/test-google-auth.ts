@@ -98,6 +98,21 @@ export default async function handler(
       console.log(`Line ${i + 1}: ${line.length} chars${warning}`);
     });
     
+    // Check for hidden characters in the first few lines
+    console.log("\n🔍 Hex inspection of first 3 lines:");
+    for (let i = 0; i < Math.min(3, finalLines.length); i++) {
+      const line = finalLines[i];
+      const hexBytes = Array.from(line).map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
+      console.log(`Line ${i + 1} hex (first 50 bytes):`, hexBytes.substring(0, 150));
+    }
+    
+    // Check footer
+    console.log("\n🔍 Footer hex:");
+    const footerLine = finalLines[finalLines.length - 1];
+    const footerHex = Array.from(footerLine).map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
+    console.log(`Footer: "${footerLine}"`);
+    console.log(`Footer hex:`, footerHex);
+    
     // The key should start with -----BEGIN and end with -----END
     if (!lines[0].includes("BEGIN PRIVATE KEY")) {
       console.log("❌ Key doesn't start with BEGIN marker");
