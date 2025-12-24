@@ -281,3 +281,52 @@ export async function deleteProject(projectId: string): Promise<void> {
     throw new Error(`Failed to delete project: ${err instanceof Error ? err.message : "Unknown error"}`);
   }
 }
+
+export async function duplicateProject(projectId: string): Promise<VideoProject> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    // Get the original project
+    const { data: originalProject, error: fetchError } = await supabase
+      .from("video_projects")
+      .select("*")
+      .eq("id", projectId)
+      .single();
+
+    if (fetchError) throw fetchError;
+    if (!originalProject) throw new Error("Project not found");
+
+    // Create a duplicate with a new ID
+    const { data: duplicateData, error: createError } = await supabase
+      .from("video_projects")
+      .insert({
+        source_url: originalProject.source_url,
+        platform: originalProject.platform,
+        user_id: user.id,
+        status: originalProject.status,
+        original_script: originalProject.original_script,
+        generated_script: originalProject.generated_script,
+        metadata: originalProject.metadata,
+        image_style: originalProject.image_style,
+        voiceover_style: originalProject.voiceover_style,
+        music: originalProject.music,
+        caption_style: originalProject.caption_style,
+        aspect_ratio: originalProject.aspect_ratio,
+        progress: 0,
+      })
+      .select()
+      .single();
+
+    if (createError) throw createError;
+    if (!duplicateData) throw new Error("Failed to duplicate project");
+
+    return rowToProject(duplicateData);
+  } catch (err) {
+    console.error("Error duplicating project:", err);
+    throw new Error(`Failed to duplicate project: ${err instanceof Error ? err.message : "Unknown error"}`);
+  }
+}

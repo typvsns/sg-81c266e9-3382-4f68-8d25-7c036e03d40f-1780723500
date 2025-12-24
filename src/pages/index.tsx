@@ -73,7 +73,7 @@ export default function Home() {
       status: "analyzed",
       original_script: originalScript,
       generated_script: generatedScript,
-      scenes: mappedScenes, // Note: scenes are not stored in DB main columns usually, handled via updateProjectAnalysis
+      scenes: mappedScenes,
       metadata: {
         ...metadata,
         title: metadata?.title,

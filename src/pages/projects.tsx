@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Edit2, Trash2, Video, Youtube, Instagram, Music2, ArrowLeft } from "lucide-react";
-import { listUserProjects, deleteProject } from "@/services/projectService";
+import { Plus, Edit2, Trash2, Video, Youtube, Instagram, Music2, ArrowLeft, Copy } from "lucide-react";
+import { listUserProjects, deleteProject, duplicateProject } from "@/services/projectService";
 import type { VideoProject } from "@/types";
 import { formatDistanceToNow } from "date-fns";
 
@@ -39,12 +39,23 @@ export default function ProjectsPage() {
       setProjects(projects.filter((p) => p.id !== projectId));
     } catch (error) {
       console.error("Failed to delete project:", error);
+      alert("Failed to delete project. Please try again.");
+    }
+  }
+
+  async function handleDuplicate(e: React.MouseEvent, projectId: string) {
+    e.stopPropagation();
+    
+    try {
+      const duplicatedProject = await duplicateProject(projectId);
+      setProjects([duplicatedProject, ...projects]);
+    } catch (error) {
+      console.error("Failed to duplicate project:", error);
+      alert("Failed to duplicate project. Please try again.");
     }
   }
 
   const handleEdit = (project: VideoProject) => {
-    // Navigate to home with project ID or load state
-    // For now, simpler to just redirect to home
     router.push(`/?project=${project.id}`);
   };
 
@@ -80,23 +91,20 @@ export default function ProjectsPage() {
   return (
     <>
       <Head>
-        <title>My Projects - ClipPost</title>
+        <title>My Projects - Revidify</title>
         <meta name="description" content="Manage your AI-generated video projects" />
       </Head>
 
-      <div className="min-h-screen pb-24">
+      <div className="min-h-screen pb-24" style={{ backgroundImage: "linear-gradient(135deg, #481286 0%, #000000 100%)" }}>
         {/* Header */}
-        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20">
+        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20" style={{ backgroundColor: "#171717" }}>
           <div className="container mx-auto px-4 py-4 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <ArrowLeft className="h-5 w-5 text-white" />
-              <span className="font-bold text-xl text-white font-['Outfit']">
-                ClipPost
-              </span>
+              <img src="/revidifylogo.png" alt="Revidify" className="h-8" />
             </Link>
             <Button
               onClick={() => router.push("/")}
-              className="bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm"
+              className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600"
             >
               <Plus className="w-4 h-4 mr-2" />
               New Project
@@ -109,7 +117,7 @@ export default function ProjectsPage() {
             <div className="max-w-6xl mx-auto space-y-8">
               {/* Header */}
               <div>
-                <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
+                <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent font-['Outfit']">
                   My Projects
                 </h1>
                 <p className="text-gray-300 mt-2">
@@ -122,13 +130,13 @@ export default function ProjectsPage() {
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500" />
                 </div>
               ) : projects.length === 0 ? (
-                <Card className="p-12 text-center">
+                <Card className="p-12 text-center bg-white/5 backdrop-blur-sm border-white/10">
                   <div className="space-y-4">
-                    <Video className="w-16 h-16 mx-auto text-gray-400" />
-                    <h3 className="text-xl font-semibold text-gray-900">
+                    <Video className="w-16 h-16 mx-auto text-purple-400" />
+                    <h3 className="text-xl font-semibold text-white">
                       No projects yet
                     </h3>
-                    <p className="text-gray-600">
+                    <p className="text-gray-400">
                       Start by creating your first video transformation project
                     </p>
                     <Button
@@ -144,10 +152,10 @@ export default function ProjectsPage() {
                   {projects.map((project) => (
                     <Card
                       key={project.id}
-                      className="overflow-hidden hover:shadow-lg transition-all duration-300 cursor-pointer group border-0 ring-1 ring-gray-200"
+                      className="overflow-hidden hover:shadow-xl transition-all duration-300 cursor-pointer group bg-white/5 backdrop-blur-sm border-white/10 hover:border-purple-500/50"
                       onClick={() => handleProjectClick(project)}
                     >
-                      <div className="aspect-video bg-gray-100 relative overflow-hidden">
+                      <div className="aspect-video bg-gradient-to-br from-purple-900/20 to-cyan-900/20 relative overflow-hidden">
                         {project.metadata?.thumbnail ? (
                           <img
                             src={project.metadata.thumbnail as string}
@@ -155,8 +163,8 @@ export default function ProjectsPage() {
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         ) : (
-                          <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-50 to-cyan-50">
-                            <Video className="w-12 h-12 text-purple-200" />
+                          <div className="flex items-center justify-center h-full bg-gradient-to-br from-purple-500/10 to-cyan-500/10">
+                            <Video className="w-12 h-12 text-purple-300" />
                           </div>
                         )}
                         <div className="absolute top-2 right-2">
@@ -168,21 +176,21 @@ export default function ProjectsPage() {
                                 ? "secondary"
                                 : "outline"
                             }
-                            className="capitalize shadow-sm"
+                            className="capitalize shadow-sm bg-black/50 backdrop-blur-sm text-white border-white/20"
                           >
                             {project.status}
                           </Badge>
                         </div>
-                        <div className="absolute top-2 left-2 bg-white/90 backdrop-blur-sm rounded-full p-1.5 shadow-sm">
+                        <div className="absolute top-2 left-2 bg-black/50 backdrop-blur-sm rounded-full p-1.5 shadow-sm">
                           {getPlatformIcon(project.platform)}
                         </div>
                       </div>
                       <CardContent className="p-4 space-y-3">
                         <div>
-                          <h3 className="font-semibold text-lg line-clamp-1 group-hover:text-purple-600 transition-colors">
+                          <h3 className="font-semibold text-lg line-clamp-1 group-hover:text-purple-400 transition-colors text-white">
                             {project.metadata?.title as string || "Untitled Project"}
                           </h3>
-                          <p className="text-sm text-gray-500 flex items-center gap-1">
+                          <p className="text-sm text-gray-400 flex items-center gap-1">
                             {formatDate(project.created_at)}
                           </p>
                         </div>
@@ -195,7 +203,7 @@ export default function ProjectsPage() {
                               e.stopPropagation();
                               handleEdit(project);
                             }}
-                            className="flex-1 hover:bg-purple-100 hover:text-purple-700"
+                            className="flex-1 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border-purple-500/30"
                           >
                             <Edit2 className="w-4 h-4 mr-1" />
                             Edit
@@ -203,8 +211,16 @@ export default function ProjectsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            onClick={(e) => handleDuplicate(e, project.id)}
+                            className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10"
+                          >
+                            <Copy className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={(e) => handleDelete(e, project.id)}
-                            className="text-red-400 hover:text-red-600 hover:bg-red-50"
+                            className="text-red-400 hover:text-red-300 hover:bg-red-500/10"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -217,10 +233,10 @@ export default function ProjectsPage() {
             </div>
           </main>
 
-          {/* Footer - Anchored at bottom */}
-          <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10">
-            <div className="container mx-auto px-4 text-center text-sm text-gray-600">
-              © {new Date().getFullYear()} ClipPost. Transform videos with AI.
+          {/* Footer */}
+          <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10" style={{ backgroundColor: "#171717", opacity: "1" }}>
+            <div className="container mx-auto px-4 text-center text-sm text-gray-400">
+              © {new Date().getFullYear()} Revidify. Transform videos with AI.
             </div>
           </footer>
         </div>
