@@ -59,12 +59,21 @@ const imageStyles: Array<{
   },
 ];
 
+const analysisSteps = [
+  { id: "fetch", label: "Fetching video data" },
+  { id: "transcribe", label: "Transcribing audio" },
+  { id: "analyze", label: "Analyzing script" },
+  { id: "scenes", label: "Generating scene breakdown" },
+  { id: "complete", label: "Analysis complete" },
+];
+
 export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   const [url, setUrl] = useState("");
   const [platform, setPlatform] = useState<Platform>("youtube");
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1">("9:16");
   const [imageStyle, setImageStyle] = useState<ImageStyle>("cinematic");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
   const { toast } = useToast();
 
   const detectPlatform = (url: string): Platform => {
@@ -93,13 +102,27 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
     }
 
     setIsAnalyzing(true);
+    setCurrentStep(0);
 
     try {
+      // Simulate progress steps
+      const progressInterval = setInterval(() => {
+        setCurrentStep((prev) => {
+          if (prev < analysisSteps.length - 1) {
+            return prev + 1;
+          }
+          return prev;
+        });
+      }, 2000);
+
       const analysis = await analyzeVideo({
         projectId: "temp-project-id",
         url: url.trim(),
         platform,
       });
+
+      clearInterval(progressInterval);
+      setCurrentStep(analysisSteps.length - 1);
 
       // Map VideoAnalysis to VideoAnalysisResult
       const result: VideoAnalysisResult = {
@@ -121,12 +144,13 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         imageStyle,
       };
 
-      onAnalysisComplete(result);
-
-      toast({
-        title: "Analysis Complete",
-        description: "Video analyzed successfully! Review your script in the next step.",
-      });
+      setTimeout(() => {
+        onAnalysisComplete(result);
+        toast({
+          title: "Analysis Complete",
+          description: "Video analyzed successfully! Review your script in the next step.",
+        });
+      }, 500);
     } catch (error) {
       console.error("Analysis error:", error);
       toast({
@@ -136,6 +160,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       });
     } finally {
       setIsAnalyzing(false);
+      setCurrentStep(0);
     }
   };
 
@@ -162,6 +187,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
               return (
                 <button
                   key={p.id}
+                  type="button"
                   onClick={() => setPlatform(p.id as Platform)}
                   className={`p-4 rounded-lg border-2 transition-all ${
                     platform === p.id
@@ -204,6 +230,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             ].map((ratio) => (
               <button
                 key={ratio.value}
+                type="button"
                 onClick={() => setAspectRatio(ratio.value as "16:9" | "9:16" | "1:1")}
                 className={`p-4 rounded-lg border-2 transition-all text-left ${
                   aspectRatio === ratio.value
@@ -227,6 +254,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             {imageStyles.map((style) => (
               <button
                 key={style.id}
+                type="button"
                 onClick={() => setImageStyle(style.id)}
                 className={`relative rounded-lg overflow-hidden border-2 transition-all ${
                   imageStyle === style.id
@@ -279,6 +307,46 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
           )}
         </Button>
       </form>
+
+      {/* Analysis Progress Tracker */}
+      {isAnalyzing && (
+        <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20">
+          <h3 className="text-white font-semibold mb-4 text-center">Analyzing Your Video</h3>
+          <div className="space-y-3">
+            {analysisSteps.map((step, index) => (
+              <div
+                key={step.id}
+                className={`flex items-center gap-3 p-3 rounded-lg transition-all ${
+                  index < currentStep
+                    ? "bg-green-500/20 border border-green-500/30"
+                    : index === currentStep
+                    ? "bg-cyan-500/20 border border-cyan-500/30"
+                    : "bg-white/5 border border-white/10"
+                }`}
+              >
+                <div className="flex-shrink-0">
+                  {index < currentStep ? (
+                    <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                      <Check className="w-4 h-4 text-white" />
+                    </div>
+                  ) : index === currentStep ? (
+                    <Loader2 className="w-6 h-6 text-cyan-400 animate-spin" />
+                  ) : (
+                    <div className="w-6 h-6 rounded-full bg-white/10 border border-white/20" />
+                  )}
+                </div>
+                <span
+                  className={`text-sm font-medium ${
+                    index <= currentStep ? "text-white" : "text-white/50"
+                  }`}
+                >
+                  {step.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
