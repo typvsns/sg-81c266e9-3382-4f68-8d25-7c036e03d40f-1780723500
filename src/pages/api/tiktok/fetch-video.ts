@@ -55,6 +55,13 @@ export default async function handler(
     }
 
     const responseData = await response.json();
+    
+    // 🔍 CRITICAL DEBUG: Log the ENTIRE raw response
+    console.log("=" .repeat(80));
+    console.log("🔍 RAW TIKTOK API RESPONSE:");
+    console.log(JSON.stringify(responseData, null, 2));
+    console.log("=" .repeat(80));
+    
     console.log("✅ TikTok API response received");
 
     if (!responseData.status || !responseData.data) {
@@ -65,6 +72,13 @@ export default async function handler(
     }
 
     const video = responseData.data;
+    
+    // 🔍 CRITICAL DEBUG: Log the video object
+    console.log("=" .repeat(80));
+    console.log("🔍 VIDEO OBJECT:");
+    console.log(JSON.stringify(video, null, 2));
+    console.log("=" .repeat(80));
+    
     const downloadUrl = video.play || video.wmplay || "";
     
     // TikTok API doesn't provide actual transcripts/captions
@@ -74,7 +88,9 @@ export default async function handler(
     console.log("📊 TikTok video extracted:");
     console.log("  - Title:", (video.title || "").substring(0, 100));
     console.log("  - Download URL:", downloadUrl ? "✅ Found" : "❌ Missing");
-    console.log("  - Duration:", video.duration || "❌ Missing");
+    console.log("  - Duration field exists:", "duration" in video);
+    console.log("  - Duration value:", video.duration);
+    console.log("  - Duration type:", typeof video.duration);
     console.log("  - Transcript: ❌ Not available from API (will use audio extraction)");
 
     if (!downloadUrl) {
@@ -88,7 +104,7 @@ export default async function handler(
       title: video.title || "TikTok Video",
       description: video.title || "",
       thumbnail: video.cover || "",
-      duration: video.duration || 60, // ✅ Extract actual duration from API, fallback to 60s
+      duration: typeof video.duration === "number" && video.duration > 0 ? video.duration : 60,
       author: "TikTok User",
       videoUrl: downloadUrl,
       username: "TikTok User",
