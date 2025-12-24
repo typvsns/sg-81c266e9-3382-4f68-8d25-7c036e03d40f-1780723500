@@ -239,17 +239,15 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-4xl mx-auto space-y-8">
             {/* Logo and Subtitle - Above Progress Indicator */}
-            <div className="text-center space-y-4">
-              <img 
-                src="/revidify-logo.png" 
-                alt="Revidify" 
-                className="h-16 mx-auto"
-                onError={(e) => {
-                  console.error("Logo failed to load");
-                  e.currentTarget.style.display = 'none';
-                }}
-              />
-              <p className="text-2xl font-semibold text-white font-['Outfit']">
+            <div className="text-center space-y-3 mb-8">
+              <div className="flex justify-center">
+                <img 
+                  src="/revidify-favicon.png" 
+                  alt="Revidify Logo"
+                  className="h-16 w-auto"
+                />
+              </div>
+              <p className="text-2xl font-semibold text-gray-600 dark:text-gray-300">
                 Paste. Remix. Post!
               </p>
             </div>
