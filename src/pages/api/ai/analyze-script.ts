@@ -6,6 +6,33 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY || "",
 });
 
+/**
+ * Calculate optimal scene count based on video duration
+ * Min scenes = duration ÷ 10 seconds
+ * Max scenes = duration ÷ 5 seconds
+ */
+function calculateSceneRange(durationInSeconds: number): {
+  minScenes: number;
+  maxScenes: number;
+  targetDuration: number;
+} {
+  // Apply monetization threshold adjustment (49-60s → 61-65s)
+  let targetDuration = durationInSeconds;
+  if (durationInSeconds >= 49 && durationInSeconds <= 60) {
+    targetDuration = Math.min(65, durationInSeconds + 5);
+    console.log(`📈 Monetization threshold detected: ${durationInSeconds}s → ${targetDuration}s`);
+  }
+
+  const minScenes = Math.ceil(targetDuration / 10);
+  const maxScenes = Math.floor(targetDuration / 5);
+
+  return {
+    minScenes,
+    maxScenes,
+    targetDuration,
+  };
+}
+
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
@@ -14,14 +41,23 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { transcript, projectId } = req.body;
+  const { transcript, projectId, duration } = req.body;
 
   if (!transcript || !transcript.trim()) {
     return res.status(400).json({ error: "Transcript is required" });
   }
 
+  if (!duration || duration <= 0) {
+    return res.status(400).json({ error: "Valid duration is required" });
+  }
+
   console.log("🤖 Starting AI script analysis...");
   console.log("📝 Transcript length:", transcript.length, "characters");
+  console.log("⏱️  Video duration:", duration, "seconds");
+
+  // Calculate dynamic scene range
+  const { minScenes, maxScenes, targetDuration } = calculateSceneRange(duration);
+  console.log(`🎬 Scene range: ${minScenes}-${maxScenes} scenes for ${targetDuration}s video`);
 
   try {
     // Generate enhanced script and scenes using OpenAI
@@ -49,7 +85,7 @@ VIRAL VIDEO FRAMEWORK (from ClipPost Strategy Guide):
    - CTA: Clear next step or engagement prompt
 
 3. PACING & RETENTION:
-   - Keep scenes SHORT (3-5 seconds max)
+   - Keep scenes SHORT (5-10 seconds max, NEVER exceed 10 seconds)
    - Change visuals frequently to maintain attention
    - Use pattern breaks every 10-15 seconds
    - Build momentum - each scene should intensify
@@ -74,19 +110,22 @@ VIRAL VIDEO FRAMEWORK (from ClipPost Strategy Guide):
    - Remove filler words and fluff
    - Every word must serve the story
 
-7. SCENE REQUIREMENTS:
-   - 5-8 scenes total (for 30-60 second videos)
-   - Each scene: 3-5 seconds duration
-   - Each scene needs: clear visual description + exact narration
-   - Visual descriptions must be detailed for AI image generation
+7. DYNAMIC SCENE GENERATION RULES (CRITICAL):
+   - UNLIMITED scenes based on video duration
+   - Scene count range: ${minScenes} to ${maxScenes} scenes
+   - Each scene: 5-10 seconds (NEVER exceed 10 seconds per scene)
+   - Target total duration: ${targetDuration} seconds
+   - Cover the ENTIRE script - no content should be left out
+   - Example: 60s video = 6-12 scenes, 120s video = 12-24 scenes
 
 CRITICAL: You must respond with VALID JSON only. No markdown, no code blocks, no extra text.
 
 Analyze the transcript and create:
 1. An enhanced, polished script that maintains the original message but improves flow, clarity, and engagement
-2. Break the script into 5-8 scenes, each 3-5 seconds long
+2. Break the script into ${minScenes}-${maxScenes} scenes to match the ${targetDuration} second duration
 3. For each scene, provide:
    - A brief description of what happens
+   - Duration between 5-10 seconds (NEVER exceed 10 seconds)
    - Detailed visual description for AI image generation (be specific about composition, lighting, mood, colors)
    - The exact narration text for that scene
 
@@ -97,31 +136,38 @@ Format:
     {
       "sceneNumber": 1,
       "description": "Opening hook that grabs attention",
-      "duration": 3,
+      "duration": 7,
       "visualDescription": "Close-up shot of [subject], dramatic lighting with warm tones, shallow depth of field, cinematic composition, [specific details about what's shown]",
       "narration": "The exact words spoken in this scene"
     }
   ]
 }
 
-Make it engaging, viral-worthy, and optimized for short-form video content using the framework above.`,
+ENFORCE: Total scene durations must sum to approximately ${targetDuration} seconds. Each scene must be 5-10 seconds max.`,
         },
         {
           role: "user",
           content: `Transform this video transcript into an engaging script with detailed scenes:
 
+VIDEO DURATION: ${targetDuration} seconds
+REQUIRED SCENES: ${minScenes} to ${maxScenes} scenes
+SCENE DURATION: 5-10 seconds each (max 10 seconds per scene)
+
+TRANSCRIPT:
 ${transcript}
 
-Create 5-8 scenes (3-5 seconds each) with:
+Create ${minScenes}-${maxScenes} scenes with:
 - Enhanced, polished narration following viral video framework
+- Each scene 5-10 seconds (NEVER exceed 10 seconds)
 - Detailed visual descriptions for AI image generation
 - Clear scene breakdowns with hooks, story arc, and pacing
+- Cover the ENTIRE transcript content
 
 Respond with ONLY valid JSON, no markdown.`,
         },
       ],
       temperature: 0.8,
-      max_tokens: 2500,
+      max_tokens: 4000,
     });
 
     const content = completion.choices[0]?.message?.content || "";
@@ -143,14 +189,36 @@ Respond with ONLY valid JSON, no markdown.`,
     }
 
     const generatedScript = parsedContent.generatedScript || "";
-    const scenes = parsedContent.scenes || [];
+    let scenes = parsedContent.scenes || [];
 
     if (!generatedScript || scenes.length === 0) {
       throw new Error("Invalid script structure from OpenAI");
     }
 
+    // Enforce 10-second maximum per scene
+    scenes = scenes.map((scene: any, index: number) => {
+      if (scene.duration > 10) {
+        console.warn(`⚠️  Scene ${index + 1} exceeded 10s (${scene.duration}s), capping to 10s`);
+        return { ...scene, duration: 10 };
+      }
+      return scene;
+    });
+
+    // Validate scene count is within range
+    if (scenes.length < minScenes) {
+      console.warn(`⚠️  Generated ${scenes.length} scenes, below minimum of ${minScenes}`);
+    } else if (scenes.length > maxScenes) {
+      console.warn(`⚠️  Generated ${scenes.length} scenes, above maximum of ${maxScenes}`);
+    }
+
+    const totalDuration = scenes.reduce(
+      (acc: number, scene: any) => acc + (scene.duration || 5),
+      0
+    );
+
     console.log("✅ Script generated successfully");
-    console.log("📊 Generated", scenes.length, "scenes");
+    console.log(`📊 Generated ${scenes.length} scenes (target: ${minScenes}-${maxScenes})`);
+    console.log(`⏱️  Total duration: ${totalDuration}s (target: ${targetDuration}s)`);
 
     // Return the enhanced script and scenes
     return res.status(200).json({
@@ -158,12 +226,16 @@ Respond with ONLY valid JSON, no markdown.`,
       scenes,
       metadata: {
         totalScenes: scenes.length,
-        estimatedDuration: scenes.reduce(
-          (acc: number, scene: any) => acc + (scene.duration || 3),
-          0
-        ),
+        targetScenes: { min: minScenes, max: maxScenes },
+        estimatedDuration: totalDuration,
+        targetDuration,
         originalTranscriptLength: transcript.length,
         enhancedScriptLength: generatedScript.length,
+        sceneValidation: {
+          withinRange: scenes.length >= minScenes && scenes.length <= maxScenes,
+          maxSceneDuration: Math.max(...scenes.map((s: any) => s.duration || 5)),
+          avgSceneDuration: totalDuration / scenes.length,
+        },
       },
     });
   } catch (error) {
