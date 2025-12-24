@@ -35,6 +35,7 @@ export async function analyzeVideo({
       hasTranscript: !!videoData.transcript,
       hasDescription: !!videoData.description
     });
+    console.log("📊 Raw video data:", videoData);
 
     // Step 2: Try to get transcript from platform FIRST (PRIMARY METHOD)
     let transcript = "";
