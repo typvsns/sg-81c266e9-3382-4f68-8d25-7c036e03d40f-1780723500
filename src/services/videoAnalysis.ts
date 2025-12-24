@@ -105,6 +105,7 @@ export async function analyzeVideo({
         description: videoData.description,
         thumbnail: videoData.thumbnail,
       },
+      metadata: videoData
     };
   } catch (error) {
     console.error("❌ Video analysis error:", error);

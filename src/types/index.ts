@@ -1,10 +1,17 @@
-export type Platform = "youtube" | "instagram" | "tiktok";
+export type Platform = "youtube" | "instagram" | "tiktok" | "upload";
+
+export interface VideoMetadata {
+  title: string;
+  description: string;
+  thumbnail: string;
+}
 
 export interface VideoAnalysis {
   originalScript: string;
   generatedScript: string;
   scenes: SceneDescription[];
-  metadata: Record<string, any>;
+  videoMetadata?: VideoMetadata;
+  metadata?: Record<string, any>;
 }
 
 export interface SceneDescription {
@@ -17,17 +24,6 @@ export interface SceneDescription {
   cameraAngle: string;
   lighting: string;
   mood: string;
-}
-
-export interface VideoMetadata {
-  title: string;
-  description: string;
-  thumbnail: string;
-  channel?: string;
-  username?: string;
-  duration?: string;
-  platform: Platform;
-  originalUrl: string;
 }
 
 export type CaptionStyle = "modern" | "classic" | "minimal" | "bold";
