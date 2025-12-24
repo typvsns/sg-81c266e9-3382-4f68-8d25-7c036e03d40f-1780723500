@@ -55,9 +55,9 @@ export default async function handler(
       style
     });
 
-    // Use Imagen-4-fast model
+    // Use Imagen-4-fast model with correct identifier
     const output = await replicate.run(
-      "google-deepmind/imagen-4-fast",
+      "google/imagen-4-fast",
       {
         input: {
           prompt: enhancedPrompt,
@@ -66,10 +66,10 @@ export default async function handler(
           safety_filter_level: "block_only_high"
         }
       }
-    ) as unknown as string | string[];
+    );
 
-    // Output is a URL to the generated image
-    const imageUrl = Array.isArray(output) ? output[0] : output;
+    // Access the image URL using .url() method
+    const imageUrl = (output as any).url();
 
     console.log("Image generated successfully:", imageUrl);
 
