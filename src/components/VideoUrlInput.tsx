@@ -7,6 +7,7 @@ import { Smartphone, Monitor, Square, Youtube, Instagram, Music2 } from "lucide-
 import { Progress } from "@/components/ui/progress";
 import { generateImage } from "@/services/imageGenerationService";
 import { createProject, updateProjectAnalysis } from "@/services/projectService";
+import { analyzeVideo } from "@/services/videoAnalysis";
 
 interface VideoUrlInputProps {
   onAnalysisComplete: (data: any) => void;
@@ -60,59 +61,46 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
     setIsAnalyzing(true);
     setError("");
 
-    // Stage 1: Analyzing Video (0-25%)
-    setAnalysisProgress({
-      stage: "analyzing",
-      message: "Analyzing video content...",
-      progress: 10
-    });
-
     try {
       // Create project in database first
       const project = await createProject(url, platform);
 
-      // Simulate fetching video data
-      await new Promise((resolve) => setTimeout(resolve, 1500));
+      // Stage 1: Analyzing Video (0-25%)
       setAnalysisProgress({
         stage: "analyzing",
-        message: "Extracting audio and visuals...",
+        message: "Fetching video and extracting audio...",
+        progress: 10
+      });
+
+      // Stage 2: Transcribing Audio (25-40%)
+      setAnalysisProgress({
+        stage: "analyzing",
+        message: "Converting speech to text with AI...",
         progress: 25
       });
 
-      // Stage 2: Generating Script (25-50%)
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      // Use the proper video analysis service that handles audio extraction
+      const analysisData = await analyzeVideo({
+        projectId: project.id,
+        url,
+        platform
+      });
+
       setAnalysisProgress({
         stage: "script",
-        message: "Generating script from video content...",
-        progress: 35
+        message: "Transcription complete! Generating enhanced script...",
+        progress: 40
       });
 
-      // Make API call to analyze script
-      const response = await fetch("/api/ai/analyze-script", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          videoUrl: url,
-          platform,
-          aspectRatio
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`Analysis failed: ${response.statusText}`);
-      }
-
+      // Stage 3: AI Script Enhancement (40-50%)
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setAnalysisProgress({
         stage: "script",
         message: "Script generated successfully!",
         progress: 50
       });
 
-      const data = await response.json();
-
-      // Stage 3: Generating Scenes (50-75%)
+      // Stage 4: Generating Scenes (50-75%)
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setAnalysisProgress({
         stage: "scenes",
@@ -127,14 +115,14 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         progress: 75
       });
 
-      // Stage 4: Generating Images (75-100%)
+      // Stage 5: Generating Images (75-100%)
       setAnalysisProgress({
         stage: "images",
         message: "Generating scene images...",
         progress: 76
       });
 
-      const scenes = data.scenes || [];
+      const scenes = analysisData.scenes || [];
       const scenesWithImages = [];
 
       // Generate images in parallel with progress updates
@@ -181,8 +169,8 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       // Update project in database with analysis results
       await updateProjectAnalysis(
         project.id,
-        data.originalScript || "",
-        data.generatedScript || "",
+        analysisData.originalScript || "",
+        analysisData.generatedScript || "",
         { scenes: processedScenes, aspectRatio }
       );
 
@@ -198,7 +186,8 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       await new Promise((resolve) => setTimeout(resolve, 800));
 
       onAnalysisComplete({
-        ...data,
+        originalScript: analysisData.originalScript,
+        generatedScript: analysisData.generatedScript,
         projectId: project.id,
         scenes: processedScenes,
         videoUrl: url,
