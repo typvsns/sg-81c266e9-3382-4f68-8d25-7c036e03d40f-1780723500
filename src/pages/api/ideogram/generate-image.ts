@@ -41,13 +41,22 @@ export default async function handler(
       return res.status(400).json({ error: "Prompt is required" });
     }
 
+    console.log("🎨 Generating image with aspect ratio:", aspectRatio);
+
     // Map style to Ideogram magic prompt option
     const magicPromptOption = style === "realistic" ? "AUTO" : "ON";
 
     // Map common aspect ratios to Ideogram format
     let ideogramAspectRatio: IdeogramRequest["aspectRatio"] = "ASPECT_16_9";
-    if (aspectRatio === "9:16") ideogramAspectRatio = "ASPECT_9_16";
-    if (aspectRatio === "1:1") ideogramAspectRatio = "ASPECT_1_1";
+    if (aspectRatio === "9:16") {
+      ideogramAspectRatio = "ASPECT_9_16";
+    } else if (aspectRatio === "1:1") {
+      ideogramAspectRatio = "ASPECT_1_1";
+    } else if (aspectRatio === "16:9") {
+      ideogramAspectRatio = "ASPECT_16_9";
+    }
+
+    console.log("📐 Mapped to Ideogram format:", ideogramAspectRatio);
 
     const ideogramRequest: IdeogramRequest = {
       prompt,
@@ -85,12 +94,15 @@ export default async function handler(
     // Return the first generated image
     const generatedImage = data.data[0];
 
+    console.log("✅ Image generated:", generatedImage.resolution);
+
     return res.status(200).json({
       success: true,
       imageUrl: generatedImage.url,
       prompt: generatedImage.prompt,
       resolution: generatedImage.resolution,
       isSafe: generatedImage.is_image_safe,
+      aspectRatio: aspectRatio, // Return the requested aspect ratio
     });
   } catch (error) {
     console.error("Error generating image with Ideogram:", error);

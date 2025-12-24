@@ -178,7 +178,7 @@ export function VideoGenerator({
 
             {/* Video Preview */}
             <div className="bg-gray-900 rounded-xl overflow-hidden mb-6 border-2 border-gray-200 shadow-lg">
-              <div className="aspect-video flex items-center justify-center bg-gradient-to-br from-purple-900/50 to-cyan-900/50">
+              <div className={`aspect-${styles.aspectRatio} flex items-center justify-center bg-gradient-to-br from-purple-900/50 to-cyan-900/50`}>
                 <Sparkles className="w-24 h-24 text-white/30" />
                 <p className="absolute text-white/50 text-lg font-medium">Video Preview</p>
               </div>

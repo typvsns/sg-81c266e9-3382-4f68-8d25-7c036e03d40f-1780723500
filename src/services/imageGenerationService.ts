@@ -28,7 +28,7 @@ export async function generateImage(
 
   try {
     if (provider === "ideogram") {
-      // Primary: Use Ideogram
+      // Primary: Use Ideogram with aspect ratio
       const response = await fetch("/api/ideogram/generate-image", {
         method: "POST",
         headers: {
@@ -54,15 +54,21 @@ export async function generateImage(
         provider: "ideogram",
       };
     } else {
-      // Fallback: Use Google Imagen (when quota is available)
-      // Google Imagen usually handles aspect ratio differently or implies it from generation parameters
-      // For now we just pass prompt and style
+      // Fallback: Use Google Imagen with aspect ratio hint in prompt
+      const aspectRatioPrompt = aspectRatio === "9:16" 
+        ? "vertical portrait orientation" 
+        : aspectRatio === "1:1" 
+        ? "square composition" 
+        : "horizontal landscape orientation";
+      
+      const enhancedPrompt = `${prompt}, ${aspectRatioPrompt}`;
+      
       const response = await fetch("/api/imagen/generate-image", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ prompt, style }),
+        body: JSON.stringify({ prompt: enhancedPrompt, style }),
       });
 
       const data = await response.json();
@@ -92,15 +98,16 @@ export async function generateImage(
 }
 
 /**
- * Generate multiple images in parallel
+ * Generate multiple images in parallel with aspect ratio
  */
 export async function generateImages(
   prompts: string[],
   style?: string,
-  provider?: "ideogram" | "google"
+  provider?: "ideogram" | "google",
+  aspectRatio?: "16:9" | "9:16" | "1:1"
 ): Promise<ImageGenerationResult[]> {
   const generatePromises = prompts.map((prompt) =>
-    generateImage({ prompt, style, provider })
+    generateImage({ prompt, style, provider, aspectRatio })
   );
 
   return Promise.all(generatePromises);
