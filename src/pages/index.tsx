@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import Head from "next/head";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import { StyleCustomizer } from "@/components/StyleCustomizer";
@@ -200,6 +202,29 @@ export default function Home() {
       </Head>
 
       <div className="min-h-screen pb-24">
+        {/* Header */}
+        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20">
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+            <Link href="/" className="flex items-center gap-2">
+              <span className="font-bold text-2xl text-white font-['Outfit']">
+                ClipPost
+              </span>
+            </Link>
+            <div className="flex gap-2">
+              <Link href="/projects">
+                <Button variant="ghost" className="text-white hover:bg-white/10">
+                  My Projects
+                </Button>
+              </Link>
+              <Link href="/profile">
+                <Button variant="ghost" className="text-white hover:bg-white/10">
+                  Profile
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </header>
+
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-4xl mx-auto space-y-8">
             {/* Header */}

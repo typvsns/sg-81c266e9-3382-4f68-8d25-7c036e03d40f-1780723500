@@ -85,26 +85,26 @@ export default function ProjectsPage() {
       </Head>
 
       <div className="min-h-screen pb-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          {/* Header */}
-          <header className="border-b border-white/20 bg-white/50 backdrop-blur-md sticky top-0 z-20">
-            <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <ArrowLeft className="h-5 w-5" />
-                <span className="font-bold text-xl bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
-                  ClipPost
-                </span>
-              </Link>
-              <Button
-                onClick={() => router.push("/")}
-                className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                New Project
-              </Button>
-            </div>
-          </header>
+        {/* Header */}
+        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20">
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <ArrowLeft className="h-5 w-5 text-white" />
+              <span className="font-bold text-xl text-white font-['Outfit']">
+                ClipPost
+              </span>
+            </Link>
+            <Button
+              onClick={() => router.push("/")}
+              className="bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              New Project
+            </Button>
+          </div>
+        </header>
 
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <main className="container mx-auto px-4 py-8 pb-24 flex-grow">
             <div className="max-w-6xl mx-auto space-y-8">
               {/* Header */}
@@ -112,7 +112,7 @@ export default function ProjectsPage() {
                 <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
                   My Projects
                 </h1>
-                <p className="text-gray-600 mt-2">
+                <p className="text-gray-300 mt-2">
                   Manage your video transformation projects
                 </p>
               </div>

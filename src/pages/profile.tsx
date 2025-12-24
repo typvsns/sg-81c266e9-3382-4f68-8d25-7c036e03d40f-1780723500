@@ -86,28 +86,28 @@ export default function ProfilePage() {
       </Head>
 
       <div className="min-h-screen pb-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          {/* Header */}
-          <header className="border-b border-white/20 bg-white/50 backdrop-blur-md sticky top-0 z-20">
-            <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-                <ArrowLeft className="h-5 w-5" />
-                <span className="font-bold text-xl bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
-                  ClipPost
-                </span>
+        {/* Header */}
+        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20">
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+            <Link href="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
+              <ArrowLeft className="h-5 w-5 text-white" />
+              <span className="font-bold text-xl text-white font-['Outfit']">
+                ClipPost
+              </span>
+            </Link>
+            <div className="flex gap-2">
+              <Link href="/projects">
+                <Button variant="ghost" className="text-white hover:bg-white/10">Projects</Button>
               </Link>
-              <div className="flex gap-2">
-                <Link href="/projects">
-                  <Button variant="ghost">Projects</Button>
-                </Link>
-                <Button variant="ghost" className="text-red-600 hover:text-red-700 hover:bg-red-50" onClick={handleLogout}>
-                  <LogOut className="h-4 w-4 mr-2" />
-                  Logout
-                </Button>
-              </div>
+              <Button variant="ghost" className="text-red-300 hover:text-red-200 hover:bg-white/10" onClick={handleLogout}>
+                <LogOut className="h-4 w-4 mr-2" />
+                Logout
+              </Button>
             </div>
-          </header>
+          </div>
+        </header>
 
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <main className="container mx-auto px-4 py-8 pb-24 flex-grow">
             <div className="max-w-4xl mx-auto space-y-8">
               {/* Page Title */}
@@ -115,7 +115,7 @@ export default function ProfilePage() {
                 <h1 className="text-4xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
                   Profile Settings
                 </h1>
-                <p className="text-gray-600">Manage your account and preferences</p>
+                <p className="text-gray-300">Manage your account and preferences</p>
               </div>
 
               {loading ? (
