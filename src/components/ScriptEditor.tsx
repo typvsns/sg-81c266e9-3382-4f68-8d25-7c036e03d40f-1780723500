@@ -120,6 +120,13 @@ export function ScriptEditor({
     }
   };
 
+  const handleSceneDescriptionChange = (sceneId: string, newDescription: string) => {
+    const updatedScenes = editedScenes.map((s) =>
+      s.id === sceneId ? { ...s, description: newDescription } : s
+    );
+    setEditedScenes(updatedScenes);
+  };
+
   const hasAnyImages = editedScenes.some((s) => s.imageUrl);
   const allImagesGenerated = editedScenes.every((s) => s.imageUrl);
 
@@ -240,7 +247,15 @@ export function ScriptEditor({
                     <div className="grid gap-4 md:grid-cols-2">
                       <div className="space-y-2">
                         <p className="text-sm font-medium">Visual Description</p>
-                        <p className="text-sm text-muted-foreground">{scene.description}</p>
+                        <Textarea
+                          value={scene.description}
+                          onChange={(e) => handleSceneDescriptionChange(scene.id, e.target.value)}
+                          className="min-h-[120px] text-sm"
+                          placeholder="Describe the visual style and composition for this scene..."
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          Edit this description and click &quot;Regenerate&quot; to create a new image
+                        </p>
                         
                         {scene.narration && (
                           <>
