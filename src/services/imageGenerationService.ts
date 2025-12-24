@@ -1,12 +1,11 @@
 /**
  * Image Generation Service
- * Handles AI image generation using Ideogram (primary) or Google Imagen (fallback)
+ * Handles AI image generation using Google Imagen 3 via Replicate
  */
 
 interface ImageGenerationOptions {
   prompt: string;
   style?: string;
-  provider?: "ideogram" | "google"; // Allow provider selection
   aspectRatio?: "16:9" | "9:16" | "1:1";
 }
 
@@ -18,76 +17,60 @@ interface ImageGenerationResult {
 }
 
 /**
- * Generate an image using AI
- * Uses Ideogram by default, falls back to Google Imagen if specified
+ * Generate an image using Google Imagen 3 via Replicate
  */
 export async function generateImage(
   options: ImageGenerationOptions
 ): Promise<ImageGenerationResult> {
-  const { prompt, style = "realistic", provider = "ideogram", aspectRatio = "16:9" } = options;
+  const { prompt, style = "realistic", aspectRatio = "16:9" } = options;
 
   try {
-    if (provider === "ideogram") {
-      // Primary: Use Ideogram with aspect ratio
-      const response = await fetch("/api/ideogram/generate-image", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ prompt, style, aspectRatio }),
-      });
+    console.log("🎨 Generating image with Google Imagen 3 via Replicate...");
+    console.log("📝 Prompt:", prompt);
+    console.log("🎨 Style:", style);
+    console.log("📐 Aspect Ratio:", aspectRatio);
 
-      const data = await response.json();
+    // Enhance prompt with style descriptor
+    const styleDescriptors: Record<string, string> = {
+      cinematic: "cinematic lighting, dramatic composition, film-like quality",
+      minimal: "minimalist, clean, simple aesthetic",
+      vibrant: "vibrant colors, bold, colorful imagery",
+      documentary: "realistic, authentic, photographic style",
+      animated: "animated style, motion graphics aesthetic",
+      artistic: "artistic, creative, expressive visual",
+    };
 
-      if (!response.ok) {
-        console.error("Ideogram API error:", data);
-        return {
-          success: false,
-          error: data.error || "Failed to generate image with Ideogram",
-          provider: "ideogram",
-        };
-      }
+    const enhancedPrompt = styleDescriptors[style] 
+      ? `${prompt}, ${styleDescriptors[style]}`
+      : prompt;
 
+    const response = await fetch("/api/replicate/generate-image", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ 
+        prompt: enhancedPrompt, 
+        aspectRatio 
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Imagen 3 API error:", data);
       return {
-        success: true,
-        imageUrl: data.imageUrl,
-        provider: "ideogram",
-      };
-    } else {
-      // Fallback: Use Google Imagen with aspect ratio hint in prompt
-      const aspectRatioPrompt = aspectRatio === "9:16" 
-        ? "vertical portrait orientation" 
-        : aspectRatio === "1:1" 
-        ? "square composition" 
-        : "horizontal landscape orientation";
-      
-      const enhancedPrompt = `${prompt}, ${aspectRatioPrompt}`;
-      
-      const response = await fetch("/api/imagen/generate-image", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ prompt: enhancedPrompt, style }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        console.error("Google Imagen API error:", data);
-        return {
-          success: false,
-          error: data.error || "Failed to generate image with Google Imagen",
-          provider: "google",
-        };
-      }
-
-      return {
-        success: true,
-        imageUrl: data.imageUrl,
-        provider: "google",
+        success: false,
+        error: data.error || "Failed to generate image with Imagen 3",
+        provider: "replicate-imagen3",
       };
     }
+
+    return {
+      success: true,
+      imageUrl: data.imageUrl,
+      provider: "replicate-imagen3",
+    };
   } catch (error) {
     console.error("Error generating image:", error);
     return {
@@ -103,11 +86,10 @@ export async function generateImage(
 export async function generateImages(
   prompts: string[],
   style?: string,
-  provider?: "ideogram" | "google",
   aspectRatio?: "16:9" | "9:16" | "1:1"
 ): Promise<ImageGenerationResult[]> {
   const generatePromises = prompts.map((prompt) =>
-    generateImage({ prompt, style, provider, aspectRatio })
+    generateImage({ prompt, style, aspectRatio })
   );
 
   return Promise.all(generatePromises);

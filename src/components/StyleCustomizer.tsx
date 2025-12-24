@@ -1,24 +1,38 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Play, Pause } from "lucide-react";
-import type { StyleOptions } from "@/types";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Slider } from "@/components/ui/slider";
+import { Play, Pause, Music, Mic, Loader2 } from "lucide-react";
+import { VideoStyles, CaptionStyle } from "@/types";
+import { getVoicePreview } from "@/services/voicePreviewService";
+import { generateMusic, getSampleMusicUrl } from "@/services/musicGenerationService";
 
 interface StyleCustomizerProps {
-  initialStyles: StyleOptions;
-  onConfirm: (styles: StyleOptions) => Promise<void>;
+  onStylesComplete: (styles: VideoStyles) => void;
   onBack: () => void;
 }
 
-export function StyleCustomizer({ initialStyles, onConfirm, onBack }: StyleCustomizerProps) {
-  const [styles, setStyles] = useState<StyleOptions>(initialStyles);
+export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerProps) {
+  const [styles, setStyles] = useState<VideoStyles>({
+    imageStyle: "cinematic",
+    voiceStyle: "professional",
+    musicStyle: "upbeat",
+    captionStyle: "bold",
+    captionPosition: "bottom",
+    captionSize: "medium",
+    aspectRatio: "16:9",
+  });
+
+  // Audio playback state
   const [playingVoice, setPlayingVoice] = useState<string | null>(null);
   const [playingMusic, setPlayingMusic] = useState<string | null>(null);
+  const [loadingVoice, setLoadingVoice] = useState<string | null>(null);
+  const [loadingMusic, setLoadingMusic] = useState<string | null>(null);
+  const [generatingMusic, setGeneratingMusic] = useState(false);
+  
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  useEffect(() => {
-    setStyles(initialStyles);
-  }, [initialStyles]);
 
   // Cleanup audio on unmount
   useEffect(() => {
@@ -34,402 +48,424 @@ export function StyleCustomizer({ initialStyles, onConfirm, onBack }: StyleCusto
     };
   }, []);
 
-  const handleVoicePreview = (voiceId: string) => {
-    // Stop any playing music
+  const handleVoicePreview = async (voiceStyle: string) => {
+    // Stop music if playing
     if (musicAudioRef.current) {
       musicAudioRef.current.pause();
       setPlayingMusic(null);
     }
 
-    // If clicking the same voice, toggle play/pause
-    if (playingVoice === voiceId) {
-      if (voiceAudioRef.current) {
-        voiceAudioRef.current.pause();
-        setPlayingVoice(null);
-      }
+    // If same voice is playing, pause it
+    if (playingVoice === voiceStyle) {
+      voiceAudioRef.current?.pause();
+      setPlayingVoice(null);
       return;
     }
 
-    // Stop previous voice if playing
+    // Stop current voice if any
     if (voiceAudioRef.current) {
       voiceAudioRef.current.pause();
     }
 
-    // Create and play new audio
-    // TODO: Replace with actual voice sample URLs from your voice API
-    const audio = new Audio(`/samples/voice-${voiceId}.mp3`);
-    audio.onended = () => setPlayingVoice(null);
-    audio.onerror = () => {
-      console.error("Failed to load voice sample");
-      setPlayingVoice(null);
-    };
-    
-    audio.play().catch(err => {
-      console.error("Failed to play voice sample:", err);
-      setPlayingVoice(null);
-    });
+    setLoadingVoice(voiceStyle);
 
-    voiceAudioRef.current = audio;
-    setPlayingVoice(voiceId);
+    try {
+      // Get voice preview from ElevenLabs
+      const result = await getVoicePreview(voiceStyle);
+
+      if (result.success && result.audioUrl) {
+        const audio = new Audio(result.audioUrl);
+        voiceAudioRef.current = audio;
+
+        audio.onended = () => setPlayingVoice(null);
+        audio.onerror = () => {
+          console.error("Error playing voice preview");
+          setPlayingVoice(null);
+        };
+
+        await audio.play();
+        setPlayingVoice(voiceStyle);
+      } else {
+        console.error("Failed to get voice preview:", result.error);
+      }
+    } catch (error) {
+      console.error("Error playing voice preview:", error);
+    } finally {
+      setLoadingVoice(null);
+    }
   };
 
-  const handleMusicPreview = (musicId: string) => {
-    // Stop any playing voice
+  const handleMusicPreview = async (musicStyle: string) => {
+    if (musicStyle === "none") return;
+
+    // Stop voice if playing
     if (voiceAudioRef.current) {
       voiceAudioRef.current.pause();
       setPlayingVoice(null);
     }
 
-    // If clicking the same music, toggle play/pause
-    if (playingMusic === musicId) {
-      if (musicAudioRef.current) {
-        musicAudioRef.current.pause();
-        setPlayingMusic(null);
-      }
+    // If same music is playing, pause it
+    if (playingMusic === musicStyle) {
+      musicAudioRef.current?.pause();
+      setPlayingMusic(null);
       return;
     }
 
-    // Stop previous music if playing
+    // Stop current music if any
     if (musicAudioRef.current) {
       musicAudioRef.current.pause();
     }
 
-    // Create and play new audio
-    // TODO: Replace with actual music sample URLs
-    const audio = new Audio(`/samples/music-${musicId}.mp3`);
-    audio.onended = () => setPlayingMusic(null);
-    audio.onerror = () => {
-      console.error("Failed to load music sample");
-      setPlayingMusic(null);
-    };
-    
-    audio.play().catch(err => {
-      console.error("Failed to play music sample:", err);
-      setPlayingMusic(null);
-    });
+    setLoadingMusic(musicStyle);
 
-    musicAudioRef.current = audio;
-    setPlayingMusic(musicId);
+    try {
+      // Use sample music for preview (AI generation will be used for final video)
+      const audioUrl = getSampleMusicUrl(musicStyle);
+      
+      const audio = new Audio(audioUrl);
+      musicAudioRef.current = audio;
+
+      audio.onended = () => setPlayingMusic(null);
+      audio.onerror = () => {
+        console.error("Error playing music preview");
+        setPlayingMusic(null);
+      };
+
+      await audio.play();
+      setPlayingMusic(musicStyle);
+    } catch (error) {
+      console.error("Error playing music preview:", error);
+    } finally {
+      setLoadingMusic(null);
+    }
+  };
+
+  const handleContinue = () => {
+    // Stop any playing audio
+    if (voiceAudioRef.current) {
+      voiceAudioRef.current.pause();
+    }
+    if (musicAudioRef.current) {
+      musicAudioRef.current.pause();
+    }
+    onStylesComplete(styles);
   };
 
   const imageStyles = [
-    { id: "cinematic", name: "Cinematic", desc: "Dramatic, film-like visuals" },
-    { id: "minimal", name: "Minimal", desc: "Clean, simple aesthetics" },
-    { id: "vibrant", name: "Vibrant", desc: "Bold, colorful imagery" },
-    { id: "documentary", name: "Documentary", desc: "Realistic, authentic look" },
-    { id: "animated", name: "Animated", desc: "Motion graphics style" },
-    { id: "artistic", name: "Artistic", desc: "Creative, expressive visuals" },
-  ];
-
-  const aspectRatios = [
-    { id: "16:9", name: "16:9", desc: "Landscape (YouTube)" },
-    { id: "9:16", name: "9:16", desc: "Portrait (TikTok/Reels)" },
-    { id: "1:1", name: "1:1", desc: "Square (Instagram)" },
+    { value: "cinematic", label: "Cinematic", description: "Dramatic lighting and depth" },
+    { value: "minimal", label: "Minimal", description: "Clean and simple visuals" },
+    { value: "vibrant", label: "Vibrant", description: "Bold colors and energy" },
+    { value: "documentary", label: "Documentary", description: "Realistic and authentic" },
+    { value: "animated", label: "Animated", description: "Illustrated and artistic" },
+    { value: "artistic", label: "Artistic", description: "Creative and expressive" },
   ];
 
   const voiceStyles = [
-    { id: "professional", name: "Professional", desc: "Clear, authoritative tone" },
-    { id: "energetic", name: "Energetic", desc: "High energy, exciting" },
-    { id: "calm", name: "Calm", desc: "Soothing, relaxed delivery" },
-    { id: "dramatic", name: "Dramatic", desc: "Intense, emotional" },
-    { id: "casual", name: "Casual", desc: "Friendly, conversational" },
-    { id: "authoritative", name: "Authoritative", desc: "Confident, commanding" },
+    { value: "professional", label: "Professional", description: "Clear and authoritative" },
+    { value: "energetic", label: "Energetic", description: "Upbeat and dynamic" },
+    { value: "calm", label: "Calm", description: "Soothing and relaxed" },
+    { value: "dramatic", label: "Dramatic", description: "Intense and powerful" },
+    { value: "casual", label: "Casual", description: "Friendly and conversational" },
+    { value: "authoritative", label: "Authoritative", description: "Commanding and confident" },
   ];
 
-  const musicOptions = [
-    { id: "upbeat", name: "Upbeat", desc: "Positive, energetic music" },
-    { id: "ambient", name: "Ambient", desc: "Atmospheric background" },
-    { id: "epic", name: "Epic", desc: "Grand, cinematic sound" },
-    { id: "chill", name: "Chill", desc: "Relaxed, laid-back vibes" },
-    { id: "corporate", name: "Corporate", desc: "Professional background" },
-    { id: "none", name: "No Music", desc: "Silent background" },
+  const musicStyles = [
+    { value: "upbeat", label: "Upbeat", description: "Energetic and positive" },
+    { value: "ambient", label: "Ambient", description: "Atmospheric background" },
+    { value: "epic", label: "Epic", description: "Grand and cinematic" },
+    { value: "chill", label: "Chill", description: "Relaxed and laid-back" },
+    { value: "corporate", label: "Corporate", description: "Professional and motivational" },
+    { value: "none", label: "No Music", description: "Voiceover only" },
   ];
 
-  const captionStyles = [
-    { id: "modern", name: "Modern", preview: "Bold sans-serif" },
-    { id: "classic", name: "Classic", preview: "Traditional serif" },
-    { id: "minimal", name: "Minimal", preview: "Clean, simple" },
-    { id: "bold", name: "Bold", preview: "Heavy, impactful" },
+  const captionStyles: { value: CaptionStyle; label: string; description: string }[] = [
+    { value: "bold", label: "Bold", description: "Strong and impactful" },
+    { value: "minimal", label: "Minimal", description: "Subtle and clean" },
+    { value: "outlined", label: "Outlined", description: "Clear visibility" },
+    { value: "animated", label: "Animated", description: "Dynamic appearance" },
   ];
 
-  const positions = [
-    { id: "top", name: "Top", icon: "⬆️" },
-    { id: "center", name: "Center", icon: "◼️" },
-    { id: "bottom", name: "Bottom", icon: "⬇️" },
-  ];
-
-  const sizes = [
-    { id: "small", name: "Small" },
-    { id: "medium", name: "Medium" },
-    { id: "large", name: "Large" },
+  const aspectRatios = [
+    { value: "16:9", label: "16:9 Landscape", description: "YouTube, landscape" },
+    { value: "9:16", label: "9:16 Portrait", description: "TikTok, Reels, Stories" },
+    { value: "1:1", label: "1:1 Square", description: "Instagram posts" },
   ];
 
   return (
-    <div className="w-full space-y-8">
-      {/* Aspect Ratio Selection */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-bold text-white drop-shadow">Aspect Ratio</h3>
-        <div className="grid grid-cols-3 gap-3">
-          {aspectRatios.map((ratio) => (
-            <button
-              key={ratio.id}
-              onClick={() => setStyles({ ...styles, aspectRatio: ratio.id as any })}
-              className={`
-                card-enhanced p-4 rounded-xl text-left transition-all relative overflow-hidden
-                ${styles.aspectRatio === ratio.id 
-                  ? "ring-2 ring-cyan-400 shadow-xl shadow-cyan-400/30" 
-                  : "hover:shadow-xl hover:ring-1 hover:ring-white/50"}
-              `}
-            >
-              {styles.aspectRatio === ratio.id && (
-                <div className="absolute top-2 right-2">
-                  <svg className="w-5 h-5 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                  </svg>
-                </div>
-              )}
-              <div className="font-semibold text-gray-900 mb-1">{ratio.name}</div>
-              <div className="text-sm text-gray-600">{ratio.desc}</div>
-            </button>
-          ))}
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 py-12 px-4">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
+            Customize Your Video Style
+          </h1>
+          <p className="text-gray-600">
+            Choose visual style, voiceover, music, and caption preferences
+          </p>
         </div>
-      </div>
 
-      {/* Image Style */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-bold text-white drop-shadow">Image Style</h3>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          {imageStyles.map((style) => (
-            <button
-              key={style.id}
-              onClick={() => setStyles({ ...styles, imageStyle: style.id as any })}
-              className={`
-                card-enhanced p-4 rounded-xl text-left transition-all relative overflow-hidden
-                ${styles.imageStyle === style.id 
-                  ? "ring-2 ring-cyan-400 shadow-xl shadow-cyan-400/30" 
-                  : "hover:shadow-xl hover:ring-1 hover:ring-white/50"}
-              `}
-            >
-              {styles.imageStyle === style.id && (
-                <div className="absolute top-2 right-2">
-                  <svg className="w-5 h-5 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                  </svg>
-                </div>
-              )}
-              <div className="font-semibold text-gray-900 mb-1">{style.name}</div>
-              <div className="text-sm text-gray-600">{style.desc}</div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Voiceover Style */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-bold text-white drop-shadow">Voiceover Style</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {voiceStyles.map((style) => (
-            <div
-              key={style.id}
-              className={`
-                card-enhanced p-4 rounded-xl transition-all relative overflow-hidden
-                ${styles.voiceoverStyle === style.id 
-                  ? "ring-2 ring-cyan-400 shadow-xl shadow-cyan-400/30" 
-                  : "hover:shadow-xl hover:ring-1 hover:ring-white/50"}
-              `}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <button
-                  onClick={() => setStyles({ ...styles, voiceoverStyle: style.id as any })}
-                  className="flex-1 text-left"
-                >
-                  {styles.voiceoverStyle === style.id && (
-                    <div className="absolute top-2 right-2">
-                      <svg className="w-5 h-5 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                  )}
-                  <div className="font-semibold text-gray-900 mb-1">{style.name}</div>
-                  <div className="text-sm text-gray-600">{style.desc}</div>
-                </button>
-                <button
-                  onClick={() => handleVoicePreview(style.id)}
-                  className="flex-shrink-0 p-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white transition-colors"
-                  aria-label={playingVoice === style.id ? "Pause preview" : "Play preview"}
-                >
-                  {playingVoice === style.id ? (
-                    <Pause className="w-4 h-4" />
-                  ) : (
-                    <Play className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
+        <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8">
+          {/* Aspect Ratio Selection */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-lg font-semibold">📐 Aspect Ratio</Label>
+              <p className="text-sm text-gray-600 mt-1">Choose video dimensions</p>
             </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Background Music */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-bold text-white drop-shadow">Background Music</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {musicOptions.map((option) => (
-            <div
-              key={option.id}
-              className={`
-                card-enhanced p-4 rounded-xl transition-all relative overflow-hidden
-                ${styles.music === option.id 
-                  ? "ring-2 ring-cyan-400 shadow-xl shadow-cyan-400/30" 
-                  : "hover:shadow-xl hover:ring-1 hover:ring-white/50"}
-              `}
+            <RadioGroup
+              value={styles.aspectRatio}
+              onValueChange={(value) => setStyles({ ...styles, aspectRatio: value as "16:9" | "9:16" | "1:1" })}
+              className="grid grid-cols-1 md:grid-cols-3 gap-4"
             >
-              <div className="flex items-start justify-between gap-3">
-                <button
-                  onClick={() => setStyles({ ...styles, music: option.id as any })}
-                  className="flex-1 text-left"
-                >
-                  {styles.music === option.id && (
-                    <div className="absolute top-2 right-2">
-                      <svg className="w-5 h-5 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                  )}
-                  <div className="font-semibold text-gray-900 mb-1">{option.name}</div>
-                  <div className="text-sm text-gray-600">{option.desc}</div>
-                </button>
-                {option.id !== "none" && (
-                  <button
-                    onClick={() => handleMusicPreview(option.id)}
-                    className="flex-shrink-0 p-2 rounded-lg bg-gray-900 hover:bg-gray-800 text-white transition-colors"
-                    aria-label={playingMusic === option.id ? "Pause preview" : "Play preview"}
+              {aspectRatios.map((ratio) => (
+                <div key={ratio.value} className="relative">
+                  <RadioGroupItem
+                    value={ratio.value}
+                    id={`ratio-${ratio.value}`}
+                    className="peer sr-only"
+                  />
+                  <Label
+                    htmlFor={`ratio-${ratio.value}`}
+                    className="flex flex-col p-4 rounded-lg border-2 cursor-pointer transition-all peer-data-[state=checked]:border-purple-500 peer-data-[state=checked]:bg-purple-50 hover:border-purple-300"
                   >
-                    {playingMusic === option.id ? (
-                      <Pause className="w-4 h-4" />
-                    ) : (
-                      <Play className="w-4 h-4" />
-                    )}
-                  </button>
-                )}
-              </div>
+                    <span className="font-medium text-gray-900">{ratio.label}</span>
+                    <span className="text-sm text-gray-600 mt-1">{ratio.description}</span>
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+
+          {/* Image Style */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-lg font-semibold">🎨 Image Style</Label>
+              <p className="text-sm text-gray-600 mt-1">Visual aesthetic for generated scenes</p>
             </div>
-          ))}
-        </div>
-      </div>
+            <RadioGroup
+              value={styles.imageStyle}
+              onValueChange={(value) => setStyles({ ...styles, imageStyle: value })}
+              className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            >
+              {imageStyles.map((style) => (
+                <div key={style.value} className="relative">
+                  <RadioGroupItem
+                    value={style.value}
+                    id={`image-${style.value}`}
+                    className="peer sr-only"
+                  />
+                  <Label
+                    htmlFor={`image-${style.value}`}
+                    className="flex flex-col p-4 rounded-lg border-2 cursor-pointer transition-all peer-data-[state=checked]:border-purple-500 peer-data-[state=checked]:bg-purple-50 hover:border-purple-300"
+                  >
+                    <span className="font-medium text-gray-900">{style.label}</span>
+                    <span className="text-sm text-gray-600 mt-1">{style.description}</span>
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
 
-      {/* Caption Settings */}
-      <div className="card-enhanced rounded-xl p-6 space-y-6">
-        <h3 className="text-lg font-bold text-gray-900">Caption Settings</h3>
-        
-        {/* Caption Style */}
-        <div className="space-y-3">
-          <label className="block text-sm font-semibold text-gray-900">Style</label>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {captionStyles.map((style) => (
-              <button
-                key={style.id}
-                onClick={() => setStyles({ ...styles, captionStyle: style.id as any })}
-                className={`
-                  p-3 rounded-lg border-2 transition-all relative overflow-hidden
-                  ${styles.captionStyle === style.id 
-                    ? "border-cyan-400 bg-cyan-50 shadow-lg shadow-cyan-400/30" 
-                    : "border-gray-300 bg-white hover:border-cyan-300"}
-                `}
-              >
-                {styles.captionStyle === style.id && (
-                  <div className="absolute top-1 right-1">
-                    <svg className="w-4 h-4 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
+          {/* Voiceover Style */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-lg font-semibold">🎤 Voiceover Style</Label>
+              <p className="text-sm text-gray-600 mt-1">AI voice for narration</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {voiceStyles.map((voice) => (
+                <div
+                  key={voice.value}
+                  className={`flex items-center justify-between p-4 rounded-lg border-2 transition-all ${
+                    styles.voiceStyle === voice.value
+                      ? "border-purple-500 bg-purple-50"
+                      : "border-gray-200 hover:border-purple-300"
+                  }`}
+                >
+                  <div className="flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setStyles({ ...styles, voiceStyle: voice.value })}
+                      className="text-left w-full"
+                    >
+                      <span className="font-medium text-gray-900 block">{voice.label}</span>
+                      <span className="text-sm text-gray-600">{voice.description}</span>
+                    </button>
                   </div>
-                )}
-                <div className="font-semibold text-gray-900 text-sm mb-1">{style.name}</div>
-                <div className="text-xs text-gray-600">{style.preview}</div>
-              </button>
-            ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleVoicePreview(voice.value)}
+                    disabled={loadingVoice === voice.value}
+                    className="ml-2 shrink-0"
+                  >
+                    {loadingVoice === voice.value ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : playingVoice === voice.value ? (
+                      <>
+                        <Pause className="h-4 w-4 mr-1" />
+                        <span className="text-xs">Playing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="h-4 w-4 mr-1" />
+                        <span className="text-xs">Preview</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Background Music */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-lg font-semibold">🎵 Background Music</Label>
+              <p className="text-sm text-gray-600 mt-1">AI-generated music style (Google Lyria 2)</p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {musicStyles.map((music) => (
+                <div
+                  key={music.value}
+                  className={`flex items-center justify-between p-4 rounded-lg border-2 transition-all ${
+                    styles.musicStyle === music.value
+                      ? "border-purple-500 bg-purple-50"
+                      : "border-gray-200 hover:border-purple-300"
+                  }`}
+                >
+                  <div className="flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setStyles({ ...styles, musicStyle: music.value })}
+                      className="text-left w-full"
+                    >
+                      <span className="font-medium text-gray-900 block">{music.label}</span>
+                      <span className="text-sm text-gray-600">{music.description}</span>
+                    </button>
+                  </div>
+                  {music.value !== "none" && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleMusicPreview(music.value)}
+                      disabled={loadingMusic === music.value}
+                      className="ml-2 shrink-0"
+                    >
+                      {loadingMusic === music.value ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : playingMusic === music.value ? (
+                        <>
+                          <Pause className="h-4 w-4 mr-1" />
+                          <span className="text-xs">Playing...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-4 w-4 mr-1" />
+                          <span className="text-xs">Preview</span>
+                        </>
+                      )}
+                    </Button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Caption Style */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-lg font-semibold">💬 Caption Style</Label>
+              <p className="text-sm text-gray-600 mt-1">Text overlay appearance</p>
+            </div>
+            <RadioGroup
+              value={styles.captionStyle}
+              onValueChange={(value) => setStyles({ ...styles, captionStyle: value as CaptionStyle })}
+              className="grid grid-cols-1 md:grid-cols-2 gap-4"
+            >
+              {captionStyles.map((style) => (
+                <div key={style.value} className="relative">
+                  <RadioGroupItem
+                    value={style.value}
+                    id={`caption-${style.value}`}
+                    className="peer sr-only"
+                  />
+                  <Label
+                    htmlFor={`caption-${style.value}`}
+                    className="flex flex-col p-4 rounded-lg border-2 cursor-pointer transition-all peer-data-[state=checked]:border-purple-500 peer-data-[state=checked]:bg-purple-50 hover:border-purple-300"
+                  >
+                    <span className="font-medium text-gray-900">{style.label}</span>
+                    <span className="text-sm text-gray-600 mt-1">{style.description}</span>
+                  </Label>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+
+          {/* Caption Position */}
+          <div className="space-y-4">
+            <Label className="text-lg font-semibold">Caption Position</Label>
+            <RadioGroup
+              value={styles.captionPosition}
+              onValueChange={(value) => setStyles({ ...styles, captionPosition: value as "top" | "center" | "bottom" })}
+              className="flex gap-4"
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="top" id="pos-top" />
+                <Label htmlFor="pos-top" className="cursor-pointer">Top</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="center" id="pos-center" />
+                <Label htmlFor="pos-center" className="cursor-pointer">Center</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="bottom" id="pos-bottom" />
+                <Label htmlFor="pos-bottom" className="cursor-pointer">Bottom</Label>
+              </div>
+            </RadioGroup>
+          </div>
+
+          {/* Caption Size */}
+          <div className="space-y-4">
+            <Label className="text-lg font-semibold">Caption Size</Label>
+            <RadioGroup
+              value={styles.captionSize}
+              onValueChange={(value) => setStyles({ ...styles, captionSize: value as "small" | "medium" | "large" })}
+              className="flex gap-4"
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="small" id="size-small" />
+                <Label htmlFor="size-small" className="cursor-pointer">Small</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="medium" id="size-medium" />
+                <Label htmlFor="size-medium" className="cursor-pointer">Medium</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="large" id="size-large" />
+                <Label htmlFor="size-large" className="cursor-pointer">Large</Label>
+              </div>
+            </RadioGroup>
+          </div>
+
+          {/* Action Buttons */}
+          <div className="flex gap-4 pt-4">
+            <Button
+              variant="outline"
+              onClick={onBack}
+              className="flex-1"
+            >
+              Back to Script
+            </Button>
+            <Button
+              onClick={handleContinue}
+              className="flex-1 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+            >
+              Continue to Generate
+            </Button>
           </div>
         </div>
-
-        {/* Position */}
-        <div className="space-y-3">
-          <label className="block text-sm font-semibold text-gray-900">Position</label>
-          <div className="grid grid-cols-3 gap-3">
-            {positions.map((pos) => (
-              <button
-                key={pos.id}
-                onClick={() => setStyles({ ...styles, captionPosition: pos.id as any })}
-                className={`
-                  p-4 rounded-lg border-2 transition-all flex flex-col items-center gap-2 relative overflow-hidden
-                  ${styles.captionPosition === pos.id 
-                    ? "border-cyan-400 bg-cyan-50 shadow-lg shadow-cyan-400/30" 
-                    : "border-gray-300 bg-white hover:border-cyan-300"}
-                `}
-              >
-                {styles.captionPosition === pos.id && (
-                  <div className="absolute top-1 right-1">
-                    <svg className="w-4 h-4 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                )}
-                <span className="text-2xl">{pos.icon}</span>
-                <span className="text-sm font-semibold text-gray-900">{pos.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Size */}
-        <div className="space-y-3">
-          <label className="block text-sm font-semibold text-gray-900">Size</label>
-          <div className="grid grid-cols-3 gap-3">
-            {sizes.map((size) => (
-              <button
-                key={size.id}
-                onClick={() => setStyles({ ...styles, captionSize: size.id as any })}
-                className={`
-                  p-4 rounded-lg border-2 transition-all relative overflow-hidden
-                  ${styles.captionSize === size.id 
-                    ? "border-cyan-400 bg-cyan-50 shadow-lg shadow-cyan-400/30" 
-                    : "border-gray-300 bg-white hover:border-cyan-300"}
-                `}
-              >
-                {styles.captionSize === size.id && (
-                  <div className="absolute top-1 right-1">
-                    <svg className="w-4 h-4 text-cyan-500" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                )}
-                <span className="text-sm font-semibold text-gray-900">{size.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Action Buttons */}
-      <div className="flex gap-3 pt-4">
-        <Button
-          variant="outline"
-          onClick={onBack}
-          className="btn-secondary flex-1 py-6 text-base"
-        >
-          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          Back
-        </Button>
-        <Button
-          onClick={() => onConfirm(styles)}
-          className="btn-primary flex-1 py-6 text-base"
-        >
-          Continue to Review
-          <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-          </svg>
-        </Button>
       </div>
     </div>
   );
