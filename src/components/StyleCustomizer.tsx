@@ -2,34 +2,25 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Slider } from "@/components/ui/slider";
-import { Play, Pause, Music, Mic, Loader2 } from "lucide-react";
-import { VideoStyles, CaptionStyle } from "@/types";
+import { Play, Pause, Loader2 } from "lucide-react";
+import { StyleOptions, CaptionStyle, AspectRatio, ImageStyle, VoiceoverStyle, MusicStyle } from "@/types";
 import { getVoicePreview } from "@/services/voicePreviewService";
-import { generateMusic, getSampleMusicUrl } from "@/services/musicGenerationService";
+import { getSampleMusicUrl } from "@/services/musicGenerationService";
 
 interface StyleCustomizerProps {
-  onStylesComplete: (styles: VideoStyles) => void;
+  initialStyles: StyleOptions;
+  onConfirm: (styles: StyleOptions) => void;
   onBack: () => void;
 }
 
-export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerProps) {
-  const [styles, setStyles] = useState<VideoStyles>({
-    imageStyle: "cinematic",
-    voiceStyle: "professional",
-    musicStyle: "upbeat",
-    captionStyle: "bold",
-    captionPosition: "bottom",
-    captionSize: "medium",
-    aspectRatio: "16:9",
-  });
+export function StyleCustomizer({ initialStyles, onConfirm, onBack }: StyleCustomizerProps) {
+  const [styles, setStyles] = useState<StyleOptions>(initialStyles);
 
   // Audio playback state
   const [playingVoice, setPlayingVoice] = useState<string | null>(null);
   const [playingMusic, setPlayingMusic] = useState<string | null>(null);
   const [loadingVoice, setLoadingVoice] = useState<string | null>(null);
   const [loadingMusic, setLoadingMusic] = useState<string | null>(null);
-  const [generatingMusic, setGeneratingMusic] = useState(false);
   
   const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
   const musicAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -148,7 +139,7 @@ export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerPro
     if (musicAudioRef.current) {
       musicAudioRef.current.pause();
     }
-    onStylesComplete(styles);
+    onConfirm(styles);
   };
 
   const imageStyles = [
@@ -213,7 +204,7 @@ export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerPro
             </div>
             <RadioGroup
               value={styles.aspectRatio}
-              onValueChange={(value) => setStyles({ ...styles, aspectRatio: value as "16:9" | "9:16" | "1:1" })}
+              onValueChange={(value) => setStyles({ ...styles, aspectRatio: value as AspectRatio })}
               className="grid grid-cols-1 md:grid-cols-3 gap-4"
             >
               {aspectRatios.map((ratio) => (
@@ -243,7 +234,7 @@ export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerPro
             </div>
             <RadioGroup
               value={styles.imageStyle}
-              onValueChange={(value) => setStyles({ ...styles, imageStyle: value })}
+              onValueChange={(value) => setStyles({ ...styles, imageStyle: value as ImageStyle })}
               className="grid grid-cols-1 md:grid-cols-2 gap-4"
             >
               {imageStyles.map((style) => (
@@ -276,7 +267,7 @@ export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerPro
                 <div
                   key={voice.value}
                   className={`flex items-center justify-between p-4 rounded-lg border-2 transition-all ${
-                    styles.voiceStyle === voice.value
+                    styles.voiceoverStyle === voice.value
                       ? "border-purple-500 bg-purple-50"
                       : "border-gray-200 hover:border-purple-300"
                   }`}
@@ -284,7 +275,7 @@ export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerPro
                   <div className="flex-1">
                     <button
                       type="button"
-                      onClick={() => setStyles({ ...styles, voiceStyle: voice.value })}
+                      onClick={() => setStyles({ ...styles, voiceoverStyle: voice.value as VoiceoverStyle })}
                       className="text-left w-full"
                     >
                       <span className="font-medium text-gray-900 block">{voice.label}</span>
@@ -329,7 +320,7 @@ export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerPro
                 <div
                   key={music.value}
                   className={`flex items-center justify-between p-4 rounded-lg border-2 transition-all ${
-                    styles.musicStyle === music.value
+                    styles.music === music.value
                       ? "border-purple-500 bg-purple-50"
                       : "border-gray-200 hover:border-purple-300"
                   }`}
@@ -337,7 +328,7 @@ export function StyleCustomizer({ onStylesComplete, onBack }: StyleCustomizerPro
                   <div className="flex-1">
                     <button
                       type="button"
-                      onClick={() => setStyles({ ...styles, musicStyle: music.value })}
+                      onClick={() => setStyles({ ...styles, music: music.value as MusicStyle })}
                       className="text-left w-full"
                     >
                       <span className="font-medium text-gray-900 block">{music.label}</span>

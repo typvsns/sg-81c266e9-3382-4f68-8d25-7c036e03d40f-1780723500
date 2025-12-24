@@ -26,7 +26,7 @@ export interface SceneDescription {
   mood: string;
 }
 
-export type CaptionStyle = "modern" | "classic" | "minimal" | "bold";
+export type CaptionStyle = "modern" | "classic" | "minimal" | "bold" | "outlined" | "animated";
 export type CaptionPosition = "top" | "center" | "bottom";
 export type CaptionSize = "small" | "medium" | "large";
 export type AspectRatio = "16:9" | "9:16" | "1:1" | "4:5" | "4:3";
@@ -44,6 +44,8 @@ export interface StyleOptions {
   captionSize: CaptionSize;
   aspectRatio: AspectRatio;
 }
+
+export type VideoStyles = StyleOptions;
 
 // Flat structure matching Supabase DB row for easier frontend usage
 export interface VideoProject {
