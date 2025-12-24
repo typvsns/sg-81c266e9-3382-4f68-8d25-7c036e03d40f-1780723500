@@ -9,8 +9,8 @@ interface SEOProps {
 
 // SEO elements that can be used in _document.tsx (returns JSX without Head wrapper)
 export function SEOElements({
-  title = "Hello World",
-  description = "Welcome to my app",
+  title = "Revidify - Past. Remix. Post!",
+  description = "Revidify transforms any TikTok, YouTube, or Instagram video into fresh, original content. Paste a link, get a new video. Create without the camera.",
   image = "/og-image.png",
   url,
 }: SEOProps) {

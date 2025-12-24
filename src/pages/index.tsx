@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import Head from "next/head";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
@@ -50,8 +49,8 @@ export default function Home() {
 
     setSelectedAspectRatio(aspectRatio);
     // Update styles with the imageStyle selected in step 1
-    setSelectedStyles((prev) => ({ 
-      ...prev, 
+    setSelectedStyles((prev) => ({
+      ...prev,
       aspectRatio,
       imageStyle: imageStyle || "cinematic"
     }));
@@ -167,9 +166,8 @@ export default function Home() {
             onConfirm={handleScriptConfirm}
             onBack={() => setCurrentStep("url")}
             originalScript={project?.original_script}
-            aspectRatio={selectedAspectRatio}
-          />
-        );
+            aspectRatio={selectedAspectRatio} />);
+
 
 
       case "style":
@@ -178,7 +176,6 @@ export default function Home() {
             initialStyles={selectedStyles}
             onConfirm={handleStyleConfirm}
             onBack={() => setCurrentStep("script")} />);
-
 
       case "review":
         return (
@@ -190,7 +187,6 @@ export default function Home() {
             onConfirm={handleGenerateVideo}
             onBack={() => setCurrentStep("style")} />);
 
-
       case "generate":
         return (
           <VideoGenerator
@@ -201,7 +197,6 @@ export default function Home() {
             onComplete={() => {}}
             onCreateAnother={handleCreateAnother} />);
 
-
       default:
         return null;
     }
@@ -209,27 +204,24 @@ export default function Home() {
 
   return (
     <>
-      <Head>
-        <title>Revidify - AI Video Transformation Platform</title>
-        <meta name="description" content="Transform any video into engaging content with AI" />
-      </Head>
+      
 
-      <div className="min-h-screen pb-24">
+      <div className="min-h-screen pb-24" style={{ backgroundImage: "linear-gradient(135deg, #481286 0%, #000000 100%)", backgroundColor: "transparent" }}>
         {/* Header */}
-        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20">
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20" style={{ backgroundColor: "#525252" }}>
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between" style={{ backgroundColor: "#1a1a1a" }}>
             <Link href="/" className="flex items-center gap-2">
               <img src="/revidifylogo.png" alt="Revidify" className="h-8" />
             </Link>
             <div className="flex gap-2">
               <Link href="/projects">
-                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#000000" }}>
-                  My Projects
+                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#ffffff" }}>My Projects
+
                 </Button>
               </Link>
               <Link href="/profile">
-                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#000000" }}>
-                  Profile
+                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#ffffff" }}>Profile
+
                 </Button>
               </Link>
             </div>
@@ -240,12 +232,12 @@ export default function Home() {
           <div className="max-w-4xl mx-auto space-y-8">
             {/* Logo and Subtitle - Above Progress Indicator */}
             <div className="text-center mb-8">
-              <img 
-                src="/revidifylogo.png" 
-                alt="Revidify Logo" 
-                className="h-16 mx-auto mb-4"
-              />
-              <p className="text-xl text-gray-300 font-light tracking-wide">
+              <img
+                src="/revidifylogo.png"
+                alt="Revidify Logo"
+                className="h-16 mx-auto mb-4" style={{ boxShadow: "0 4px 8px 0 rgb(0 0 0 / 0.08)" }} />
+
+              <p className="text-xl text-gray-300 font-light tracking-wide" style={{ backgroundColor: "#00000000", color: "#ffffff", fontWeight: "600", fontSize: "24px" }}>
                 Paste. Remix. Post!
               </p>
             </div>
@@ -309,8 +301,8 @@ export default function Home() {
         </div>
 
         {/* Footer - Anchored at bottom */}
-        <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10">
-          <div className="container mx-auto px-4 text-center text-sm text-gray-600">
+        <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10" style={{ backgroundColor: "#1a1a1a", opacity: "1" }}>
+          <div className="container mx-auto px-4 text-center text-sm text-gray-600" style={{ backgroundColor: "#00000000" }}>
             © {new Date().getFullYear()} ClipPost. Transform videos with AI.
           </div>
         </footer>
