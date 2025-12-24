@@ -74,6 +74,7 @@ export default async function handler(
     console.log("📊 TikTok video extracted:");
     console.log("  - Title:", (video.title || "").substring(0, 100));
     console.log("  - Download URL:", downloadUrl ? "✅ Found" : "❌ Missing");
+    console.log("  - Duration:", video.duration || "❌ Missing");
     console.log("  - Transcript: ❌ Not available from API (will use audio extraction)");
 
     if (!downloadUrl) {
@@ -87,7 +88,7 @@ export default async function handler(
       title: video.title || "TikTok Video",
       description: video.title || "",
       thumbnail: video.cover || "",
-      duration: 0,
+      duration: video.duration || 60, // ✅ Extract actual duration from API, fallback to 60s
       author: "TikTok User",
       videoUrl: downloadUrl,
       username: "TikTok User",

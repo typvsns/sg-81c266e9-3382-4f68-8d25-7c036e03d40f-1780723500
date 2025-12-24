@@ -90,8 +90,9 @@ export async function analyzeVideo({
     console.log("📝 Transcript preview:", transcript.substring(0, 200) + "...");
 
     // Extract duration from video metadata
-    const duration = videoData.duration || videoData.lengthSeconds || 60; // Fallback to 60s if not available
-    console.log("⏱️ Video duration:", duration, "seconds");
+    const duration = Number(videoData.duration || videoData.lengthSeconds || 60);
+    console.log("⏱️ Video duration:", duration, "seconds (type:", typeof duration, ")");
+    console.log("⏱️ Raw duration value:", videoData.duration, "lengthSeconds:", videoData.lengthSeconds);
 
     // Step 3: Generate enhanced script using AI
     console.log("🤖 Generating enhanced script with AI...");
