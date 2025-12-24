@@ -165,22 +165,14 @@ export async function signOut() {
 
 // Get current user
 export async function getCurrentUser(): Promise<User | null> {
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    return user;
-  } catch (error) {
-    return null;
-  }
+  const { data: { user } } = await supabase.auth.getUser();
+  return user;
 }
 
 // Get current session
 export async function getCurrentSession(): Promise<Session | null> {
-  try {
-    const { data: { session } } = await supabase.auth.getSession();
-    return session;
-  } catch (error) {
-    return null;
-  }
+  const { data: { session } } = await supabase.auth.getSession();
+  return session;
 }
 
 // Listen to auth state changes

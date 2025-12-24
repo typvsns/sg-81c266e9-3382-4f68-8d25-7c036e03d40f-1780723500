@@ -18,6 +18,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          bio: string | null
           created_at: string | null
           email: string | null
           full_name: string | null
@@ -26,6 +27,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string | null
           email?: string | null
           full_name?: string | null
@@ -34,6 +36,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          bio?: string | null
           created_at?: string | null
           email?: string | null
           full_name?: string | null
@@ -44,10 +47,12 @@ export type Database = {
       }
       subscriptions: {
         Row: {
+          billing_cycle: string | null
           created_at: string | null
           current_period_end: string | null
           current_period_start: string | null
           id: string
+          plan_name: string | null
           plan_type: string
           status: string
           stripe_customer_id: string | null
@@ -59,10 +64,12 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          billing_cycle?: string | null
           created_at?: string | null
           current_period_end?: string | null
           current_period_start?: string | null
           id?: string
+          plan_name?: string | null
           plan_type: string
           status?: string
           stripe_customer_id?: string | null
@@ -74,10 +81,12 @@ export type Database = {
           user_id: string
         }
         Update: {
+          billing_cycle?: string | null
           created_at?: string | null
           current_period_end?: string | null
           current_period_start?: string | null
           id?: string
+          plan_name?: string | null
           plan_type?: string
           status?: string
           stripe_customer_id?: string | null
@@ -124,6 +133,47 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "video_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_tokens: {
+        Row: {
+          created_at: string | null
+          id: string
+          image_tokens: number | null
+          total_images_generated: number | null
+          total_videos_generated: number | null
+          updated_at: string | null
+          user_id: string
+          video_tokens: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          image_tokens?: number | null
+          total_images_generated?: number | null
+          total_videos_generated?: number | null
+          updated_at?: string | null
+          user_id: string
+          video_tokens?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          image_tokens?: number | null
+          total_images_generated?: number | null
+          total_videos_generated?: number | null
+          updated_at?: string | null
+          user_id?: string
+          video_tokens?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -211,6 +261,15 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      deduct_user_tokens: {
+        Args: {
+          p_amount: number
+          p_count_field: string
+          p_token_field: string
+          p_user_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
