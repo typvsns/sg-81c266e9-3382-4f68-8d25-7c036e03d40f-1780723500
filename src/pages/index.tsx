@@ -28,7 +28,7 @@ export default function Home() {
     captionStyle: "modern",
     captionPosition: "bottom",
     captionSize: "medium",
-    aspectRatio: "9:16",
+    aspectRatio: "9:16"
   });
   const [pollInterval, setPollInterval] = useState<NodeJS.Timeout | null>(null);
   const [completedSteps, setCompletedSteps] = useState<Set<Step>>(new Set(["url"]));
@@ -43,10 +43,10 @@ export default function Home() {
 
   const handleAnalysisComplete = async (data: any) => {
     const { videoUrl, platform, aspectRatio, scenes, originalScript, generatedScript, metadata, projectId } = data;
-    
+
     setSelectedAspectRatio(aspectRatio);
-    setSelectedStyles(prev => ({ ...prev, aspectRatio }));
-    
+    setSelectedStyles((prev) => ({ ...prev, aspectRatio }));
+
     // Project is already created in the component, we just need to set state
     // If projectId is passed, we fetch the fresh project data or just construct it
     const mappedScenes: Scene[] = (scenes || []).map((scene: any, index: number) => ({
@@ -71,16 +71,16 @@ export default function Home() {
         title: metadata?.title,
         description: metadata?.description,
         duration: metadata?.duration,
-        thumbnail: metadata?.thumbnail,
+        thumbnail: metadata?.thumbnail
       },
       aspect_ratio: aspectRatio,
-      created_at: new Date().toISOString(),
+      created_at: new Date().toISOString()
     } as VideoProject);
 
     setEditedScript(generatedScript);
     setEditedScenes(mappedScenes);
 
-    setCompletedSteps(prev => new Set([...prev, "script"]));
+    setCompletedSteps((prev) => new Set([...prev, "script"]));
     setCurrentStep("script");
   };
 
@@ -91,7 +91,7 @@ export default function Home() {
       try {
         await updateProjectScript(project.id, script);
         setProject({ ...project, generated_script: script });
-        setCompletedSteps(prev => new Set([...prev, "style"]));
+        setCompletedSteps((prev) => new Set([...prev, "style"]));
         setCurrentStep("style");
       } catch (error) {
         console.error("Failed to update script:", error);
@@ -106,8 +106,8 @@ export default function Home() {
       const stylesWithAspectRatio = { ...styles, aspectRatio: selectedAspectRatio };
       await updateProjectStyles(project.id, stylesWithAspectRatio);
       setSelectedStyles(stylesWithAspectRatio);
-      
-      setProject(prev => prev ? {
+
+      setProject((prev) => prev ? {
         ...prev,
         image_style: styles.imageStyle,
         voiceover_style: styles.voiceoverStyle,
@@ -115,10 +115,10 @@ export default function Home() {
         caption_style: styles.captionStyle,
         caption_position: styles.captionPosition,
         caption_size: styles.captionSize,
-        aspect_ratio: selectedAspectRatio,
+        aspect_ratio: selectedAspectRatio
       } : null);
 
-      setCompletedSteps(prev => new Set([...prev, "review"]));
+      setCompletedSteps((prev) => new Set([...prev, "review"]));
       setCurrentStep("review");
     } catch (error) {
       console.error("Error saving styles:", error);
@@ -129,7 +129,7 @@ export default function Home() {
   const handleGenerateVideo = async () => {
     if (!project) return;
 
-    setCompletedSteps(prev => new Set([...prev, "generate"]));
+    setCompletedSteps((prev) => new Set([...prev, "generate"]));
     setCurrentStep("generate");
   };
 
@@ -156,17 +156,17 @@ export default function Home() {
             script={editedScript}
             scenes={editedScenes}
             onConfirm={handleScriptConfirm}
-            onBack={() => setCurrentStep("url")}
-          />
-        );
+            onBack={() => setCurrentStep("url")} />);
+
+
       case "style":
         return (
           <StyleCustomizer
             initialStyles={selectedStyles}
             onConfirm={handleStyleConfirm}
-            onBack={() => setCurrentStep("script")}
-          />
-        );
+            onBack={() => setCurrentStep("script")} />);
+
+
       case "review":
         return (
           <ReviewConfirmation
@@ -175,9 +175,9 @@ export default function Home() {
             scenes={editedScenes}
             styles={selectedStyles}
             onConfirm={handleGenerateVideo}
-            onBack={() => setCurrentStep("style")}
-          />
-        );
+            onBack={() => setCurrentStep("style")} />);
+
+
       case "generate":
         return (
           <VideoGenerator
@@ -186,9 +186,9 @@ export default function Home() {
             scenes={editedScenes}
             styles={selectedStyles}
             onComplete={() => {}}
-            onCreateAnother={handleCreateAnother}
-          />
-        );
+            onCreateAnother={handleCreateAnother} />);
+
+
       default:
         return null;
     }
@@ -206,19 +206,19 @@ export default function Home() {
         <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20">
           <div className="container mx-auto px-4 py-4 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
-              <span className="font-bold text-2xl text-white font-['Outfit']">
+              <span className="font-bold text-2xl text-white font-['Outfit']" style={{ color: "#000000" }}>
                 ClipPost
               </span>
             </Link>
             <div className="flex gap-2">
               <Link href="/projects">
-                <Button variant="ghost" className="text-white hover:bg-white/10">
+                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#000000" }}>
                   My Projects
                 </Button>
               </Link>
               <Link href="/profile">
-                <Button variant="ghost" className="text-white hover:bg-white/10">
-                  Profile
+                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#000000" }}>My Projects
+
                 </Button>
               </Link>
             </div>
@@ -243,20 +243,20 @@ export default function Home() {
                 const currentIndex = getCurrentStepIndex();
                 const stepIndex = stepNum - 1; // 0-based index for logic
                 // Adjust mapping: 1=url(0), 2=script(1), 3=style(2), 4=review(3)/generate(4)
-                
+
                 let isActive = false;
                 let isCompleted = false;
 
-                if (stepNum === 1) { // URL
+                if (stepNum === 1) {// URL
                   isActive = currentIndex === 0;
                   isCompleted = currentIndex > 0;
-                } else if (stepNum === 2) { // Script
+                } else if (stepNum === 2) {// Script
                   isActive = currentIndex === 1;
                   isCompleted = currentIndex > 1;
-                } else if (stepNum === 3) { // Style
+                } else if (stepNum === 3) {// Style
                   isActive = currentIndex === 2;
                   isCompleted = currentIndex > 2;
-                } else if (stepNum === 4) { // Review/Generate
+                } else if (stepNum === 4) {// Review/Generate
                   isActive = currentIndex >= 3;
                   isCompleted = false; // Last step
                 }
@@ -265,26 +265,26 @@ export default function Home() {
                   <div key={stepNum} className="flex items-center gap-2">
                     <div
                       className={`w-10 h-10 rounded-full flex items-center justify-center font-semibold transition-all duration-300 ${
-                        isActive
-                          ? "bg-gradient-to-r from-purple-500 to-cyan-500 text-white scale-110 shadow-lg"
-                          : isCompleted
-                          ? "bg-green-500 text-white"
-                          : "bg-gray-200 text-gray-500"
-                      }`}
-                    >
+                      isActive ?
+                      "bg-gradient-to-r from-purple-500 to-cyan-500 text-white scale-110 shadow-lg" :
+                      isCompleted ?
+                      "bg-green-500 text-white" :
+                      "bg-gray-200 text-gray-500"}`
+                      }>
+
                       {isCompleted ? "✓" : stepNum}
                     </div>
-                    {stepNum < 4 && (
-                      <div
-                        className={`w-12 h-1 rounded transition-all duration-300 ${
-                          isCompleted
-                            ? "bg-green-500"
-                            : "bg-gray-200"
-                        }`}
-                      />
-                    )}
-                  </div>
-                );
+                    {stepNum < 4 &&
+                    <div
+                      className={`w-12 h-1 rounded transition-all duration-300 ${
+                      isCompleted ?
+                      "bg-green-500" :
+                      "bg-gray-200"}`
+                      } />
+
+                    }
+                  </div>);
+
               })}
             </div>
 
@@ -302,6 +302,6 @@ export default function Home() {
           </div>
         </footer>
       </div>
-    </>
-  );
+    </>);
+
 }
