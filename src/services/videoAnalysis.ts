@@ -143,7 +143,7 @@ export async function analyzeVideo({
       body: JSON.stringify({ 
         transcript,
         projectId,
-        duration: videoDuration
+        duration: videoDuration  // ✅ Fixed: use videoDuration instead of duration
       }),
     });
 
