@@ -49,37 +49,51 @@ export default async function handler(
     const output = await replicate.run("google/imagen-4-fast", {
       input: {
         prompt: prompt,
-        aspect_ratio: imagenAspectRatio, // Use aspect_ratio string, not width/height
+        aspect_ratio: imagenAspectRatio,
         output_format: "png",
         safety_tolerance: 2,
       },
     });
 
     console.log("✅ Image generated successfully");
-    console.log("Output type:", typeof output);
+    console.log("Raw output:", JSON.stringify(output, null, 2));
 
-    // Handle Replicate output which can be string, array of strings, or FileOutput objects
-    // Convert explicitly to string to avoid [object Object] issues
-    let imageUrlString = "";
-    const rawOutput = Array.isArray(output) ? output[0] : output;
+    // Handle Replicate output - it returns a FileOutput object with a url() method
+    let imageUrl = "";
     
-    if (typeof rawOutput === 'string') {
-        imageUrlString = rawOutput;
-    } else {
-        // Fallback for FileOutput or other objects -> string conversion usually gives URL
-        imageUrlString = String(rawOutput);
+    if (Array.isArray(output)) {
+      const firstOutput = output[0];
+      if (typeof firstOutput === "string") {
+        imageUrl = firstOutput;
+      } else if (firstOutput && typeof firstOutput === "object") {
+        // FileOutput object has a url() method or a toString() that returns the URL
+        imageUrl = firstOutput.toString();
+      }
+    } else if (typeof output === "string") {
+      imageUrl = output;
+    } else if (output && typeof output === "object") {
+      // FileOutput object
+      imageUrl = output.toString();
     }
-    
-    console.log("Final Image URL:", imageUrlString);
+
+    console.log("Final Image URL:", imageUrl);
+
+    if (!imageUrl || imageUrl === "[object Object]") {
+      throw new Error("Failed to extract image URL from Replicate response");
+    }
 
     return res.status(200).json({
-      imageUrl: imageUrlString,
-      prompt: prompt, // Fixed: using 'prompt' instead of undefined 'enhancedPrompt'
+      success: true,
+      imageUrl: imageUrl,
+      prompt: prompt,
       aspectRatio: aspectRatio,
     });
   } catch (error: unknown) {
-    console.error("❌ Image generation failed:", error);
+    console.error("❌ Image generation failed:");
+    console.error("Error:", error);
+    
     return res.status(500).json({
+      success: false,
       error: "Failed to generate image",
       details: error instanceof Error ? error.message : "Unknown error",
     });
