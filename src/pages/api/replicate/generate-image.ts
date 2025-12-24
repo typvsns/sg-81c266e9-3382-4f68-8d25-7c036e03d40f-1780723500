@@ -27,34 +27,46 @@ export default async function handler(
 
     // Style-specific prompt enhancements
     const stylePrompts: Record<string, string> = {
-      cinematic: "cinematic lighting, film grain, dramatic composition, movie still, professional photography",
-      minimal: "minimalist, clean, simple, modern design, white space, elegant composition",
-      vibrant: "vibrant colors, high saturation, bold, energetic, dynamic, eye-catching",
-      documentary: "documentary photography, realistic, authentic, natural lighting, photojournalism style",
-      animated: "3D render, animated style, Pixar quality, colorful, stylized, cartoon aesthetic",
-      artistic: "artistic, creative, expressive, painterly, unique perspective, artistic vision"
+      cinematic: "cinematic lighting, film grain, dramatic composition, movie still, professional photography, 8k, ultra detailed",
+      minimal: "minimalist, clean, simple, modern design, white space, elegant composition, professional",
+      vibrant: "vibrant colors, high saturation, bold, energetic, dynamic, eye-catching, colorful",
+      documentary: "documentary photography, realistic, authentic, natural lighting, photojournalism style, raw",
+      animated: "3D render, animated style, Pixar quality, colorful, stylized, cartoon aesthetic, smooth",
+      artistic: "artistic, creative, expressive, painterly, unique perspective, artistic vision, masterpiece"
     };
 
     const styleEnhancement = stylePrompts[style] || stylePrompts.cinematic;
-    const enhancedPrompt = `${prompt}, ${styleEnhancement}, high quality, professional, detailed`;
+    const enhancedPrompt = `${prompt}, ${styleEnhancement}`;
 
-    console.log("Generating image with Google Imagen 4 Fast...", {
+    // Convert aspect ratio to width/height for FLUX
+    const aspectRatioMap: Record<string, { width: number; height: number }> = {
+      "16:9": { width: 1344, height: 768 },
+      "9:16": { width: 768, height: 1344 },
+      "1:1": { width: 1024, height: 1024 },
+      "4:3": { width: 1152, height: 896 },
+      "3:4": { width: 896, height: 1152 }
+    };
+
+    const dimensions = aspectRatioMap[aspectRatio] || aspectRatioMap["16:9"];
+
+    console.log("Generating image with FLUX.1 [schnell]...", {
       prompt: enhancedPrompt,
       aspectRatio,
+      dimensions,
       style
     });
 
-    // Use Google Imagen 4 Fast model
+    // Use FLUX.1 [schnell] - fast, high-quality model
     const output = await replicate.run(
-      "google-deepmind/imagen-4-fast:b3bb2c7f0b8b97fe5297ea7167e7d0f9f05e9f5e3c9f3e5c3f5e9e5c3f5e9e5c",
+      "black-forest-labs/flux-schnell",
       {
         input: {
           prompt: enhancedPrompt,
-          aspect_ratio: aspectRatio,
-          output_format: "jpg",
-          output_quality: 90,
-          safety_tolerance: 2,
-          prompt_upsampling: true
+          width: dimensions.width,
+          height: dimensions.height,
+          num_inference_steps: 4,
+          output_format: "webp",
+          output_quality: 90
         }
       }
     ) as unknown as string | string[];
@@ -73,10 +85,10 @@ export default async function handler(
     });
 
   } catch (error: any) {
-    console.error("Error generating image with Imagen 4 Fast:", error);
+    console.error("Error generating image with FLUX:", error);
     
     res.status(500).json({
-      error: "Failed to generate image with Imagen 4 Fast",
+      error: "Failed to generate image with FLUX",
       details: error.message || "Unknown error occurred"
     });
   }
