@@ -81,6 +81,11 @@ export default async function handler(
   try {
     // Generate enhanced script and scenes using OpenAI
     console.log("💬 Calling OpenAI to generate enhanced script...");
+    console.log("📊 Input parameters:");
+    console.log("   - Transcript length:", transcript.length);
+    console.log("   - Duration:", duration, "seconds");
+    console.log("   - Scene range:", minScenes, "-", maxScenes);
+    console.log("   - Transcript preview:", transcript.substring(0, 300));
     
     const completion = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -191,6 +196,10 @@ Respond with ONLY valid JSON, no markdown.`,
 
     const content = completion.choices[0]?.message?.content || "";
     console.log("✅ OpenAI response received");
+    console.log("📊 OpenAI response details:");
+    console.log("   - Content length:", content.length);
+    console.log("   - Content preview (first 500 chars):", content.substring(0, 500));
+    console.log("   - Content preview (last 200 chars):", content.substring(content.length - 200));
 
     // Parse JSON response
     let parsedContent;

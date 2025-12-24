@@ -161,6 +161,13 @@ export async function analyzeVideo({
 
     const scriptData = await scriptResponse.json();
     console.log("✅ Enhanced script generated successfully");
+    console.log("═══════════════════════════════════════════════════════");
+    console.log("📝 AI SCRIPT GENERATION RESULT:");
+    console.log("   Generated script length:", scriptData.generatedScript?.length || 0);
+    console.log("   Number of scenes:", scriptData.scenes?.length || 0);
+    console.log("   Generated script preview:", scriptData.generatedScript?.substring(0, 200) || "MISSING");
+    console.log("   Metadata:", scriptData.metadata);
+    console.log("═══════════════════════════════════════════════════════");
 
     return {
       originalScript: transcript,
