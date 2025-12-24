@@ -29,7 +29,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   const [analysisProgress, setAnalysisProgress] = useState<AnalysisProgress>({
     stage: "analyzing",
     message: "Initializing...",
-    progress: 0,
+    progress: 0
   });
   const [error, setError] = useState("");
 
@@ -59,45 +59,45 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
     setIsAnalyzing(true);
     setError("");
-    
+
     // Stage 1: Analyzing Video (0-25%)
     setAnalysisProgress({
       stage: "analyzing",
       message: "Analyzing video content...",
-      progress: 10,
+      progress: 10
     });
 
     try {
       // Create project in database first
       const project = await createProject(url, platform);
-      
+
       // Simulate fetching video data
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
       setAnalysisProgress({
         stage: "analyzing",
         message: "Extracting audio and visuals...",
-        progress: 25,
+        progress: 25
       });
 
       // Stage 2: Generating Script (25-50%)
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setAnalysisProgress({
         stage: "script",
         message: "Generating script from video content...",
-        progress: 35,
+        progress: 35
       });
 
       // Make API call to analyze script
       const response = await fetch("/api/ai/analyze-script", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
           videoUrl: url,
           platform,
-          aspectRatio,
-        }),
+          aspectRatio
+        })
       });
 
       if (!response.ok) {
@@ -107,36 +107,36 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       setAnalysisProgress({
         stage: "script",
         message: "Script generated successfully!",
-        progress: 50,
+        progress: 50
       });
 
       const data = await response.json();
 
       // Stage 3: Generating Scenes (50-75%)
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setAnalysisProgress({
         stage: "scenes",
         message: "Breaking down script into scenes...",
-        progress: 60,
+        progress: 60
       });
 
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
       setAnalysisProgress({
         stage: "scenes",
         message: "Analyzing scene transitions...",
-        progress: 75,
+        progress: 75
       });
 
       // Stage 4: Generating Images (75-100%)
       setAnalysisProgress({
         stage: "images",
         message: "Generating scene images...",
-        progress: 76,
+        progress: 76
       });
 
       const scenes = data.scenes || [];
       const scenesWithImages = [];
-      
+
       // Generate images in parallel with progress updates
       let completedImages = 0;
       const totalScenes = scenes.length;
@@ -145,17 +145,17 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       const imagePromises = scenes.map(async (scene: any, index: number) => {
         try {
           // Add a small delay for stagger effect to avoid rate limits
-          await new Promise(resolve => setTimeout(resolve, index * 500));
-          
+          await new Promise((resolve) => setTimeout(resolve, index * 500));
+
           const imageUrl = await generateImage({
             prompt: scene.visualDescription,
-            aspectRatio,
+            aspectRatio
           });
-          
+
           completedImages++;
-          const currentProgress = 76 + Math.floor((completedImages / totalScenes) * 20);
-          
-          setAnalysisProgress(prev => ({
+          const currentProgress = 76 + Math.floor(completedImages / totalScenes * 20);
+
+          setAnalysisProgress((prev) => ({
             ...prev,
             stage: "images",
             message: `Generating image ${completedImages} of ${totalScenes}...`,
@@ -175,7 +175,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       setAnalysisProgress({
         stage: "images",
         message: "Finalizing visual assets...",
-        progress: 98,
+        progress: 98
       });
 
       // Update project in database with analysis results
@@ -187,23 +187,23 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       );
 
       // Complete
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise((resolve) => setTimeout(resolve, 500));
       setAnalysisProgress({
         stage: "complete",
         message: "Analysis complete!",
-        progress: 100,
+        progress: 100
       });
 
       // Wait a moment before transitioning
-      await new Promise(resolve => setTimeout(resolve, 800));
-      
+      await new Promise((resolve) => setTimeout(resolve, 800));
+
       onAnalysisComplete({
         ...data,
         projectId: project.id,
         scenes: processedScenes,
         videoUrl: url,
         platform,
-        aspectRatio,
+        aspectRatio
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to analyze video");
@@ -248,47 +248,47 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
   return (
     <div className="space-y-8">
-      {!isAnalyzing ? (
-        <>
+      {!isAnalyzing ?
+      <>
           {/* Platform Selection */}
           <div className="space-y-4">
             <Label className="text-lg font-semibold">Select Platform</Label>
             <div className="grid grid-cols-3 gap-4">
               <Button
-                variant={platform === "youtube" ? "default" : "outline"}
-                className={`h-24 flex flex-col gap-2 ${
-                  platform === "youtube"
-                    ? "bg-red-600 hover:bg-red-700"
-                    : "hover:bg-red-50"
-                }`}
-                onClick={() => setPlatform("youtube")}
-              >
+              variant={platform === "youtube" ? "default" : "outline"}
+              className={`h-24 flex flex-col gap-2 ${
+              platform === "youtube" ?
+              "bg-red-600 hover:bg-red-700" :
+              "hover:bg-red-50"}`
+              }
+              onClick={() => setPlatform("youtube")}>
+
                 <Youtube className="w-8 h-8" />
                 <span className="text-sm font-medium">YouTube</span>
               </Button>
 
               <Button
-                variant={platform === "instagram" ? "default" : "outline"}
-                className={`h-24 flex flex-col gap-2 ${
-                  platform === "instagram"
-                    ? "bg-gradient-to-br from-purple-600 via-pink-600 to-orange-600 hover:opacity-90"
-                    : "hover:bg-pink-50"
-                }`}
-                onClick={() => setPlatform("instagram")}
-              >
+              variant={platform === "instagram" ? "default" : "outline"}
+              className={`h-24 flex flex-col gap-2 ${
+              platform === "instagram" ?
+              "bg-gradient-to-br from-purple-600 via-pink-600 to-orange-600 hover:opacity-90" :
+              "hover:bg-pink-50"}`
+              }
+              onClick={() => setPlatform("instagram")}>
+
                 <Instagram className="w-8 h-8" />
                 <span className="text-sm font-medium">Instagram</span>
               </Button>
 
               <Button
-                variant={platform === "tiktok" ? "default" : "outline"}
-                className={`h-24 flex flex-col gap-2 ${
-                  platform === "tiktok"
-                    ? "bg-black hover:bg-gray-800"
-                    : "hover:bg-gray-50"
-                }`}
-                onClick={() => setPlatform("tiktok")}
-              >
+              variant={platform === "tiktok" ? "default" : "outline"}
+              className={`h-24 flex flex-col gap-2 ${
+              platform === "tiktok" ?
+              "bg-black hover:bg-gray-800" :
+              "hover:bg-gray-50"}`
+              }
+              onClick={() => setPlatform("tiktok")}>
+
                 <Music2 className="w-8 h-8" />
                 <span className="text-sm font-medium">TikTok</span>
               </Button>
@@ -301,13 +301,13 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
               Video URL
             </Label>
             <Input
-              id="video-url"
-              type="url"
-              placeholder="Paste your video URL here..."
-              value={url}
-              onChange={(e) => handleUrlChange(e.target.value)}
-              className="h-12 text-base"
-            />
+            id="video-url"
+            type="url"
+            placeholder="Paste your video URL here..."
+            value={url}
+            onChange={(e) => handleUrlChange(e.target.value)}
+            className="h-12 text-base" />
+
             {error && <p className="text-sm text-red-600">{error}</p>}
           </div>
 
@@ -316,10 +316,10 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             <Label className="text-lg font-semibold">Output Dimensions</Label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Button
-                variant={aspectRatio === "9:16" ? "default" : "outline"}
-                className="h-32 flex flex-col gap-3"
-                onClick={() => setAspectRatio("9:16")}
-              >
+              variant={aspectRatio === "9:16" ? "default" : "outline"}
+              className="h-32 flex flex-col gap-3"
+              onClick={() => setAspectRatio("9:16")}>
+
                 <Smartphone className="w-12 h-12 text-purple-900" />
                 <div className="text-center">
                   <div className="font-semibold text-base">Vertical</div>
@@ -328,10 +328,10 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
               </Button>
 
               <Button
-                variant={aspectRatio === "16:9" ? "default" : "outline"}
-                className="h-32 flex flex-col gap-3"
-                onClick={() => setAspectRatio("16:9")}
-              >
+              variant={aspectRatio === "16:9" ? "default" : "outline"}
+              className="h-32 flex flex-col gap-3"
+              onClick={() => setAspectRatio("16:9")}>
+
                 <Monitor className="w-12 h-12 text-purple-900" />
                 <div className="text-center">
                   <div className="font-semibold text-base">Horizontal</div>
@@ -340,10 +340,10 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
               </Button>
 
               <Button
-                variant={aspectRatio === "1:1" ? "default" : "outline"}
-                className="h-32 flex flex-col gap-3"
-                onClick={() => setAspectRatio("1:1")}
-              >
+              variant={aspectRatio === "1:1" ? "default" : "outline"}
+              className="h-32 flex flex-col gap-3"
+              onClick={() => setAspectRatio("1:1")}>
+
                 <Square className="w-12 h-12 text-purple-900" />
                 <div className="text-center">
                   <div className="font-semibold text-base">Square</div>
@@ -355,16 +355,16 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
           {/* Analyze Button */}
           <Button
-            onClick={handleAnalyze}
-            className="w-full h-14 text-lg font-semibold bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
-            disabled={!url.trim() || isAnalyzing}
-          >
+          onClick={handleAnalyze}
+          className="w-full h-14 text-lg font-semibold bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+          disabled={!url.trim() || isAnalyzing}>
+
             Analyze Video
           </Button>
-        </>
-      ) : (
-        /* Analysis Progress */
-        <Card className="p-8 space-y-6 bg-gradient-to-br from-slate-50 to-white border-2">
+        </> : (
+
+      /* Analysis Progress */
+      <Card className="p-8 space-y-6 bg-gradient-to-br from-slate-50 to-white border-2">
           <div className="text-center space-y-4">
             <div className="text-6xl animate-pulse">{getStageIcon()}</div>
             <h3 className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent">
@@ -383,9 +383,9 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             </div>
             <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-purple-500 to-cyan-500 rounded-full transition-all duration-500 ease-out"
-                style={{ width: `${analysisProgress.progress}%` }}
-              />
+              className="h-full bg-gradient-to-r from-purple-500 to-cyan-500 rounded-full transition-all duration-500 ease-out"
+              style={{ width: `${analysisProgress.progress}%` }} />
+
             </div>
             <p className="text-xs text-gray-600 italic">
               Stage: {analysisProgress.stage}
@@ -395,55 +395,55 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
           {/* Stage Indicators */}
           <div className="grid grid-cols-4 gap-2 pt-4">
             <div
-              className={`p-3 rounded-lg text-center transition-all ${
-                ["analyzing", "script", "scenes", "images", "complete"].includes(
-                  analysisProgress.stage
-                )
-                  ? "bg-blue-100 border-2 border-blue-500"
-                  : "bg-gray-100"
-              }`}
-            >
+            className={`p-3 rounded-lg text-center transition-all ${
+            ["analyzing", "script", "scenes", "images", "complete"].includes(
+              analysisProgress.stage
+            ) ?
+            "bg-blue-100 border-2 border-blue-500" :
+            "bg-gray-100"}`
+            }>
+
               <div className="text-2xl mb-1">🎬</div>
-              <div className="text-xs font-medium">Analyzing</div>
+              <div className="text-xs font-medium" style={{ color: "#000000" }}>Analyzing</div>
             </div>
 
             <div
-              className={`p-3 rounded-lg text-center transition-all ${
-                ["script", "scenes", "images", "complete"].includes(
-                  analysisProgress.stage
-                )
-                  ? "bg-purple-100 border-2 border-purple-500"
-                  : "bg-gray-100"
-              }`}
-            >
+            className={`p-3 rounded-lg text-center transition-all ${
+            ["script", "scenes", "images", "complete"].includes(
+              analysisProgress.stage
+            ) ?
+            "bg-purple-100 border-2 border-purple-500" :
+            "bg-gray-100"}`
+            }>
+
               <div className="text-2xl mb-1">📝</div>
-              <div className="text-xs font-medium">Script</div>
+              <div className="text-xs font-medium" style={{ color: "#000000" }}>Analyzing</div>
             </div>
 
             <div
-              className={`p-3 rounded-lg text-center transition-all ${
-                ["scenes", "images", "complete"].includes(analysisProgress.stage)
-                  ? "bg-cyan-100 border-2 border-cyan-500"
-                  : "bg-gray-100"
-              }`}
-            >
+            className={`p-3 rounded-lg text-center transition-all ${
+            ["scenes", "images", "complete"].includes(analysisProgress.stage) ?
+            "bg-cyan-100 border-2 border-cyan-500" :
+            "bg-gray-100"}`
+            }>
+
               <div className="text-2xl mb-1">🎞️</div>
-              <div className="text-xs font-medium">Scenes</div>
+              <div className="text-xs font-medium" style={{ color: "#000000" }}>Script</div>
             </div>
 
             <div
-              className={`p-3 rounded-lg text-center transition-all ${
-                ["images", "complete"].includes(analysisProgress.stage)
-                  ? "bg-green-100 border-2 border-green-500"
-                  : "bg-gray-100"
-              }`}
-            >
+            className={`p-3 rounded-lg text-center transition-all ${
+            ["images", "complete"].includes(analysisProgress.stage) ?
+            "bg-green-100 border-2 border-green-500" :
+            "bg-gray-100"}`
+            }>
+
               <div className="text-2xl mb-1">🖼️</div>
-              <div className="text-xs font-medium">Images</div>
+              <div className="text-xs font-medium" style={{ color: "#000000" }}>Scenes</div>
             </div>
           </div>
-        </Card>
-      )}
-    </div>
-  );
+        </Card>)
+      }
+    </div>);
+
 }

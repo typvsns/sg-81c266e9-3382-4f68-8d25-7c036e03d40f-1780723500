@@ -177,3 +177,13 @@ p {
 .glass-effect {
   @apply bg-white/10 backdrop-blur-md border border-white/20;
 }
+
+/* Header styling */
+header {
+  background-color: #bbbbbb !important;
+}
+
+/* Footer styling */
+footer {
+  background-color: #bbbbbb !important;
+}
