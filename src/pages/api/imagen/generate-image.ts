@@ -90,20 +90,39 @@ export default async function handler(
         // Remove any trailing empty lines
         fixedKey = fixedKey.replace(/\n+$/, '\n');
         
+        // Reconstruct key with proper line lengths
+        const lines = fixedKey.split('\n');
+        if (lines.length > 2 && lines[0].includes('BEGIN PRIVATE KEY')) {
+          const header = lines[0];
+          const footer = lines[lines.length - 1];
+          
+          // Extract all body content (everything between header and footer)
+          const bodyLines = lines.slice(1, -1).filter(line => !line.includes('END PRIVATE KEY'));
+          const bodyContent = bodyLines.join('');
+          
+          // Reconstruct with exactly 64 chars per line
+          const reconstructedBody: string[] = [];
+          for (let i = 0; i < bodyContent.length; i += 64) {
+            reconstructedBody.push(bodyContent.substring(i, i + 64));
+          }
+          
+          // Reassemble the key
+          fixedKey = [header, ...reconstructedBody, footer].join('\n');
+        }
+        
         credentials.private_key = fixedKey;
         
         // Validate key structure
-        const lines = fixedKey.split('\n');
+        const finalLines = fixedKey.split('\n');
         console.log("✅ Private key processed");
-        console.log("Total lines:", lines.length);
-        console.log("First line:", lines[0]);
-        console.log("Last line:", lines[lines.length - 1]);
+        console.log("Total lines:", finalLines.length);
+        console.log("First line:", finalLines[0]);
+        console.log("Last line:", finalLines[finalLines.length - 1]);
         
         // Check if any body lines have incorrect lengths
-        for (let i = 1; i < lines.length - 1; i++) {
-          if (lines[i] && lines[i].length !== 64 && lines[i].length > 0) {
-            console.warn(`⚠️ Line ${i + 1} has unusual length: ${lines[i].length} chars`);
-            console.warn(`⚠️ Line ${i + 1} content: ${lines[i]}`);
+        for (let i = 1; i < finalLines.length - 1; i++) {
+          if (finalLines[i] && finalLines[i].length !== 64 && finalLines[i].length > 0) {
+            console.warn(`⚠️ Line ${i + 1} has unusual length: ${finalLines[i].length} chars`);
           }
         }
       }

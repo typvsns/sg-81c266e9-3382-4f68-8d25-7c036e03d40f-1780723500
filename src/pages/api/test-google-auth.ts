@@ -26,19 +26,14 @@ export default async function handler(
     
     // Fix private key
     let privateKey = credentials.private_key;
-    console.log("Private key type:", typeof privateKey);
-    console.log("Private key length:", privateKey?.length);
-    console.log("Private key first 100 chars:", privateKey?.substring(0, 100));
     
     // Remove any \r characters
     privateKey = privateKey.replace(/\r/g, '');
     
     // Check if we have literal \n or actual newlines
     const hasLiteralBackslashN = privateKey.includes('\\n');
-    const hasActualNewlines = privateKey.includes('\n');
     
     console.log("Has literal \\n:", hasLiteralBackslashN);
-    console.log("Has actual newlines:", hasActualNewlines);
     
     // Only replace literal \n with actual newlines if needed
     if (hasLiteralBackslashN) {
@@ -49,23 +44,41 @@ export default async function handler(
     // Remove any trailing empty lines
     privateKey = privateKey.replace(/\n+$/, '\n');
     
-    const lines = privateKey.split("\n");
-    console.log("Split into", lines.length, "lines");
-    console.log("First line:", lines[0]);
-    console.log("Second line length:", lines[1]?.length);
-    console.log("Second line:", lines[1]);
-    console.log("Last line:", lines[lines.length - 1]);
-    
-    // Print all line lengths to diagnose the issue
-    console.log("\nAll line lengths:");
-    lines.forEach((line, i) => {
-      const warning = (i > 0 && i < lines.length - 1 && line.length !== 64 && line.length > 0) ? ' ⚠️ WRONG LENGTH' : '';
-      console.log(`Line ${i + 1}: ${line.length} chars${warning}`);
-      if (warning) {
-        console.log(`Line ${i + 1} content: ${line}`);
-        // Show character codes for the problematic line
-        console.log(`Line ${i + 1} char codes:`, line.split('').map((c, idx) => `[${idx}]=${c.charCodeAt(0)}`).join(' '));
+    // Reconstruct key with proper line lengths
+    const lines = privateKey.split('\n');
+    if (lines.length > 2 && lines[0].includes('BEGIN PRIVATE KEY')) {
+      const header = lines[0];
+      const footer = lines[lines.length - 1];
+      
+      // Extract all body content (everything between header and footer)
+      const bodyLines = lines.slice(1, -1).filter(line => !line.includes('END PRIVATE KEY'));
+      const bodyContent = bodyLines.join('');
+      
+      console.log("Body content length:", bodyContent.length);
+      
+      // Reconstruct with exactly 64 chars per line
+      const reconstructedBody: string[] = [];
+      for (let i = 0; i < bodyContent.length; i += 64) {
+        reconstructedBody.push(bodyContent.substring(i, i + 64));
       }
+      
+      console.log("Reconstructed body lines:", reconstructedBody.length);
+      
+      // Reassemble the key
+      privateKey = [header, ...reconstructedBody, footer].join('\n');
+    }
+    
+    const finalLines = privateKey.split('\n');
+    console.log("\n✅ Final key structure:");
+    console.log("Total lines:", finalLines.length);
+    console.log("First line:", finalLines[0]);
+    console.log("Last line:", finalLines[finalLines.length - 1]);
+    
+    // Print all line lengths
+    console.log("\nAll line lengths:");
+    finalLines.forEach((line, i) => {
+      const warning = (i > 0 && i < finalLines.length - 1 && line.length !== 64 && line.length > 0) ? ' ⚠️ WRONG LENGTH' : '';
+      console.log(`Line ${i + 1}: ${line.length} chars${warning}`);
     });
     
     // The key should start with -----BEGIN and end with -----END
