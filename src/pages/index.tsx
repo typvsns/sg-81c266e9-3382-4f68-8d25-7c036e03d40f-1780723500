@@ -42,18 +42,19 @@ export default function Home() {
   const getCurrentStepIndex = () => STEPS.indexOf(currentStep);
 
   const handleAnalysisComplete = async (data: any) => {
-    const { videoUrl, platform, aspectRatio, scenes, originalScript, generatedScript, metadata, projectId } = data;
+    const { videoUrl, platform, aspectRatio, scenes, originalScript, generatedScript, metadata, projectId, imageStyle } = data;
 
     console.log("🎯 INDEX.TSX - handleAnalysisComplete called");
     console.log("📊 Received data keys:", Object.keys(data));
-    console.log("📝 originalScript length:", originalScript?.length || 0);
-    console.log("📝 originalScript preview:", originalScript?.substring(0, 100));
-    console.log("✨ generatedScript length:", generatedScript?.length || 0);
-    console.log("✨ generatedScript preview:", generatedScript?.substring(0, 100));
-    console.log("🎬 scenes count:", scenes?.length || 0);
+    console.log("🎨 Received imageStyle:", imageStyle);
 
     setSelectedAspectRatio(aspectRatio);
-    setSelectedStyles((prev) => ({ ...prev, aspectRatio }));
+    // Update styles with the imageStyle selected in step 1
+    setSelectedStyles((prev) => ({ 
+      ...prev, 
+      aspectRatio,
+      imageStyle: imageStyle || "cinematic"
+    }));
 
     // Project is already created in the component, we just need to set state
     // If projectId is passed, we fetch the fresh project data or just construct it

@@ -25,7 +25,8 @@ interface AnalysisProgress {
 export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   const [url, setUrl] = useState("");
   const [platform, setPlatform] = useState<Platform>("youtube");
-  const [aspectRatio, setAspectRatio] = useState<AspectRatio>("9:16");
+  const [aspectRatio, setAspectRatio] = useState<"9:16" | "16:9" | "1:1">("9:16");
+  const [imageStyle, setImageStyle] = useState<string>("cinematic");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState<AnalysisProgress>({
     stage: "analyzing",
@@ -192,7 +193,8 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         scenes: processedScenes,
         videoUrl: url,
         platform,
-        aspectRatio
+        aspectRatio,
+        imageStyle
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to analyze video");
@@ -339,6 +341,36 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
                   <div className="text-sm text-muted-foreground">1:1 (Feed)</div>
                 </div>
               </Button>
+            </div>
+          </div>
+
+          {/* Image Style Selection */}
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Visual Aesthetic for Generated Scenes
+            </label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {[
+                { value: "cinematic", label: "Cinematic", desc: "Film-like, dramatic" },
+                { value: "minimal", label: "Minimal", desc: "Clean, simple" },
+                { value: "vibrant", label: "Vibrant", desc: "Bold, colorful" },
+                { value: "documentary", label: "Documentary", desc: "Realistic, authentic" },
+                { value: "animated", label: "Animated", desc: "Illustrated, stylized" },
+                { value: "artistic", label: "Artistic", desc: "Creative, abstract" },
+              ].map((style) => (
+                <button
+                  key={style.value}
+                  onClick={() => setImageStyle(style.value)}
+                  className={`p-4 rounded-lg border-2 transition-all text-left ${
+                    imageStyle === style.value
+                      ? "border-cyan-400 bg-cyan-400/10"
+                      : "border-white/20 bg-white/5 hover:border-white/40"
+                  }`}
+                >
+                  <div className="font-medium text-white">{style.label}</div>
+                  <div className="text-xs text-white/60 mt-1">{style.desc}</div>
+                </button>
+              ))}
             </div>
           </div>
 

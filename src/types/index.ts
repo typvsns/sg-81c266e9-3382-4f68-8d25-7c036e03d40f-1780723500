@@ -105,3 +105,14 @@ export interface VideoGenerationRequest {
   captionPosition: string;
   captionSize: string;
 }
+
+export interface VideoAnalysisResult {
+  platform: "youtube" | "instagram" | "tiktok";
+  videoUrl: string;
+  transcript: string;
+  duration: number;
+  generatedScript: string;
+  scenes: Scene[];
+  aspectRatio: "9:16" | "16:9" | "1:1";
+  imageStyle: string; // Add image style from front page
+}

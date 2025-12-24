@@ -200,11 +200,15 @@ export function ScriptEditor({
           </TabsContent>
 
           <TabsContent value="original" className="space-y-4 mt-4">
-            <div className="relative">
-              <Textarea
-                value={originalScript || "No original script available"}
+            {/* Original Script */}
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Original Script
+              </label>
+              <textarea
+                value={originalScript}
                 readOnly
-                className="min-h-[400px] font-mono text-sm resize-none bg-gray-50"
+                className="w-full h-64 p-4 bg-black text-white rounded-lg resize-none font-mono text-sm border border-gray-700"
               />
             </div>
             <div className="flex items-center gap-2 text-sm text-gray-600">

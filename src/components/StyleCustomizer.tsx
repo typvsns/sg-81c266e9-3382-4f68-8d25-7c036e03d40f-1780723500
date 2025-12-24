@@ -1,461 +1,206 @@
-import { useState, useEffect, useRef } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Play, Pause, Loader2 } from "lucide-react";
-import { StyleOptions, CaptionStyle, AspectRatio, ImageStyle, VoiceoverStyle, MusicStyle } from "@/types";
-import { getVoicePreview } from "@/services/voicePreviewService";
-import { getSampleMusicUrl } from "@/services/musicGenerationService";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { StyleOptions } from "@/types";
 
 interface StyleCustomizerProps {
-  initialStyles: StyleOptions;
   onConfirm: (styles: StyleOptions) => void;
   onBack: () => void;
+  initialStyles: StyleOptions;
 }
 
-export function StyleCustomizer({ initialStyles, onConfirm, onBack }: StyleCustomizerProps) {
-  const [styles, setStyles] = useState<StyleOptions>(initialStyles);
-
-  // Audio playback state
-  const [playingVoice, setPlayingVoice] = useState<string | null>(null);
-  const [playingMusic, setPlayingMusic] = useState<string | null>(null);
-  const [loadingVoice, setLoadingVoice] = useState<string | null>(null);
-  const [loadingMusic, setLoadingMusic] = useState<string | null>(null);
-  
-  const voiceAudioRef = useRef<HTMLAudioElement | null>(null);
-  const musicAudioRef = useRef<HTMLAudioElement | null>(null);
-
-  // Cleanup audio on unmount
-  useEffect(() => {
-    return () => {
-      if (voiceAudioRef.current) {
-        voiceAudioRef.current.pause();
-        voiceAudioRef.current = null;
-      }
-      if (musicAudioRef.current) {
-        musicAudioRef.current.pause();
-        musicAudioRef.current = null;
-      }
-    };
-  }, []);
-
-  const handleVoicePreview = async (voiceStyle: string) => {
-    // Stop music if playing
-    if (musicAudioRef.current) {
-      musicAudioRef.current.pause();
-      setPlayingMusic(null);
-    }
-
-    // If same voice is playing, pause it
-    if (playingVoice === voiceStyle) {
-      voiceAudioRef.current?.pause();
-      setPlayingVoice(null);
-      return;
-    }
-
-    // Stop current voice if any
-    if (voiceAudioRef.current) {
-      voiceAudioRef.current.pause();
-    }
-
-    setLoadingVoice(voiceStyle);
-
-    try {
-      // Get voice preview from ElevenLabs
-      const result = await getVoicePreview(voiceStyle);
-
-      if (result.success && result.audioUrl) {
-        const audio = new Audio(result.audioUrl);
-        voiceAudioRef.current = audio;
-
-        audio.onended = () => setPlayingVoice(null);
-        audio.onerror = () => {
-          console.error("Error playing voice preview");
-          setPlayingVoice(null);
-        };
-
-        await audio.play();
-        setPlayingVoice(voiceStyle);
-      } else {
-        console.error("Failed to get voice preview:", result.error);
-      }
-    } catch (error) {
-      console.error("Error playing voice preview:", error);
-    } finally {
-      setLoadingVoice(null);
-    }
-  };
-
-  const handleMusicPreview = async (musicStyle: string) => {
-    if (musicStyle === "none") return;
-
-    // Stop voice if playing
-    if (voiceAudioRef.current) {
-      voiceAudioRef.current.pause();
-      setPlayingVoice(null);
-    }
-
-    // If same music is playing, pause it
-    if (playingMusic === musicStyle) {
-      musicAudioRef.current?.pause();
-      setPlayingMusic(null);
-      return;
-    }
-
-    // Stop current music if any
-    if (musicAudioRef.current) {
-      musicAudioRef.current.pause();
-    }
-
-    setLoadingMusic(musicStyle);
-
-    try {
-      // Use sample music for preview (AI generation will be used for final video)
-      const audioUrl = getSampleMusicUrl(musicStyle);
-      
-      const audio = new Audio(audioUrl);
-      musicAudioRef.current = audio;
-
-      audio.onended = () => setPlayingMusic(null);
-      audio.onerror = () => {
-        console.error("Error playing music preview");
-        setPlayingMusic(null);
-      };
-
-      await audio.play();
-      setPlayingMusic(musicStyle);
-    } catch (error) {
-      console.error("Error playing music preview:", error);
-    } finally {
-      setLoadingMusic(null);
-    }
-  };
+export function StyleCustomizer({
+  onConfirm,
+  onBack,
+  initialStyles,
+}: StyleCustomizerProps) {
+  const [voiceStyle, setVoiceStyle] = useState<string>(initialStyles.voiceoverStyle || "professional");
+  const [music, setMusic] = useState<string>(initialStyles.music || "upbeat");
+  const [captionStyle, setCaptionStyle] = useState<string>(initialStyles.captionStyle || "bold");
+  const [captionPosition, setCaptionPosition] = useState<string>(initialStyles.captionPosition || "bottom");
+  const [captionSize, setCaptionSize] = useState<string>(initialStyles.captionSize || "medium");
 
   const handleContinue = () => {
-    // Stop any playing audio
-    if (voiceAudioRef.current) {
-      voiceAudioRef.current.pause();
-    }
-    if (musicAudioRef.current) {
-      musicAudioRef.current.pause();
-    }
-    onConfirm(styles);
+    onConfirm({
+      imageStyle: initialStyles.imageStyle, // Preserve the image style from step 1
+      voiceoverStyle: voiceStyle as any,
+      music: music as any,
+      captionStyle: captionStyle as any,
+      captionPosition: captionPosition as any,
+      captionSize: captionSize as any,
+      aspectRatio: initialStyles.aspectRatio, // Preserve aspect ratio from step 1
+    });
   };
 
-  const imageStyles = [
-    { value: "cinematic", label: "Cinematic", description: "Dramatic lighting and depth" },
-    { value: "minimal", label: "Minimal", description: "Clean and simple visuals" },
-    { value: "vibrant", label: "Vibrant", description: "Bold colors and energy" },
-    { value: "documentary", label: "Documentary", description: "Realistic and authentic" },
-    { value: "animated", label: "Animated", description: "Illustrated and artistic" },
-    { value: "artistic", label: "Artistic", description: "Creative and expressive" },
-  ];
-
-  const voiceStyles = [
-    { value: "professional", label: "Professional", description: "Clear and authoritative" },
-    { value: "energetic", label: "Energetic", description: "Upbeat and dynamic" },
-    { value: "calm", label: "Calm", description: "Soothing and relaxed" },
-    { value: "dramatic", label: "Dramatic", description: "Intense and powerful" },
-    { value: "casual", label: "Casual", description: "Friendly and conversational" },
-    { value: "authoritative", label: "Authoritative", description: "Commanding and confident" },
-  ];
-
-  const musicStyles = [
-    { value: "upbeat", label: "Upbeat", description: "Energetic and positive" },
-    { value: "ambient", label: "Ambient", description: "Atmospheric background" },
-    { value: "epic", label: "Epic", description: "Grand and cinematic" },
-    { value: "chill", label: "Chill", description: "Relaxed and laid-back" },
-    { value: "corporate", label: "Corporate", description: "Professional and motivational" },
-    { value: "none", label: "No Music", description: "Voiceover only" },
-  ];
-
-  const captionStyles: { value: CaptionStyle; label: string; description: string }[] = [
-    { value: "bold", label: "Bold", description: "Strong and impactful" },
-    { value: "minimal", label: "Minimal", description: "Subtle and clean" },
-    { value: "outlined", label: "Outlined", description: "Clear visibility" },
-    { value: "animated", label: "Animated", description: "Dynamic appearance" },
-  ];
-
-  const aspectRatios = [
-    { value: "16:9", label: "16:9 Landscape", description: "YouTube, landscape" },
-    { value: "9:16", label: "9:16 Portrait", description: "TikTok, Reels, Stories" },
-    { value: "1:1", label: "1:1 Square", description: "Instagram posts" },
-  ];
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 py-12 px-4">
-      <div className="max-w-4xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold mb-2 bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']">
-            Customize Your Video Style
-          </h1>
-          <p className="text-gray-600">
-            Choose visual style, voiceover, music, and caption preferences
-          </p>
-        </div>
+    <div className="w-full max-w-4xl mx-auto">
+      {/* Main Content with Gradient Background */}
+      <div className="bg-gradient-to-br from-purple-900/40 via-blue-900/40 to-cyan-900/40 backdrop-blur-sm rounded-2xl p-8 shadow-2xl border border-white/10">
+        <h2 className="text-3xl font-bold text-white mb-2">
+          Customize Your Video Style
+        </h2>
+        <p className="text-white/70 mb-8">
+          Choose voiceover, music, and caption preferences
+        </p>
 
-        <div className="bg-white rounded-2xl shadow-xl p-8 space-y-8">
-          {/* Aspect Ratio Selection */}
-          <div className="space-y-4">
-            <div>
-              <Label className="text-lg font-semibold">📐 Aspect Ratio</Label>
-              <p className="text-sm text-gray-600 mt-1">Choose video dimensions</p>
-            </div>
-            <RadioGroup
-              value={styles.aspectRatio}
-              onValueChange={(value) => setStyles({ ...styles, aspectRatio: value as AspectRatio })}
-              className="grid grid-cols-1 md:grid-cols-3 gap-4"
-            >
-              {aspectRatios.map((ratio) => (
-                <div key={ratio.value} className="relative">
-                  <RadioGroupItem
-                    value={ratio.value}
-                    id={`ratio-${ratio.value}`}
-                    className="peer sr-only"
-                  />
-                  <Label
-                    htmlFor={`ratio-${ratio.value}`}
-                    className="flex flex-col p-4 rounded-lg border-2 cursor-pointer transition-all peer-data-[state=checked]:border-purple-500 peer-data-[state=checked]:bg-purple-50 hover:border-purple-300"
-                  >
-                    <span className="font-medium text-gray-900">{ratio.label}</span>
-                    <span className="text-sm text-gray-600 mt-1">{ratio.description}</span>
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
-          </div>
-
-          {/* Image Style */}
-          <div className="space-y-4">
-            <div>
-              <Label className="text-lg font-semibold">🎨 Image Style</Label>
-              <p className="text-sm text-gray-600 mt-1">Visual aesthetic for generated scenes</p>
-            </div>
-            <RadioGroup
-              value={styles.imageStyle}
-              onValueChange={(value) => setStyles({ ...styles, imageStyle: value as ImageStyle })}
-              className="grid grid-cols-1 md:grid-cols-2 gap-4"
-            >
-              {imageStyles.map((style) => (
-                <div key={style.value} className="relative">
-                  <RadioGroupItem
-                    value={style.value}
-                    id={`image-${style.value}`}
-                    className="peer sr-only"
-                  />
-                  <Label
-                    htmlFor={`image-${style.value}`}
-                    className="flex flex-col p-4 rounded-lg border-2 cursor-pointer transition-all peer-data-[state=checked]:border-purple-500 peer-data-[state=checked]:bg-purple-50 hover:border-purple-300"
-                  >
-                    <span className="font-medium text-gray-900">{style.label}</span>
-                    <span className="text-sm text-gray-600 mt-1">{style.description}</span>
-                  </Label>
-                </div>
-              ))}
-            </RadioGroup>
-          </div>
-
+        <div className="space-y-8">
           {/* Voiceover Style */}
-          <div className="space-y-4">
-            <div>
-              <Label className="text-lg font-semibold">🎤 Voiceover Style</Label>
-              <p className="text-sm text-gray-600 mt-1">AI voice for narration</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {voiceStyles.map((voice) => (
-                <div
-                  key={voice.value}
-                  className={`flex items-center justify-between p-4 rounded-lg border-2 transition-all ${
-                    styles.voiceoverStyle === voice.value
-                      ? "border-purple-500 bg-purple-50"
-                      : "border-gray-200 hover:border-purple-300"
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Voiceover Style
+            </label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {[
+                { value: "professional", label: "Professional" },
+                { value: "energetic", label: "Energetic" },
+                { value: "calm", label: "Calm" },
+                { value: "dramatic", label: "Dramatic" },
+                { value: "casual", label: "Casual" },
+                { value: "authoritative", label: "Authoritative" },
+              ].map((style) => (
+                <button
+                  key={style.value}
+                  onClick={() => setVoiceStyle(style.value)}
+                  className={`p-4 rounded-lg border-2 transition-all ${
+                    voiceStyle === style.value
+                      ? "border-cyan-400 bg-cyan-400/10 text-white"
+                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
                   }`}
                 >
-                  <div className="flex-1">
-                    <button
-                      type="button"
-                      onClick={() => setStyles({ ...styles, voiceoverStyle: voice.value as VoiceoverStyle })}
-                      className="text-left w-full"
-                    >
-                      <span className="font-medium text-gray-900 block">{voice.label}</span>
-                      <span className="text-sm text-gray-600">{voice.description}</span>
-                    </button>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleVoicePreview(voice.value)}
-                    disabled={loadingVoice === voice.value}
-                    className="ml-2 shrink-0"
-                  >
-                    {loadingVoice === voice.value ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : playingVoice === voice.value ? (
-                      <>
-                        <Pause className="h-4 w-4 mr-1" />
-                        <span className="text-xs">Playing...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="h-4 w-4 mr-1" />
-                        <span className="text-xs">Preview</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
+                  {style.label}
+                </button>
               ))}
             </div>
           </div>
 
-          {/* Background Music */}
-          <div className="space-y-4">
-            <div>
-              <Label className="text-lg font-semibold">🎵 Background Music</Label>
-              <p className="text-sm text-gray-600 mt-1">AI-generated music style (Google Lyria 2)</p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {musicStyles.map((music) => (
-                <div
-                  key={music.value}
-                  className={`flex items-center justify-between p-4 rounded-lg border-2 transition-all ${
-                    styles.music === music.value
-                      ? "border-purple-500 bg-purple-50"
-                      : "border-gray-200 hover:border-purple-300"
+          {/* Music */}
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Background Music
+            </label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {[
+                { value: "upbeat", label: "Upbeat" },
+                { value: "ambient", label: "Ambient" },
+                { value: "epic", label: "Epic" },
+                { value: "chill", label: "Chill" },
+                { value: "corporate", label: "Corporate" },
+                { value: "none", label: "None" },
+              ].map((musicType) => (
+                <button
+                  key={musicType.value}
+                  onClick={() => setMusic(musicType.value)}
+                  className={`p-4 rounded-lg border-2 transition-all ${
+                    music === musicType.value
+                      ? "border-cyan-400 bg-cyan-400/10 text-white"
+                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
                   }`}
                 >
-                  <div className="flex-1">
-                    <button
-                      type="button"
-                      onClick={() => setStyles({ ...styles, music: music.value as MusicStyle })}
-                      className="text-left w-full"
-                    >
-                      <span className="font-medium text-gray-900 block">{music.label}</span>
-                      <span className="text-sm text-gray-600">{music.description}</span>
-                    </button>
-                  </div>
-                  {music.value !== "none" && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleMusicPreview(music.value)}
-                      disabled={loadingMusic === music.value}
-                      className="ml-2 shrink-0"
-                    >
-                      {loadingMusic === music.value ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : playingMusic === music.value ? (
-                        <>
-                          <Pause className="h-4 w-4 mr-1" />
-                          <span className="text-xs">Playing...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-4 w-4 mr-1" />
-                          <span className="text-xs">Preview</span>
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </div>
+                  {musicType.label}
+                </button>
               ))}
             </div>
           </div>
 
           {/* Caption Style */}
-          <div className="space-y-4">
-            <div>
-              <Label className="text-lg font-semibold">💬 Caption Style</Label>
-              <p className="text-sm text-gray-600 mt-1">Text overlay appearance</p>
-            </div>
-            <RadioGroup
-              value={styles.captionStyle}
-              onValueChange={(value) => setStyles({ ...styles, captionStyle: value as CaptionStyle })}
-              className="grid grid-cols-1 md:grid-cols-2 gap-4"
-            >
-              {captionStyles.map((style) => (
-                <div key={style.value} className="relative">
-                  <RadioGroupItem
-                    value={style.value}
-                    id={`caption-${style.value}`}
-                    className="peer sr-only"
-                  />
-                  <Label
-                    htmlFor={`caption-${style.value}`}
-                    className="flex flex-col p-4 rounded-lg border-2 cursor-pointer transition-all peer-data-[state=checked]:border-purple-500 peer-data-[state=checked]:bg-purple-50 hover:border-purple-300"
-                  >
-                    <span className="font-medium text-gray-900">{style.label}</span>
-                    <span className="text-sm text-gray-600 mt-1">{style.description}</span>
-                  </Label>
-                </div>
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Caption Style
+            </label>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {[
+                { value: "bold", label: "Bold" },
+                { value: "minimal", label: "Minimal" },
+                { value: "outlined", label: "Outlined" },
+                { value: "shadow", label: "Shadow" },
+                { value: "gradient", label: "Gradient" },
+                { value: "none", label: "None" },
+              ].map((style) => (
+                <button
+                  key={style.value}
+                  onClick={() => setCaptionStyle(style.value)}
+                  className={`p-4 rounded-lg border-2 transition-all ${
+                    captionStyle === style.value
+                      ? "border-cyan-400 bg-cyan-400/10 text-white"
+                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
+                  }`}
+                >
+                  {style.label}
+                </button>
               ))}
-            </RadioGroup>
+            </div>
           </div>
 
           {/* Caption Position */}
-          <div className="space-y-4">
-            <Label className="text-lg font-semibold">Caption Position</Label>
-            <RadioGroup
-              value={styles.captionPosition}
-              onValueChange={(value) => setStyles({ ...styles, captionPosition: value as "top" | "center" | "bottom" })}
-              className="flex gap-4"
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="top" id="pos-top" />
-                <Label htmlFor="pos-top" className="cursor-pointer">Top</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="center" id="pos-center" />
-                <Label htmlFor="pos-center" className="cursor-pointer">Center</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="bottom" id="pos-bottom" />
-                <Label htmlFor="pos-bottom" className="cursor-pointer">Bottom</Label>
-              </div>
-            </RadioGroup>
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Caption Position
+            </label>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { value: "top", label: "Top" },
+                { value: "center", label: "Center" },
+                { value: "bottom", label: "Bottom" },
+              ].map((position) => (
+                <button
+                  key={position.value}
+                  onClick={() => setCaptionPosition(position.value)}
+                  className={`p-4 rounded-lg border-2 transition-all ${
+                    captionPosition === position.value
+                      ? "border-cyan-400 bg-cyan-400/10 text-white"
+                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
+                  }`}
+                >
+                  {position.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Caption Size */}
-          <div className="space-y-4">
-            <Label className="text-lg font-semibold">Caption Size</Label>
-            <RadioGroup
-              value={styles.captionSize}
-              onValueChange={(value) => setStyles({ ...styles, captionSize: value as "small" | "medium" | "large" })}
-              className="flex gap-4"
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="small" id="size-small" />
-                <Label htmlFor="size-small" className="cursor-pointer">Small</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="medium" id="size-medium" />
-                <Label htmlFor="size-medium" className="cursor-pointer">Medium</Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem value="large" id="size-large" />
-                <Label htmlFor="size-large" className="cursor-pointer">Large</Label>
-              </div>
-            </RadioGroup>
+          <div className="space-y-3">
+            <label className="block text-sm font-medium text-white">
+              Caption Size
+            </label>
+            <div className="grid grid-cols-3 gap-3">
+              {[
+                { value: "small", label: "Small" },
+                { value: "medium", label: "Medium" },
+                { value: "large", label: "Large" },
+              ].map((size) => (
+                <button
+                  key={size.value}
+                  onClick={() => setCaptionSize(size.value)}
+                  className={`p-4 rounded-lg border-2 transition-all ${
+                    captionSize === size.value
+                      ? "border-cyan-400 bg-cyan-400/10 text-white"
+                      : "border-white/20 bg-white/5 hover:border-white/40 text-white/80"
+                  }`}
+                >
+                  {size.label}
+                </button>
+              ))}
+            </div>
           </div>
+        </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-4 pt-4">
-            <Button
-              variant="outline"
-              onClick={onBack}
-              className="flex-1"
-            >
-              Back to Script
-            </Button>
-            <Button
-              onClick={handleContinue}
-              className="flex-1 bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
-            >
-              Continue to Generate
-            </Button>
-          </div>
+        {/* Navigation Buttons */}
+        <div className="flex justify-between mt-8 pt-6 border-t border-white/10">
+          <Button
+            onClick={onBack}
+            variant="outline"
+            className="border-white/20 text-white hover:bg-white/10"
+          >
+            <ChevronLeft className="w-4 h-4 mr-2" />
+            Back
+          </Button>
+          <Button
+            onClick={handleContinue}
+            className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white"
+          >
+            Continue to Review
+            <ChevronRight className="w-4 h-4 ml-2" />
+          </Button>
         </div>
       </div>
     </div>
