@@ -373,11 +373,11 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
           </div>
 
           <div className="space-y-3">
-            <Progress value={analysisProgress.progress} className="h-3" />
-            <div className="flex justify-between text-sm text-muted-foreground font-mono">
-              <span>{analysisProgress.progress}%</span>
-              <span className="capitalize">{analysisProgress.stage}</span>
+            <div className="flex items-center justify-between">
+              <span className="text-sm font-medium text-black">{analysisProgress.message}</span>
+              <span className="text-sm text-black">{analysisProgress.progress}%</span>
             </div>
+            <Progress value={analysisProgress.progress} className="h-2" />
           </div>
 
           {/* Stage Indicators */}
