@@ -219,7 +219,7 @@ export default function Home() {
         <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20">
           <div className="container mx-auto px-4 py-4 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
-              <img src="/revidify-logo.png" alt="Revidify" className="h-8" />
+              <img src="/revidifylogo.png" alt="Revidify" className="h-8" />
             </Link>
             <div className="flex gap-2">
               <Link href="/projects">
@@ -239,15 +239,13 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-4xl mx-auto space-y-8">
             {/* Logo and Subtitle - Above Progress Indicator */}
-            <div className="text-center space-y-3 mb-8">
-              <div className="flex justify-center">
-                <img 
-                  src="/revidify-favicon.png" 
-                  alt="Revidify Logo"
-                  className="h-16 w-auto"
-                />
-              </div>
-              <p className="text-2xl font-semibold text-gray-600 dark:text-gray-300">
+            <div className="text-center mb-8">
+              <img 
+                src="/revidifylogo.png" 
+                alt="Revidify Logo" 
+                className="h-16 mx-auto mb-4"
+              />
+              <p className="text-xl text-gray-300 font-light tracking-wide">
                 Paste. Remix. Post!
               </p>
             </div>
