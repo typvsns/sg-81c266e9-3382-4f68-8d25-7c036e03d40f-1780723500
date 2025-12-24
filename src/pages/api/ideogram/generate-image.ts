@@ -35,7 +35,7 @@ export default async function handler(
   }
 
   try {
-    const { prompt, style = "realistic" } = req.body;
+    const { prompt, style = "realistic", aspectRatio = "16:9" } = req.body;
 
     if (!prompt) {
       return res.status(400).json({ error: "Prompt is required" });
@@ -44,9 +44,14 @@ export default async function handler(
     // Map style to Ideogram magic prompt option
     const magicPromptOption = style === "realistic" ? "AUTO" : "ON";
 
+    // Map common aspect ratios to Ideogram format
+    let ideogramAspectRatio: IdeogramRequest["aspectRatio"] = "ASPECT_16_9";
+    if (aspectRatio === "9:16") ideogramAspectRatio = "ASPECT_9_16";
+    if (aspectRatio === "1:1") ideogramAspectRatio = "ASPECT_1_1";
+
     const ideogramRequest: IdeogramRequest = {
       prompt,
-      aspectRatio: "ASPECT_16_9",
+      aspectRatio: ideogramAspectRatio,
       model: "V_2_TURBO", // Faster generation
       magicPromptOption,
     };

@@ -7,6 +7,7 @@ interface ImageGenerationOptions {
   prompt: string;
   style?: string;
   provider?: "ideogram" | "google"; // Allow provider selection
+  aspectRatio?: "16:9" | "9:16" | "1:1";
 }
 
 interface ImageGenerationResult {
@@ -23,7 +24,7 @@ interface ImageGenerationResult {
 export async function generateImage(
   options: ImageGenerationOptions
 ): Promise<ImageGenerationResult> {
-  const { prompt, style = "realistic", provider = "ideogram" } = options;
+  const { prompt, style = "realistic", provider = "ideogram", aspectRatio = "16:9" } = options;
 
   try {
     if (provider === "ideogram") {
@@ -33,7 +34,7 @@ export async function generateImage(
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ prompt, style }),
+        body: JSON.stringify({ prompt, style, aspectRatio }),
       });
 
       const data = await response.json();
@@ -54,6 +55,8 @@ export async function generateImage(
       };
     } else {
       // Fallback: Use Google Imagen (when quota is available)
+      // Google Imagen usually handles aspect ratio differently or implies it from generation parameters
+      // For now we just pass prompt and style
       const response = await fetch("/api/imagen/generate-image", {
         method: "POST",
         headers: {

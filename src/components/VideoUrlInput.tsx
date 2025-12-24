@@ -147,7 +147,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
           // Add a small delay for stagger effect to avoid rate limits
           await new Promise((resolve) => setTimeout(resolve, index * 500));
 
-          const imageUrl = await generateImage({
+          const { imageUrl } = await generateImage({
             prompt: scene.visualDescription,
             aspectRatio
           });

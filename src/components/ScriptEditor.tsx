@@ -52,7 +52,7 @@ export function ScriptEditor({
       const updatedScenes = await Promise.all(
         editedScenes.map(async (scene) => {
           try {
-            const imageUrl = await generateImage({
+            const { imageUrl } = await generateImage({
               prompt: scene.description,
               aspectRatio: "9:16",
             });
@@ -88,7 +88,7 @@ export function ScriptEditor({
       const scene = editedScenes.find((s) => s.id === sceneId);
       if (!scene) return;
 
-      const imageUrl = await generateImage({
+      const { imageUrl } = await generateImage({
         prompt: scene.description,
         aspectRatio: "9:16",
       });
