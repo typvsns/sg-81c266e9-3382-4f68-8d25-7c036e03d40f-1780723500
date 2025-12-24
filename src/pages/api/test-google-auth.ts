@@ -26,17 +26,14 @@ export default async function handler(
     console.log("Private key type:", typeof privateKey);
     console.log("Private key length:", privateKey?.length);
     console.log("Private key first 50 chars:", privateKey?.substring(0, 50));
-    console.log("Private key last 50 chars:", privateKey?.substring(privateKey.length - 50));
     console.log("Contains \\n:", privateKey?.includes("\\n"));
-    console.log("Contains newline:", privateKey?.includes("\n"));
+    console.log("Contains actual newline:", privateKey?.includes("\n"));
     
-    // Try to fix newlines - the key has literal \n that need to become actual newlines
-    let fixedKey = privateKey;
+    // Fix newlines - replace literal \n text with actual newlines
+    const fixedKey = privateKey.replace(/\\n/g, '\n');
     
-    // After JSON.parse, \\n in the JSON becomes \n (single char)
-    // We need to replace single \n chars with actual newlines
     const lines = fixedKey.split("\n");
-    console.log("Split into", lines.length, "lines");
+    console.log("After fix - Split into", lines.length, "lines");
     console.log("First line:", lines[0]);
     console.log("Last line:", lines[lines.length - 1]);
     

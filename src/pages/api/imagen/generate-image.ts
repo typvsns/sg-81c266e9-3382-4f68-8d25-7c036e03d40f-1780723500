@@ -66,33 +66,20 @@ export default async function handler(
       console.log("Project ID:", credentials.project_id);
       console.log("Client Email:", credentials.client_email);
       
-      // After JSON.parse, \\n becomes \n (literal backslash-n as text)
-      // We need to replace this text pattern with actual newline characters
+      // CRITICAL FIX: After JSON.parse(), "\\n" in the JSON becomes "\n" (literal backslash + n as a string)
+      // We need to replace these literal \n text sequences with actual newline characters
       if (credentials.private_key) {
         const originalKey = credentials.private_key;
         
-        // Check what we received
-        console.log("Original private_key first 50 chars:", originalKey.substring(0, 50));
-        console.log("Contains literal \\n:", originalKey.includes("\\n"));
-        console.log("Contains actual newline:", originalKey.includes("\n"));
-        
-        // Replace the literal \n text (which appears as a single backslash + n after JSON.parse)
-        // with actual newline characters
-        let fixedKey = originalKey;
-        
-        // Handle the case where JSON.parse left us with literal \n characters
-        // Split on \n and join with actual newlines
-        if (originalKey.includes("\n") && !originalKey.includes("-----BEGIN PRIVATE KEY-----\n-----")) {
-          // The key has \n but they're not properly formatted yet
-          const lines = originalKey.split("\n");
-          fixedKey = lines.join("\n");
-        }
+        // Replace literal \n sequences (as text) with actual newline characters
+        // The replace needs to match the literal backslash-n pattern that JSON.parse creates
+        const fixedKey = originalKey.replace(/\\n/g, '\n');
         
         credentials.private_key = fixedKey;
         
-        console.log("Fixed private_key first 50 chars:", fixedKey.substring(0, 50));
+        console.log("✅ Private key newlines fixed");
         console.log("Fixed key starts with BEGIN:", fixedKey.startsWith("-----BEGIN"));
-        console.log("Fixed key has proper newlines:", fixedKey.split("\n").length > 2);
+        console.log("Fixed key line count:", fixedKey.split('\n').length);
       }
       
     } catch (error) {
