@@ -10,8 +10,11 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, User, Settings, Bell, AlertCircle, Edit2, Save, LogOut } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useRouter } from "next/router";
+import { signOut } from "@/services/authService";
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -28,23 +31,27 @@ export default function ProfilePage() {
   async function loadProfile() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        // Mock profile data since we might not have a profiles table connected yet
-        // or user metadata might be in user_metadata
-        const userProfile = {
-          email: user.email,
-          full_name: user.user_metadata?.full_name || user.user_metadata?.display_name || "",
-          bio: user.user_metadata?.bio || "",
-          avatar_url: user.user_metadata?.avatar_url,
-          created_at: user.created_at,
-        };
-        
-        setProfile(userProfile);
-        setFullName(userProfile.full_name);
-        setBio(userProfile.bio);
+      
+      if (!user) {
+        // Redirect to sign in if not authenticated
+        router.push("/auth/signin");
+        return;
       }
+      
+      const userProfile = {
+        email: user.email,
+        full_name: user.user_metadata?.full_name || user.user_metadata?.display_name || "",
+        bio: user.user_metadata?.bio || "",
+        avatar_url: user.user_metadata?.avatar_url,
+        created_at: user.created_at,
+      };
+      
+      setProfile(userProfile);
+      setFullName(userProfile.full_name);
+      setBio(userProfile.bio);
     } catch (error) {
       console.error("Error loading profile:", error);
+      router.push("/auth/signin");
     } finally {
       setLoading(false);
     }
@@ -75,8 +82,10 @@ export default function ProfilePage() {
   }
 
   async function handleLogout() {
-    await supabase.auth.signOut();
-    window.location.href = "/";
+    const { error } = await signOut();
+    if (!error) {
+      router.push("/");
+    }
   }
 
   return (

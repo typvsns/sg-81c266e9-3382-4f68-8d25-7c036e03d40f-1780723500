@@ -33,149 +33,169 @@ const getURL = () => {
   return url
 }
 
-export const authService = {
-  // Get current user
-  async getCurrentUser(): Promise<AuthUser | null> {
-    const { data: { user } } = await supabase.auth.getUser();
-    return user ? {
-      id: user.id,
-      email: user.email || "",
-      user_metadata: user.user_metadata,
-      created_at: user.created_at
-    } : null;
-  },
+// Sign up with email and password
+export async function signUpWithEmail(email: string, password: string, fullName?: string) {
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+        },
+        emailRedirectTo: `${getURL()}auth/callback`
+      }
+    });
 
-  // Get current session
-  async getCurrentSession(): Promise<Session | null> {
+    if (error) {
+      return { user: null, error };
+    }
+
+    return { user: data.user, error: null };
+  } catch (error: any) {
+    return { 
+      user: null, 
+      error: { message: error.message || "An unexpected error occurred during sign up" } 
+    };
+  }
+}
+
+// Sign in with email and password
+export async function signInWithEmail(email: string, password: string) {
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      return { user: null, session: null, error };
+    }
+
+    return { user: data.user, session: data.session, error: null };
+  } catch (error: any) {
+    return { 
+      user: null, 
+      session: null,
+      error: { message: error.message || "An unexpected error occurred during sign in" } 
+    };
+  }
+}
+
+// Sign in with Google
+export async function signInWithGoogle() {
+  try {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${getURL()}auth/callback`,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        }
+      }
+    });
+
+    if (error) {
+      return { error };
+    }
+
+    return { error: null, data };
+  } catch (error: any) {
+    return { 
+      error: { message: error.message || "An unexpected error occurred during Google sign in" } 
+    };
+  }
+}
+
+// Reset password
+export async function resetPassword(email: string) {
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${getURL()}auth/update-password`,
+    });
+
+    if (error) {
+      return { error };
+    }
+
+    return { error: null };
+  } catch (error: any) {
+    return { 
+      error: { message: error.message || "An unexpected error occurred during password reset" } 
+    };
+  }
+}
+
+// Update password (after reset)
+export async function updatePassword(newPassword: string) {
+  try {
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword
+    });
+
+    if (error) {
+      return { error };
+    }
+
+    return { error: null };
+  } catch (error: any) {
+    return { 
+      error: { message: error.message || "An unexpected error occurred during password update" } 
+    };
+  }
+}
+
+// Sign out
+export async function signOut() {
+  try {
+    const { error } = await supabase.auth.signOut();
+    
+    if (error) {
+      return { error };
+    }
+
+    return { error: null };
+  } catch (error: any) {
+    return { 
+      error: { message: error.message || "An unexpected error occurred during sign out" } 
+    };
+  }
+}
+
+// Get current user
+export async function getCurrentUser(): Promise<User | null> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    return user;
+  } catch (error) {
+    return null;
+  }
+}
+
+// Get current session
+export async function getCurrentSession(): Promise<Session | null> {
+  try {
     const { data: { session } } = await supabase.auth.getSession();
     return session;
-  },
-
-  // Sign up with email and password
-  async signUp(email: string, password: string): Promise<{ user: AuthUser | null; error: AuthError | null }> {
-    try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${getURL()}auth/confirm-email`
-        }
-      });
-
-      if (error) {
-        return { user: null, error: { message: error.message, code: error.status?.toString() } };
-      }
-
-      const authUser = data.user ? {
-        id: data.user.id,
-        email: data.user.email || "",
-        user_metadata: data.user.user_metadata,
-        created_at: data.user.created_at
-      } : null;
-
-      return { user: authUser, error: null };
-    } catch (error) {
-      return { 
-        user: null, 
-        error: { message: "An unexpected error occurred during sign up" } 
-      };
-    }
-  },
-
-  // Sign in with email and password
-  async signIn(email: string, password: string): Promise<{ user: AuthUser | null; error: AuthError | null }> {
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) {
-        return { user: null, error: { message: error.message, code: error.status?.toString() } };
-      }
-
-      const authUser = data.user ? {
-        id: data.user.id,
-        email: data.user.email || "",
-        user_metadata: data.user.user_metadata,
-        created_at: data.user.created_at
-      } : null;
-
-      return { user: authUser, error: null };
-    } catch (error) {
-      return { 
-        user: null, 
-        error: { message: "An unexpected error occurred during sign in" } 
-      };
-    }
-  },
-
-  // Sign out
-  async signOut(): Promise<{ error: AuthError | null }> {
-    try {
-      const { error } = await supabase.auth.signOut();
-      
-      if (error) {
-        return { error: { message: error.message } };
-      }
-
-      return { error: null };
-    } catch (error) {
-      return { 
-        error: { message: "An unexpected error occurred during sign out" } 
-      };
-    }
-  },
-
-  // Reset password
-  async resetPassword(email: string): Promise<{ error: AuthError | null }> {
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${getURL()}auth/reset-password`,
-      });
-
-      if (error) {
-        return { error: { message: error.message } };
-      }
-
-      return { error: null };
-    } catch (error) {
-      return { 
-        error: { message: "An unexpected error occurred during password reset" } 
-      };
-    }
-  },
-
-  // Confirm email (REQUIRED)
-  async confirmEmail(token: string, type: 'signup' | 'recovery' | 'email_change' = 'signup'): Promise<{ user: AuthUser | null; error: AuthError | null }> {
-    try {
-      const { data, error } = await supabase.auth.verifyOtp({
-        token_hash: token,
-        type: type
-      });
-
-      if (error) {
-        return { user: null, error: { message: error.message, code: error.status?.toString() } };
-      }
-
-      const authUser = data.user ? {
-        id: data.user.id,
-        email: data.user.email || "",
-        user_metadata: data.user.user_metadata,
-        created_at: data.user.created_at
-      } : null;
-
-      return { user: authUser, error: null };
-    } catch (error) {
-      return { 
-        user: null, 
-        error: { message: "An unexpected error occurred during email confirmation" } 
-      };
-    }
-  },
-
-  // Listen to auth state changes
-  onAuthStateChange(callback: (event: string, session: Session | null) => void) {
-    return supabase.auth.onAuthStateChange(callback);
+  } catch (error) {
+    return null;
   }
+}
+
+// Listen to auth state changes
+export function onAuthStateChange(callback: (event: string, session: Session | null) => void) {
+  return supabase.auth.onAuthStateChange(callback);
+}
+
+export const authService = {
+  signUpWithEmail,
+  signInWithEmail,
+  signInWithGoogle,
+  resetPassword,
+  updatePassword,
+  signOut,
+  getCurrentUser,
+  getCurrentSession,
+  onAuthStateChange
 };
