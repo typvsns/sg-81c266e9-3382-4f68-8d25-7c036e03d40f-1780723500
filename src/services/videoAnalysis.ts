@@ -70,10 +70,16 @@ export async function analyzeVideo({
             transcript = transcribeData.text || "";
             console.log("✅ Whisper transcription successful:", transcript.length, "characters");
             
+            // CRITICAL: Debug what we're receiving
+            console.log("📊 Transcription response data:", JSON.stringify(transcribeData, null, 2));
+            console.log("📊 Duration in response:", transcribeData.duration, "type:", typeof transcribeData.duration);
+            
             // CRITICAL: Use the detected duration from FFmpeg if available
             if (transcribeData.duration && transcribeData.duration > 0) {
               videoDuration = transcribeData.duration;
               console.log("✅ Using FFmpeg-detected duration:", videoDuration, "seconds");
+            } else {
+              console.warn("⚠️ Duration not found in transcription response");
             }
           } else {
             const error = await transcribeResponse.json();
