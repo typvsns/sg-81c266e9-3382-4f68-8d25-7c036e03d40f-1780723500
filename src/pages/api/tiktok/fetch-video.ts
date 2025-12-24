@@ -67,13 +67,14 @@ export default async function handler(
     const video = responseData.data;
     const downloadUrl = video.play || video.wmplay || "";
     
-    // Extract transcript from video description/title (TikTok often has text overlay info in description)
-    const transcript = video.title || video.desc || "";
+    // TikTok API doesn't provide actual transcripts/captions
+    // Return undefined to trigger audio extraction + Whisper transcription
+    // (The title/description is NOT a transcript of spoken words)
     
     console.log("📊 TikTok video extracted:");
     console.log("  - Title:", (video.title || "").substring(0, 100));
     console.log("  - Download URL:", downloadUrl ? "✅ Found" : "❌ Missing");
-    console.log("  - Transcript:", transcript ? `✅ Found (${transcript.length} chars)` : "❌ None");
+    console.log("  - Transcript: ❌ Not available from API (will use audio extraction)");
 
     if (!downloadUrl) {
       console.error("❌ No download URL found");
@@ -90,7 +91,7 @@ export default async function handler(
       author: "TikTok User",
       videoUrl: downloadUrl,
       username: "TikTok User",
-      transcript: transcript || undefined, // Include if available
+      transcript: undefined, // Force fallback to audio extraction
     });
 
   } catch (error) {
