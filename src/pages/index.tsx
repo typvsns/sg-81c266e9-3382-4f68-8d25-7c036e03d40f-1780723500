@@ -208,8 +208,8 @@ export default function Home() {
 
       <div className="min-h-screen pb-24" style={{ backgroundImage: "linear-gradient(135deg, #481286 0%, #000000 100%)", backgroundColor: "transparent" }}>
         {/* Header */}
-        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20" style={{ backgroundColor: "#525252" }}>
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between" style={{ backgroundColor: "#1a1a1a" }}>
+        <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20" style={{ backgroundColor: "#171717" }}>
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between" style={{ backgroundColor: "#171717" }}>
             <Link href="/" className="flex items-center gap-2">
               <img src="/revidifylogo.png" alt="Revidify" className="h-8" />
             </Link>
@@ -301,7 +301,7 @@ export default function Home() {
         </div>
 
         {/* Footer - Anchored at bottom */}
-        <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10" style={{ backgroundColor: "#1a1a1a", opacity: "1" }}>
+        <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10" style={{ backgroundColor: "#171717", opacity: "1" }}>
           <div className="container mx-auto px-4 text-center text-sm text-gray-600" style={{ backgroundColor: "#00000000" }}>
             © {new Date().getFullYear()} ClipPost. Transform videos with AI.
           </div>
