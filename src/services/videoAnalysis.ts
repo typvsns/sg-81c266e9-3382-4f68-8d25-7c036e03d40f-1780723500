@@ -67,19 +67,25 @@ export async function analyzeVideo({
 
           if (transcribeResponse.ok) {
             const transcribeData = await transcribeResponse.json();
+            
+            // CRITICAL: Log the raw response
+            console.log("📊 RAW TRANSCRIPTION RESPONSE:", JSON.stringify(transcribeData, null, 2));
+            console.log("📊 transcribeData.duration:", transcribeData.duration);
+            console.log("📊 transcribeData.duration type:", typeof transcribeData.duration);
+            console.log("📊 transcribeData.duration > 0:", transcribeData.duration > 0);
+            
             transcript = transcribeData.text || "";
             console.log("✅ Whisper transcription successful:", transcript.length, "characters");
             
-            // CRITICAL: Debug what we're receiving
-            console.log("📊 Transcription response data:", JSON.stringify(transcribeData, null, 2));
-            console.log("📊 Duration in response:", transcribeData.duration, "type:", typeof transcribeData.duration);
-            
-            // CRITICAL: Use the detected duration from FFmpeg if available
-            if (transcribeData.duration && transcribeData.duration > 0) {
-              videoDuration = transcribeData.duration;
-              console.log("✅ Using FFmpeg-detected duration:", videoDuration, "seconds");
+            // CRITICAL: Capture duration IMMEDIATELY
+            if (transcribeData.duration !== undefined && transcribeData.duration !== null) {
+              videoDuration = Number(transcribeData.duration);
+              console.log("✅ Duration captured from transcription:", videoDuration, "seconds");
             } else {
-              console.warn("⚠️ Duration not found in transcription response");
+              console.error("❌ Duration NOT found in transcription response!");
+              console.error("   - duration value:", transcribeData.duration);
+              console.error("   - duration is undefined:", transcribeData.duration === undefined);
+              console.error("   - duration is null:", transcribeData.duration === null);
             }
           } else {
             const error = await transcribeResponse.json();
@@ -105,17 +111,23 @@ export async function analyzeVideo({
     console.log("📝 Final transcript length:", transcript.length, "characters");
     console.log("📝 Transcript preview:", transcript.substring(0, 200) + "...");
 
-    // Extract duration - prioritize what we got from transcription (FFmpeg probe)
-    const duration = videoDuration > 0 ? videoDuration : (Number(videoData.duration || videoData.lengthSeconds || 60));
-    console.log("⏱️ Final video duration:", duration, "seconds (source:", videoDuration > 0 ? "FFmpeg" : "API fallback", ")");
+    // Extract duration - use what we got from transcription, fallback to API data
+    if (videoDuration === 0) {
+      videoDuration = Number(videoData.duration || videoData.lengthSeconds || 60);
+      console.log("⚠️ Using fallback duration from API:", videoDuration, "seconds");
+    }
+    
+    console.log("⏱️ FINAL video duration before AI call:", videoDuration, "seconds");
+    console.log("⏱️ Duration type:", typeof videoDuration);
+    console.log("⏱️ Duration > 0:", videoDuration > 0);
 
     // Step 3: Generate enhanced script using AI
     console.log("🤖 Generating enhanced script with AI...");
     console.log("📤 Sending to AI endpoint:", {
       transcriptLength: transcript.length,
       projectId,
-      duration,
-      durationType: typeof duration
+      duration: videoDuration,
+      durationType: typeof videoDuration
     });
     
     const scriptResponse = await fetch("/api/ai/analyze-script", {
@@ -124,7 +136,7 @@ export async function analyzeVideo({
       body: JSON.stringify({ 
         transcript,
         projectId,
-        duration  // ✅ Now passing duration
+        duration: videoDuration  // ✅ Now passing duration
       }),
     });
 
