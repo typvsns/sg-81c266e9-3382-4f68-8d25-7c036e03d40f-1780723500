@@ -7,6 +7,7 @@ interface InstagramVideoData {
   description: string;
   username: string;
   videoUrl: string;
+  transcript?: string;
 }
 
 export default async function handler(
@@ -77,7 +78,11 @@ export default async function handler(
       throw new Error("No video found in this Instagram post. It may be a photo post.");
     }
 
+    // Extract transcript from caption (Instagram posts often have detailed captions)
+    const transcript = post.caption?.text || "";
+
     console.log("✅ Instagram video extracted successfully");
+    console.log("  - Transcript:", transcript ? `✅ Found (${transcript.length} chars)` : "❌ None");
 
     const result: InstagramVideoData = {
       url,
@@ -86,6 +91,7 @@ export default async function handler(
       description: post.caption?.text || "",
       username: post.user?.username || post.owner?.username || "Unknown",
       videoUrl,
+      transcript: transcript || undefined, // Include caption as transcript
     };
 
     return res.status(200).json(result);

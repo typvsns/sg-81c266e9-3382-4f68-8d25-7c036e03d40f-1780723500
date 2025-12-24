@@ -9,6 +9,7 @@ interface YouTubeVideoDetails {
   viewCount: string;
   thumbnail: string;
   videoUrl: string;
+  transcript?: string; // Add transcript field
 }
 
 function extractVideoId(url: string): string | null {
@@ -23,6 +24,53 @@ function extractVideoId(url: string): string | null {
   }
 
   return null;
+}
+
+async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
+  try {
+    console.log("📝 Attempting to fetch YouTube captions...");
+    
+    // Try to get captions using youtube-transcript library via external API
+    // Note: This requires the youtube-transcript npm package or a similar service
+    const response = await fetch(`https://www.youtube.com/watch?v=${videoId}`);
+    const html = await response.text();
+    
+    // Check if captions are available by looking for caption tracks in the page
+    const captionMatch = html.match(/"captionTracks":\[([^\]]+)\]/);
+    
+    if (captionMatch) {
+      console.log("✅ YouTube captions found");
+      // Extract caption URL
+      const captionData = captionMatch[0];
+      const urlMatch = captionData.match(/"baseUrl":"([^"]+)"/);
+      
+      if (urlMatch) {
+        const captionUrl = urlMatch[1].replace(/\\u0026/g, '&');
+        console.log("📥 Downloading caption file...");
+        
+        const captionResponse = await fetch(captionUrl);
+        const captionXml = await captionResponse.text();
+        
+        // Parse XML captions and extract text
+        const textMatches = captionXml.matchAll(/<text[^>]*>([^<]+)<\/text>/g);
+        const transcript = Array.from(textMatches)
+          .map(match => match[1])
+          .map(text => text.replace(/&amp;#39;/g, "'").replace(/&amp;quot;/g, '"').replace(/&amp;/g, '&'))
+          .join(' ');
+        
+        if (transcript && transcript.length > 0) {
+          console.log("✅ Transcript extracted successfully:", transcript.length, "characters");
+          return transcript;
+        }
+      }
+    }
+    
+    console.log("⚠️ No captions available for this video");
+    return null;
+  } catch (error) {
+    console.warn("⚠️ Failed to fetch YouTube transcript:", error);
+    return null;
+  }
 }
 
 export default async function handler(
@@ -71,7 +119,10 @@ export default async function handler(
     
     console.log("✅ YouTube video details fetched:", video.snippet.title);
 
-    // Return video metadata - let videoAnalysis service handle transcription
+    // Try to fetch transcript/captions first (PRIMARY METHOD)
+    const transcript = await fetchYouTubeTranscript(videoId);
+
+    // Return video metadata with transcript if available
     const details: YouTubeVideoDetails = {
       id: videoId,
       title: video.snippet.title,
@@ -80,9 +131,15 @@ export default async function handler(
       duration: video.contentDetails.duration,
       viewCount: video.statistics.viewCount,
       thumbnail: video.snippet.thumbnails.high.url,
-      // Return the YouTube URL - videoAnalysis will use yt-dlp or similar to get audio
       videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
+      transcript: transcript || undefined, // Include transcript if found
     };
+
+    if (transcript) {
+      console.log("✅ Returning video with transcript (no audio extraction needed)");
+    } else {
+      console.log("⚠️ No transcript available - will need audio extraction fallback");
+    }
 
     return res.status(200).json(details);
   } catch (error) {

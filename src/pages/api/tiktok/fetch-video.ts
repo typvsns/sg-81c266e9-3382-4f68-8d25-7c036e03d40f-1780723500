@@ -67,9 +67,13 @@ export default async function handler(
     const video = responseData.data;
     const downloadUrl = video.play || video.wmplay || "";
     
+    // Extract transcript from video description/title (TikTok often has text overlay info in description)
+    const transcript = video.title || video.desc || "";
+    
     console.log("📊 TikTok video extracted:");
     console.log("  - Title:", (video.title || "").substring(0, 100));
     console.log("  - Download URL:", downloadUrl ? "✅ Found" : "❌ Missing");
+    console.log("  - Transcript:", transcript ? `✅ Found (${transcript.length} chars)` : "❌ None");
 
     if (!downloadUrl) {
       console.error("❌ No download URL found");
@@ -86,6 +90,7 @@ export default async function handler(
       author: "TikTok User",
       videoUrl: downloadUrl,
       username: "TikTok User",
+      transcript: transcript || undefined, // Include if available
     });
 
   } catch (error) {

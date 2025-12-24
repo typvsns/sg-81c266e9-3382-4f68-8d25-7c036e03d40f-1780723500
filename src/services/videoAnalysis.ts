@@ -32,50 +32,62 @@ export async function analyzeVideo({
     console.log("📊 Video metadata:", {
       title: videoData.title,
       hasVideoUrl: !!videoData.videoUrl,
+      hasTranscript: !!videoData.transcript,
       hasDescription: !!videoData.description
     });
 
-    // Step 2: Transcribe audio using Whisper API with audio extraction
-    console.log(`🎤 Attempting audio transcription for ${platform} video...`);
+    // Step 2: Try to get transcript from platform FIRST (PRIMARY METHOD)
     let transcript = "";
     
-    if (videoData.videoUrl) {
-      try {
-        console.log("📤 Sending video to transcription API (with audio extraction)...");
-        const transcribeResponse = await fetch("/api/transcribe-audio", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ 
-            audioUrl: videoData.videoUrl,
-            platform 
-          }),
-        });
+    if (videoData.transcript && videoData.transcript.trim().length > 0) {
+      // SUCCESS: Platform provided transcript/captions
+      transcript = videoData.transcript;
+      console.log("✅ Using platform transcript (no audio extraction needed)");
+      console.log("📝 Transcript length:", transcript.length, "characters");
+    } else {
+      // FALLBACK: No transcript available, try audio extraction + Whisper
+      console.log("⚠️ No platform transcript available");
+      console.log("🎤 Falling back to audio extraction + Whisper transcription...");
+      
+      if (videoData.videoUrl) {
+        try {
+          console.log("📤 Sending video to transcription API (extracting audio with FFmpeg)...");
+          const transcribeResponse = await fetch("/api/transcribe-audio", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ 
+              audioUrl: videoData.videoUrl,
+              platform 
+            }),
+          });
 
-        if (transcribeResponse.ok) {
-          const transcribeData = await transcribeResponse.json();
-          transcript = transcribeData.transcript || "";
-          console.log("✅ Transcription successful:", transcript.length, "characters");
-        } else {
-          const error = await transcribeResponse.json();
-          console.warn("⚠️ Transcription failed:", error.error);
-          console.log("📝 Falling back to video description/caption");
+          if (transcribeResponse.ok) {
+            const transcribeData = await transcribeResponse.json();
+            transcript = transcribeData.transcript || "";
+            console.log("✅ Whisper transcription successful:", transcript.length, "characters");
+          } else {
+            const error = await transcribeResponse.json();
+            console.warn("⚠️ Whisper transcription failed:", error.error);
+            console.log("📝 Using video description/title as last resort");
+            transcript = videoData.description || videoData.title || "";
+          }
+        } catch (transcribeError) {
+          console.warn("⚠️ Transcription error:", transcribeError);
+          console.log("📝 Using video description/title as last resort");
           transcript = videoData.description || videoData.title || "";
         }
-      } catch (transcribeError) {
-        console.warn("⚠️ Transcription error:", transcribeError);
-        console.log("📝 Falling back to video description/caption");
+      } else {
+        console.warn("⚠️ No video URL available for audio extraction");
         transcript = videoData.description || videoData.title || "";
       }
-    } else {
-      console.warn("⚠️ No video URL available for transcription");
-      transcript = videoData.description || videoData.title || "";
     }
 
     if (!transcript || transcript.trim().length === 0) {
-      throw new Error("Could not extract any text content from the video. The video may not have audio or captions.");
+      throw new Error("Could not extract any text content from the video. The video may not have captions, audio, or description.");
     }
 
     console.log("📝 Final transcript length:", transcript.length, "characters");
+    console.log("📝 Transcript preview:", transcript.substring(0, 200) + "...");
 
     // Step 3: Generate enhanced script using AI
     console.log("🤖 Generating enhanced script with AI...");
