@@ -77,15 +77,19 @@ export async function analyzeVideo({
             transcript = transcribeData.text || "";
             console.log("✅ Whisper transcription successful:", transcript.length, "characters");
             
-            // CRITICAL: Capture duration IMMEDIATELY
+            // CRITICAL: Capture duration IMMEDIATELY with multiple strategies
             if (transcribeData.duration !== undefined && transcribeData.duration !== null) {
               videoDuration = Number(transcribeData.duration);
-              console.log("✅ Duration captured from transcription:", videoDuration, "seconds");
+              console.log("✅ Duration captured from transcription (Strategy 1):", videoDuration, "seconds");
+            } else if (transcribeData.duration) {
+              videoDuration = Number(transcribeData.duration);
+              console.log("✅ Duration captured from transcription (Strategy 2):", videoDuration, "seconds");
             } else {
               console.error("❌ Duration NOT found in transcription response!");
               console.error("   - duration value:", transcribeData.duration);
               console.error("   - duration is undefined:", transcribeData.duration === undefined);
               console.error("   - duration is null:", transcribeData.duration === null);
+              console.error("   - Full response keys:", Object.keys(transcribeData));
             }
           } else {
             const error = await transcribeResponse.json();
