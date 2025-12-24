@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Edit2, Trash2, Video, Youtube, Instagram, Music2, ArrowLeft, Copy } from "lucide-react";
 import { listUserProjects, deleteProject, duplicateProject } from "@/services/projectService";
+import { supabase } from "@/integrations/supabase/client";
 import type { VideoProject } from "@/types";
 import { formatDistanceToNow } from "date-fns";
 
@@ -14,10 +15,21 @@ export default function ProjectsPage() {
   const router = useRouter();
   const [projects, setProjects] = useState<VideoProject[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    loadProjects();
+    checkAuth();
   }, []);
+
+  async function checkAuth() {
+    const { data: { user } } = await supabase.auth.getUser();
+    setIsAuthenticated(!!user);
+    if (user) {
+      loadProjects();
+    } else {
+      setLoading(false);
+    }
+  }
 
   async function loadProjects() {
     try {
@@ -134,16 +146,19 @@ export default function ProjectsPage() {
                   <div className="space-y-4">
                     <Video className="w-16 h-16 mx-auto text-purple-400" />
                     <h3 className="text-xl font-semibold text-white">
-                      No projects yet
+                      {isAuthenticated ? "No projects yet" : "Sign in to view your projects"}
                     </h3>
                     <p className="text-gray-400">
-                      Start by creating your first video transformation project
+                      {isAuthenticated 
+                        ? "Start by creating your first video transformation project"
+                        : "Create an account or sign in to save and manage your video projects"
+                      }
                     </p>
                     <Button
                       onClick={() => router.push("/")}
                       className="bg-gradient-to-r from-purple-500 to-cyan-500 hover:from-purple-600 hover:to-cyan-600"
                     >
-                      Create Project
+                      {isAuthenticated ? "Create Project" : "Go to Home"}
                     </Button>
                   </div>
                 </Card>
