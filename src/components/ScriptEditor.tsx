@@ -1,20 +1,19 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Copy, Film, Sparkles, RefreshCw } from "lucide-react";
-import type { Scene, AspectRatio } from "@/types";
-import { generateImage } from "@/services/imageGenerationService";
-import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
+import { Loader2, Copy, Check, Sparkles, Image as ImageIcon } from "lucide-react";
+import type { Scene } from "@/types";
+import { generateImages } from "@/services/imageGenerationService";
 
 interface ScriptEditorProps {
   script: string;
   scenes: Scene[];
-  onConfirm: (script: string, scenes: Scene[]) => Promise<void>;
+  onConfirm: (script: string, scenes: Scene[]) => void;
   onBack: () => void;
   originalScript?: string;
+  aspectRatio?: string;
 }
 
 export function ScriptEditor({
@@ -23,14 +22,14 @@ export function ScriptEditor({
   onConfirm,
   onBack,
   originalScript,
+  aspectRatio = "9:16",
 }: ScriptEditorProps) {
-  const [activeTab, setActiveTab] = useState("script");
   const [editedScript, setEditedScript] = useState(script);
   const [editedScenes, setEditedScenes] = useState<Scene[]>(scenes);
-  const [generatingImages, setGeneratingImages] = useState<Set<string>>(new Set());
-  const { toast } = useToast();
+  const [copied, setCopied] = useState(false);
+  const [generatingImages, setGeneratingImages] = useState<Record<string, boolean>>({});
+  const [isGeneratingAll, setIsGeneratingAll] = useState(false);
 
-  // Update local state when props change
   useEffect(() => {
     setEditedScript(script);
   }, [script]);
@@ -39,278 +38,268 @@ export function ScriptEditor({
     setEditedScenes(scenes);
   }, [scenes]);
 
-  const handleCopyScript = () => {
-    navigator.clipboard.writeText(editedScript);
-    toast({
-      title: "Script copied!",
-      description: "The script has been copied to your clipboard.",
-    });
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(editedScript);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleGenerateAllImages = async () => {
-    setGeneratingImages(new Set(editedScenes.map((s) => s.id)));
-
+    setIsGeneratingAll(true);
     try {
-      const updatedScenes = await Promise.all(
-        editedScenes.map(async (scene) => {
-          try {
-            const { imageUrl } = await generateImage({
-              prompt: scene.description,
-              aspectRatio: "9:16",
-            });
-            return { ...scene, imageUrl };
-          } catch (error) {
-            console.error(`Failed to generate image for scene ${scene.id}:`, error);
-            return scene;
-          }
+      const scenesWithoutImages = editedScenes.filter((scene) => !scene.imageUrl);
+      if (scenesWithoutImages.length === 0) {
+        alert("All scenes already have images!");
+        return;
+      }
+
+      const updatedScenes = await generateImages(scenesWithoutImages, aspectRatio);
+
+      setEditedScenes((prev) =>
+        prev.map((scene) => {
+          const updated = updatedScenes.find((s) => s.id === scene.id);
+          return updated || scene;
         })
       );
-
-      setEditedScenes(updatedScenes);
-
-      toast({
-        title: "Images generated!",
-        description: `Successfully generated images for ${updatedScenes.filter((s) => s.imageUrl).length} scenes.`,
-      });
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to generate some images. Please try again.",
-        variant: "destructive",
-      });
+      console.error("Error generating images:", error);
+      alert("Failed to generate images. Please try again.");
     } finally {
-      setGeneratingImages(new Set());
+      setIsGeneratingAll(false);
     }
   };
 
   const handleRegenerateImage = async (sceneId: string) => {
-    setGeneratingImages((prev) => new Set(prev).add(sceneId));
+    setGeneratingImages((prev) => ({ ...prev, [sceneId]: true }));
 
     try {
       const scene = editedScenes.find((s) => s.id === sceneId);
       if (!scene) return;
 
-      const { imageUrl } = await generateImage({
-        prompt: scene.description,
-        aspectRatio: "9:16",
+      // Use the current visual description from the scene (which may have been edited)
+      const visualDescription = scene.description;
+
+      const response = await fetch("/api/replicate/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: visualDescription,
+          aspectRatio: aspectRatio,
+        }),
       });
 
-      const updatedScenes = editedScenes.map((s) =>
-        s.id === sceneId ? { ...s, imageUrl } : s
+      if (!response.ok) throw new Error("Failed to regenerate image");
+
+      const data = await response.json();
+
+      setEditedScenes((prev) =>
+        prev.map((s) =>
+          s.id === sceneId ? { ...s, imageUrl: data.imageUrl } : s
+        )
       );
-
-      setEditedScenes(updatedScenes);
-
-      toast({
-        title: "Image regenerated!",
-        description: "The scene image has been updated.",
-      });
     } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to regenerate image. Please try again.",
-        variant: "destructive",
-      });
+      console.error("Error regenerating image:", error);
+      alert("Failed to regenerate image. Please try again.");
     } finally {
-      setGeneratingImages((prev) => {
-        const next = new Set(prev);
-        next.delete(sceneId);
-        return next;
-      });
+      setGeneratingImages((prev) => ({ ...prev, [sceneId]: false }));
     }
   };
 
   const handleSceneDescriptionChange = (sceneId: string, newDescription: string) => {
-    const updatedScenes = editedScenes.map((s) =>
-      s.id === sceneId ? { ...s, description: newDescription } : s
+    setEditedScenes((prev) =>
+      prev.map((scene) =>
+        scene.id === sceneId ? { ...scene, description: newDescription } : scene
+      )
     );
-    setEditedScenes(updatedScenes);
+  };
+
+  const handleConfirm = () => {
+    onConfirm(editedScript, editedScenes);
   };
 
   const hasAnyImages = editedScenes.some((s) => s.imageUrl);
   const allImagesGenerated = editedScenes.every((s) => s.imageUrl);
 
-  const handleNext = () => {
-    onConfirm(editedScript, editedScenes);
-  };
-
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Edit Script & Scenes</h2>
-          <p className="text-muted-foreground">
-            Review and customize the AI-generated script and scene breakdown
-          </p>
-        </div>
-        <Button onClick={handleCopyScript} variant="outline" size="sm">
-          <Copy className="mr-2 h-4 w-4" />
-          Copy Script
-        </Button>
-      </div>
+    <Card className="border-2 border-purple-200 shadow-xl">
+      <CardHeader>
+        <CardTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent">
+          Review & Edit Script
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <Tabs defaultValue="generated" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="generated">Generated Script</TabsTrigger>
+            <TabsTrigger value="original">Original Script</TabsTrigger>
+            <TabsTrigger value="scenes">Scene Breakdown</TabsTrigger>
+          </TabsList>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="script">
-            <Sparkles className="mr-2 h-4 w-4" />
-            Script Comparison
-          </TabsTrigger>
-          <TabsTrigger value="scenes">
-            <Film className="mr-2 h-4 w-4" />
-            Scene Breakdown ({editedScenes.length})
-          </TabsTrigger>
-        </TabsList>
+          <TabsContent value="generated" className="space-y-4 mt-4">
+            <div className="relative">
+              <Textarea
+                value={editedScript}
+                onChange={(e) => setEditedScript(e.target.value)}
+                className="min-h-[400px] font-mono text-sm resize-none"
+                placeholder="Your enhanced script will appear here..."
+              />
+              <Button
+                onClick={handleCopy}
+                size="sm"
+                variant="ghost"
+                className="absolute top-2 right-2"
+              >
+                {copied ? (
+                  <Check className="h-4 w-4 text-green-500" />
+                ) : (
+                  <Copy className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <Sparkles className="h-4 w-4 text-purple-500" />
+              <span>AI-enhanced script ready for your review</span>
+            </div>
+          </TabsContent>
 
-        <TabsContent value="script" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Original Transcript</CardTitle>
-                <CardDescription>From speech-to-text</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="h-[400px] overflow-auto rounded-md border bg-muted/50 p-4">
-                  <p className="whitespace-pre-wrap text-sm">
-                    {originalScript || script}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+          <TabsContent value="original" className="space-y-4 mt-4">
+            <div className="relative">
+              <Textarea
+                value={originalScript || "No original script available"}
+                readOnly
+                className="min-h-[400px] font-mono text-sm resize-none bg-gray-50"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <span>Original transcript extracted from video</span>
+            </div>
+          </TabsContent>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">AI-Enhanced Script</CardTitle>
-                <CardDescription>Edit and customize for your video</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Textarea
-                  value={editedScript}
-                  onChange={(e) => setEditedScript(e.target.value)}
-                  className="h-[400px] resize-none font-mono text-sm"
-                  placeholder="Edit your script here..."
-                />
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
+          <TabsContent value="scenes" className="space-y-4 mt-4">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <ImageIcon className="h-4 w-4 text-purple-500" />
+                <span>
+                  {allImagesGenerated
+                    ? "All scene visuals generated"
+                    : hasAnyImages
+                    ? `${editedScenes.filter((s) => s.imageUrl).length}/${editedScenes.length} scenes have visuals`
+                    : "No visuals generated yet"}
+                </span>
+              </div>
+              {!allImagesGenerated && (
+                <Button
+                  onClick={handleGenerateAllImages}
+                  disabled={isGeneratingAll}
+                  className="bg-gradient-to-r from-purple-500 to-cyan-500 text-white"
+                >
+                  {isGeneratingAll ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Generating...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="mr-2 h-4 w-4" />
+                      Generate All Images
+                    </>
+                  )}
+                </Button>
+              )}
+            </div>
 
-        <TabsContent value="scenes" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="text-sm text-muted-foreground">
-              {allImagesGenerated
-                ? "All scene images generated"
-                : hasAnyImages
-                ? `${editedScenes.filter((s) => s.imageUrl).length} of ${editedScenes.length} images generated`
-                : "Generate images for each scene"}
-            </p>
-            <Button
-              onClick={handleGenerateAllImages}
-              disabled={generatingImages.size > 0}
-              variant={allImagesGenerated ? "outline" : "default"}
-            >
-              <Sparkles className="mr-2 h-4 w-4" />
-              {allImagesGenerated ? "Regenerate All Images" : "Generate All Images"}
-            </Button>
-          </div>
-
-          <div className="space-y-4">
-            {editedScenes.map((scene, index) => {
-              const isGenerating = generatingImages.has(scene.id);
-
-              return (
-                <Card key={scene.id} className="overflow-hidden">
+            <div className="grid gap-4">
+              {editedScenes.map((scene, index) => (
+                <Card key={scene.id} className="border-purple-100">
                   <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div className="space-y-1">
-                        <CardTitle className="text-base">
-                          Scene {index + 1}
-                          <Badge variant="secondary" className="ml-2">
-                            {scene.duration}s
-                          </Badge>
-                        </CardTitle>
-                        <CardDescription>{scene.movement}</CardDescription>
-                      </div>
-                      {scene.imageUrl && (
-                        <Button
-                          onClick={() => handleRegenerateImage(scene.id)}
-                          disabled={isGenerating}
-                          variant="outline"
-                          size="sm"
-                        >
-                          <RefreshCw className={`mr-2 h-4 w-4 ${isGenerating ? "animate-spin" : ""}`} />
-                          {isGenerating ? "Generating..." : "Regenerate"}
-                        </Button>
-                      )}
-                    </div>
+                    <CardTitle className="text-lg">
+                      Scene {index + 1} ({scene.duration}s)
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="grid gap-4 md:grid-cols-2">
-                      <div className="space-y-2">
-                        <p className="text-sm font-medium">Visual Description</p>
-                        <Textarea
-                          value={scene.description}
-                          onChange={(e) => handleSceneDescriptionChange(scene.id, e.target.value)}
-                          className="min-h-[120px] text-sm"
-                          placeholder="Describe the visual style and composition for this scene..."
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Edit this description and click &quot;Regenerate&quot; to create a new image
-                        </p>
-                        
-                        {scene.narration && (
-                          <>
-                            <p className="text-sm font-medium mt-4">Narration</p>
-                            <p className="text-sm text-muted-foreground italic">&quot;{scene.narration}&quot;</p>
-                          </>
-                        )}
-                      </div>
-
-                      <div className="space-y-2">
-                        <p className="text-sm font-medium">Scene Image (9:16)</p>
-                        {isGenerating ? (
-                          <div className="flex items-center justify-center rounded-lg border-2 border-dashed bg-muted/50" style={{ aspectRatio: "9/16", minHeight: "300px" }}>
-                            <div className="text-center">
-                              <RefreshCw className="mx-auto h-8 w-8 animate-spin text-muted-foreground" />
-                              <p className="mt-2 text-sm text-muted-foreground">Generating image...</p>
-                            </div>
-                          </div>
-                        ) : scene.imageUrl ? (
-                          <div className="rounded-lg overflow-hidden border" style={{ aspectRatio: "9/16" }}>
+                      {/* Left Column: Image and Regenerate */}
+                      <div className="space-y-3">
+                        {scene.imageUrl ? (
+                          <div className="space-y-2">
                             <img
                               src={scene.imageUrl}
                               alt={`Scene ${index + 1}`}
-                              className="w-full h-full object-cover"
+                              className="w-full rounded-lg shadow-md"
                             />
+                            <Button
+                              onClick={() => handleRegenerateImage(scene.id)}
+                              disabled={generatingImages[scene.id]}
+                              variant="outline"
+                              className="w-full"
+                            >
+                              {generatingImages[scene.id] ? (
+                                <>
+                                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                  Regenerating...
+                                </>
+                              ) : (
+                                <>
+                                  <Sparkles className="mr-2 h-4 w-4" />
+                                  Regenerate Image
+                                </>
+                              )}
+                            </Button>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-center rounded-lg border-2 border-dashed bg-muted/50" style={{ aspectRatio: "9/16", minHeight: "300px" }}>
-                            <div className="text-center">
-                              <Sparkles className="mx-auto h-8 w-8 text-muted-foreground" />
-                              <p className="mt-2 text-sm text-muted-foreground">
-                                Click &quot;Generate All Images&quot; to create
-                              </p>
-                            </div>
+                          <div className="aspect-video bg-gray-100 rounded-lg flex items-center justify-center">
+                            <span className="text-gray-400">No image yet</span>
                           </div>
                         )}
+                      </div>
+
+                      {/* Right Column: Scene Details */}
+                      <div className="space-y-3">
+                        <div>
+                          <p className="text-sm font-semibold text-gray-700 mb-2">
+                            Visual Description:
+                          </p>
+                          <Textarea
+                            value={scene.description}
+                            onChange={(e) =>
+                              handleSceneDescriptionChange(scene.id, e.target.value)
+                            }
+                            className="text-sm resize-none"
+                            rows={3}
+                          />
+                          <p className="text-xs text-gray-500 mt-1">
+                            {scene.description.length} characters
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-gray-700 mb-1">
+                            Narration:
+                          </p>
+                          <p className="text-sm text-gray-600 italic">
+                            "{scene.narration}"
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-              );
-            })}
-          </div>
-        </TabsContent>
-      </Tabs>
+              ))}
+            </div>
+          </TabsContent>
+        </Tabs>
 
-      <div className="flex gap-3 justify-end">
-        <Button onClick={onBack} variant="outline" size="lg">
-          Back
-        </Button>
-        <Button onClick={handleNext} size="lg" disabled={!allImagesGenerated}>
-          Continue to Customization
-          <Sparkles className="ml-2 h-4 w-4" />
-        </Button>
-      </div>
-    </div>
+        <div className="flex gap-3 pt-4 border-t">
+          <Button onClick={onBack} variant="outline" className="flex-1">
+            Back
+          </Button>
+          <Button
+            onClick={handleConfirm}
+            className="flex-1 bg-gradient-to-r from-purple-500 to-cyan-500 text-white hover:from-purple-600 hover:to-cyan-600"
+          >
+            Continue to Style Selection
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

@@ -166,6 +166,7 @@ export default function Home() {
             onConfirm={handleScriptConfirm}
             onBack={() => setCurrentStep("url")}
             originalScript={project?.original_script}
+            aspectRatio={selectedAspectRatio}
           />
         );
 
