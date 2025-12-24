@@ -46,6 +46,9 @@ export default async function handler(
       console.log("✅ Replaced literal \\n with actual newlines");
     }
     
+    // Remove any trailing empty lines
+    privateKey = privateKey.replace(/\n+$/, '\n');
+    
     const lines = privateKey.split("\n");
     console.log("Split into", lines.length, "lines");
     console.log("First line:", lines[0]);
@@ -56,7 +59,11 @@ export default async function handler(
     // Print all line lengths to diagnose the issue
     console.log("\nAll line lengths:");
     lines.forEach((line, i) => {
-      console.log(`Line ${i + 1}: ${line.length} chars${line.length < 60 && line.length > 0 ? ' ⚠️ TOO SHORT' : ''}`);
+      const warning = (i > 0 && i < lines.length - 1 && line.length !== 64 && line.length > 0) ? ' ⚠️ WRONG LENGTH' : '';
+      console.log(`Line ${i + 1}: ${line.length} chars${warning}`);
+      if (warning) {
+        console.log(`Line ${i + 1} content: ${line}`);
+      }
     });
     
     // The key should start with -----BEGIN and end with -----END

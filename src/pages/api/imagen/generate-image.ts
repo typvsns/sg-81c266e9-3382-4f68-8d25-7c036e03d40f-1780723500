@@ -87,6 +87,9 @@ export default async function handler(
           fixedKey = fixedKey.replace(/\\n/g, '\n');
         }
         
+        // Remove any trailing empty lines
+        fixedKey = fixedKey.replace(/\n+$/, '\n');
+        
         credentials.private_key = fixedKey;
         
         // Validate key structure
@@ -95,13 +98,12 @@ export default async function handler(
         console.log("Total lines:", lines.length);
         console.log("First line:", lines[0]);
         console.log("Last line:", lines[lines.length - 1]);
-        console.log("Line 2 length:", lines[1]?.length);
-        console.log("Line 2 content:", lines[1]);
         
-        // Check if key body lines have correct lengths (should be ~64 chars)
+        // Check if any body lines have incorrect lengths
         for (let i = 1; i < lines.length - 1; i++) {
-          if (lines[i] && lines[i].length < 60 && lines[i].length > 0) {
+          if (lines[i] && lines[i].length !== 64 && lines[i].length > 0) {
             console.warn(`⚠️ Line ${i + 1} has unusual length: ${lines[i].length} chars`);
+            console.warn(`⚠️ Line ${i + 1} content: ${lines[i]}`);
           }
         }
       }
