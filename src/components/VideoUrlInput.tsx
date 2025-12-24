@@ -139,9 +139,14 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
     }
   };
 
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleAnalyze();
+  };
+
   return (
     <div className="space-y-8">
-      <div className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+      <form onSubmit={handleSubmit} className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
         {/* Platform Selection */}
         <div className="mb-8">
           <label className="block text-sm font-medium text-white mb-3">
@@ -273,7 +278,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             "Analyze Video & Generate Script"
           )}
         </Button>
-      </div>
+      </form>
     </div>
   );
 }
