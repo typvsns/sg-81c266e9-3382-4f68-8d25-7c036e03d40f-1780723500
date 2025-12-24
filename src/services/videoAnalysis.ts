@@ -63,7 +63,7 @@ export async function analyzeVideo({
 
           if (transcribeResponse.ok) {
             const transcribeData = await transcribeResponse.json();
-            transcript = transcribeData.transcript || "";
+            transcript = transcribeData.text || "";
             console.log("✅ Whisper transcription successful:", transcript.length, "characters");
           } else {
             const error = await transcribeResponse.json();
