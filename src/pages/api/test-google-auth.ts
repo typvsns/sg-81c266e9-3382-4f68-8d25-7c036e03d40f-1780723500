@@ -48,10 +48,27 @@ export default async function handler(
     const lines = privateKey.split('\n');
     if (lines.length > 2 && lines[0].includes('BEGIN PRIVATE KEY')) {
       const header = lines[0];
-      const footer = lines[lines.length - 1];
+      let footer = lines[lines.length - 1];
+      
+      // If footer is empty, try the second-to-last line
+      if (!footer || footer.trim() === '') {
+        footer = lines[lines.length - 2];
+      }
+      
+      // If still no footer, find it
+      if (!footer || !footer.includes('END PRIVATE KEY')) {
+        footer = lines.find(line => line.includes('END PRIVATE KEY')) || '-----END PRIVATE KEY-----';
+      }
+      
+      console.log("Header:", header);
+      console.log("Footer:", footer);
       
       // Extract all body content (everything between header and footer)
-      const bodyLines = lines.slice(1, -1).filter(line => !line.includes('END PRIVATE KEY'));
+      const bodyLines = lines.slice(1, -1).filter(line => 
+        line.trim() !== '' && 
+        !line.includes('END PRIVATE KEY') && 
+        !line.includes('BEGIN PRIVATE KEY')
+      );
       const bodyContent = bodyLines.join('');
       
       console.log("Body content length:", bodyContent.length);
@@ -64,7 +81,7 @@ export default async function handler(
       
       console.log("Reconstructed body lines:", reconstructedBody.length);
       
-      // Reassemble the key
+      // Reassemble the key with proper footer
       privateKey = [header, ...reconstructedBody, footer].join('\n');
     }
     
