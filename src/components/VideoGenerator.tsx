@@ -64,6 +64,24 @@ export function VideoGenerator({
     }
   };
 
+  // Map aspect ratio to Tailwind classes
+  const getAspectRatioClass = (ratio: string) => {
+    switch (ratio) {
+      case "16:9":
+        return "aspect-video"; // 16:9
+      case "9:16":
+        return "aspect-[9/16]"; // 9:16 (vertical)
+      case "1:1":
+        return "aspect-square"; // 1:1
+      case "4:3":
+        return "aspect-[4/3]"; // 4:3
+      case "3:4":
+        return "aspect-[3/4]"; // 3:4
+      default:
+        return "aspect-video";
+    }
+  };
+
   if (error) {
     return (
       <div className="w-full max-w-3xl mx-auto">
@@ -178,7 +196,7 @@ export function VideoGenerator({
 
             {/* Video Preview */}
             <div className="bg-gray-900 rounded-xl overflow-hidden mb-6 border-2 border-gray-200 shadow-lg">
-              <div className={`aspect-${styles.aspectRatio} flex items-center justify-center bg-gradient-to-br from-purple-900/50 to-cyan-900/50`}>
+              <div className={`${getAspectRatioClass(styles.aspectRatio)} flex items-center justify-center bg-gradient-to-br from-purple-900/50 to-cyan-900/50`}>
                 <Sparkles className="w-24 h-24 text-white/30" />
                 <p className="absolute text-white/50 text-lg font-medium">Video Preview</p>
               </div>

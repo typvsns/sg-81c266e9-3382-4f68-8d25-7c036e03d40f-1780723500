@@ -25,6 +25,24 @@ export function ReviewConfirmation({
       .join(" ");
   };
 
+  // Map aspect ratio to Tailwind classes
+  const getAspectRatioClass = (ratio: string) => {
+    switch (ratio) {
+      case "16:9":
+        return "aspect-video"; // 16:9
+      case "9:16":
+        return "aspect-[9/16]"; // 9:16 (vertical)
+      case "1:1":
+        return "aspect-square"; // 1:1
+      case "4:3":
+        return "aspect-[4/3]"; // 4:3
+      case "3:4":
+        return "aspect-[3/4]"; // 3:4
+      default:
+        return "aspect-video";
+    }
+  };
+
   return (
     <div className="w-full space-y-6">
       {/* Header */}
@@ -115,7 +133,7 @@ export function ReviewConfirmation({
                       <img
                         src={scene.imageUrl}
                         alt={`Scene ${index + 1}`}
-                        className="w-32 h-32 object-cover rounded-lg border-2 border-purple-200"
+                        className={`${getAspectRatioClass(styles.aspectRatio)} w-48 object-cover rounded-lg border-2 border-purple-200`}
                       />
                     </div>
                   )}
