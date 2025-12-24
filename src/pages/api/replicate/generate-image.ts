@@ -57,7 +57,7 @@ export default async function handler(
           prompt_upsampling: true
         }
       }
-    ) as string;
+    ) as unknown as string | string[];
 
     // Output is a URL to the generated image
     const imageUrl = Array.isArray(output) ? output[0] : output;
