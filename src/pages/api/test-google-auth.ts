@@ -103,14 +103,14 @@ export default async function handler(
     console.log("\n🔍 Hex inspection of first 3 lines:");
     for (let i = 0; i < Math.min(3, finalLines.length); i++) {
       const line = finalLines[i];
-      const hexBytes = Array.from(line).map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
+      const hexBytes = Array.from(line).map((c: string) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
       console.log(`Line ${i + 1} hex (first 50 bytes):`, hexBytes.substring(0, 150));
     }
     
     // Check footer
     console.log("\n🔍 Footer hex:");
     const footerLine = finalLines[finalLines.length - 1];
-    const footerHex = Array.from(footerLine).map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
+    const footerHex = Array.from(footerLine).map((c: string) => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
     console.log(`Footer: "${footerLine}"`);
     console.log(`Footer hex:`, footerHex);
     
