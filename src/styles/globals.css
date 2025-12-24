@@ -66,9 +66,15 @@
   * {
     @apply border-border;
   }
+  
+  /* Purple gradient background */
   body {
-    @apply bg-background text-foreground;
-    font-family: 'Outfit', sans-serif;
+    background: linear-gradient(135deg, #39077e 0%, #6a0aef 100%);
+    min-height: 100vh;
+  }
+  
+  body {
+    @apply text-foreground;
   }
 }
 

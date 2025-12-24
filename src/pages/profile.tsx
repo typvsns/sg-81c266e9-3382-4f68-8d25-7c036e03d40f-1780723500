@@ -85,7 +85,7 @@ export default function ProfilePage() {
         <title>Profile Settings - ClipPost</title>
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-cyan-50 pb-24">
+      <div className="min-h-screen pb-24">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           {/* Header */}
           <header className="border-b border-white/20 bg-white/50 backdrop-blur-md sticky top-0 z-20">
