@@ -89,6 +89,10 @@ export async function analyzeVideo({
     console.log("📝 Final transcript length:", transcript.length, "characters");
     console.log("📝 Transcript preview:", transcript.substring(0, 200) + "...");
 
+    // Extract duration from video metadata
+    const duration = videoData.duration || videoData.lengthSeconds || 60; // Fallback to 60s if not available
+    console.log("⏱️ Video duration:", duration, "seconds");
+
     // Step 3: Generate enhanced script using AI
     console.log("🤖 Generating enhanced script with AI...");
     const scriptResponse = await fetch("/api/ai/analyze-script", {
@@ -96,7 +100,8 @@ export async function analyzeVideo({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ 
         transcript,
-        projectId 
+        projectId,
+        duration  // ✅ Now passing duration
       }),
     });
 
