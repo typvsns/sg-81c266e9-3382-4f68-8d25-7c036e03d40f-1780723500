@@ -103,15 +103,17 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       // Map VideoAnalysis to VideoAnalysisResult
       const result: VideoAnalysisResult = {
         platform,
-        url: url.trim(),
-        originalScript: analysis.transcript || "",
+        videoUrl: url.trim(),
+        transcript: analysis.originalScript || "",
+        duration: Number(analysis.metadata?.duration || 0),
         generatedScript: analysis.generatedScript || "",
         scenes: analysis.scenes.map((scene) => ({
           id: scene.sceneNumber.toString(),
-          timestamp: scene.timestamp,
-          description: scene.description,
-          visualPrompt: scene.visualPrompt,
-          imageUrl: "", // Will be generated later
+          description: scene.visualDescription,
+          duration: scene.duration,
+          movement: scene.cameraAngle || "Static",
+          narration: scene.narration,
+          imageUrl: "", 
         })),
         aspectRatio,
         imageStyle,
@@ -139,11 +141,13 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
     <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-cyan-900 p-8">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-12">
-          <h1 className="text-5xl font-bold text-white mb-4">
-            Transform Any Video
-          </h1>
-          <p className="text-xl text-cyan-200">
-            Paste a URL, select your style, and let AI recreate it
+          <img 
+            src="/revidify-logo.png" 
+            alt="Revidify" 
+            className="h-20 mx-auto mb-4"
+          />
+          <p className="text-2xl text-cyan-100 font-light tracking-wide">
+            Paste. Remix. Post!
           </p>
         </div>
 

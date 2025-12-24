@@ -210,7 +210,7 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>ClipPost - AI Video Transformation Platform</title>
+        <title>Revidify - AI Video Transformation Platform</title>
         <meta name="description" content="Transform any video into engaging content with AI" />
       </Head>
 
@@ -219,9 +219,7 @@ export default function Home() {
         <header className="border-b border-white/20 bg-white/10 backdrop-blur-md sticky top-0 z-20">
           <div className="container mx-auto px-4 py-4 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
-              <span className="font-bold text-2xl text-white font-['Outfit']" style={{ color: "#000000" }}>
-                ClipPost
-              </span>
+              <img src="/revidify-logo.png" alt="Revidify" className="h-8" />
             </Link>
             <div className="flex gap-2">
               <Link href="/projects">
@@ -230,8 +228,8 @@ export default function Home() {
                 </Button>
               </Link>
               <Link href="/profile">
-                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#000000" }}>My Projects
-
+                <Button variant="ghost" className="text-white hover:bg-white/10" style={{ color: "#000000" }}>
+                  Profile
                 </Button>
               </Link>
             </div>
@@ -240,16 +238,6 @@ export default function Home() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="max-w-4xl mx-auto space-y-8">
-            {/* Header */}
-            <div className="text-center space-y-4">
-              <h1 className="text-5xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent font-['Outfit']" style={{ color: "#ffffff" }}>
-                ClipPost
-              </h1>
-              <p className="text-xl text-gray-600" style={{ color: "#ffffff" }}>ClipPost
-
-              </p>
-            </div>
-
             {/* Step Indicator */}
             <div className="flex items-center justify-center gap-4">
               {[1, 2, 3, 4].map((stepNum) => {
