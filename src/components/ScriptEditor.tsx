@@ -5,7 +5,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Copy, Check, Sparkles, Image as ImageIcon } from "lucide-react";
 import type { Scene } from "@/types";
-import { generateImages } from "@/services/imageGenerationService";
 
 interface ScriptEditorProps {
   script: string;
@@ -53,12 +52,35 @@ export function ScriptEditor({
         return;
       }
 
-      const updatedScenes = await generateImages(scenesWithoutImages, aspectRatio);
+      // Generate images for all scenes without images
+      const prompts = scenesWithoutImages.map((scene) => scene.description);
+      
+      const results = await Promise.all(
+        prompts.map(async (prompt) => {
+          const response = await fetch("/api/replicate/generate-image", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              prompt: prompt,
+              aspectRatio: aspectRatio,
+            }),
+          });
+          
+          if (!response.ok) throw new Error("Failed to generate image");
+          return await response.json();
+        })
+      );
 
+      // Update scenes with generated images
       setEditedScenes((prev) =>
         prev.map((scene) => {
-          const updated = updatedScenes.find((s) => s.id === scene.id);
-          return updated || scene;
+          if (scene.imageUrl) return scene;
+          
+          const sceneIndex = scenesWithoutImages.findIndex((s) => s.id === scene.id);
+          if (sceneIndex !== -1 && results[sceneIndex]?.imageUrl) {
+            return { ...scene, imageUrl: results[sceneIndex].imageUrl };
+          }
+          return scene;
         })
       );
     } catch (error) {
