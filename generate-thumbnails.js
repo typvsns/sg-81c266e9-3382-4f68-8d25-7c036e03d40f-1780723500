@@ -45,11 +45,11 @@ async function generateThumbnail(style) {
       }),
     });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
     const data = await response.json();
+    
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: ${JSON.stringify(data)}`);
+    }
     
     if (data.success && data.imageUrl) {
       console.log(`✓ Generated ${style.name}: ${data.imageUrl}`);
