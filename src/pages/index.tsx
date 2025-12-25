@@ -1,24 +1,25 @@
+import { useState, useEffect } from "react";
 import Head from "next/head";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Sparkles, Zap, Rocket, Video, Wand2, Download, Share2 } from "lucide-react";
-
-// Dynamically import the navigation component with SSR disabled to prevent hydration mismatch
-const LandingNavigation = dynamic(
-  () => import("@/components/LandingNavigation"),
-  { 
-    ssr: false,
-    loading: () => (
-      <div className="flex items-center gap-4">
-        <div className="w-20 h-10 bg-gray-800/50 rounded animate-pulse" />
-        <div className="w-20 h-10 bg-gray-800/50 rounded animate-pulse" />
-      </div>
-    )
-  }
-);
+import { CheckCircle2, Sparkles, Zap, Rocket, Video, Wand2, Download } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function LandingPage() {
+  const [mounted, setMounted] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      setIsAuthenticated(!!session);
+    };
+    
+    checkAuth();
+  }, []);
+
   return (
     <>
       <Head>
@@ -39,7 +40,40 @@ export default function LandingPage() {
                   revidify
                 </div>
               </Link>
-              <LandingNavigation />
+              <div className="flex items-center gap-4">
+                {!mounted ? (
+                  <>
+                    <div className="w-20 h-10 bg-gray-800/50 rounded animate-pulse" />
+                    <div className="w-20 h-10 bg-gray-800/50 rounded animate-pulse" />
+                  </>
+                ) : isAuthenticated ? (
+                  <>
+                    <Link href="/create">
+                      <Button variant="ghost" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10">
+                        Create
+                      </Button>
+                    </Link>
+                    <Link href="/profile">
+                      <Button variant="ghost" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10">
+                        Profile
+                      </Button>
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/auth/signin">
+                      <Button variant="ghost" className="text-cyan-400 hover:text-cyan-300 hover:bg-cyan-500/10">
+                        Sign In
+                      </Button>
+                    </Link>
+                    <Link href="/auth/signup">
+                      <Button className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-600 hover:to-blue-600">
+                        Sign Up
+                      </Button>
+                    </Link>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </nav>
