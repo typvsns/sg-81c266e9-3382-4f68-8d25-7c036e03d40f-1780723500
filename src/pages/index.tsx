@@ -172,6 +172,7 @@ export default function Home() {
             onBack={() => setCurrentStep("url")}
             originalScript={project?.original_script}
             aspectRatio={selectedAspectRatio}
+            projectId={project?.id}
           />
         );
       case "style":

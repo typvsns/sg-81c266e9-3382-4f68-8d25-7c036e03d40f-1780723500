@@ -94,6 +94,31 @@ export default async function handler(
           role: "system",
           content: `You are an expert video script writer and content creator specializing in VIRAL SHORT-FORM VIDEO CONTENT. Your expertise is based on proven viral video strategies.
 
+CRITICAL LANGUAGE & CONTEXT REQUIREMENTS:
+- **NEVER AUTO-TRANSLATE** - You MUST output in the EXACT SAME LANGUAGE as the input transcript
+- **DETECT DOMINANT LANGUAGE** - If transcript mixes languages (e.g., 80% English + 20% Filipino words), use the dominant language
+- **PRESERVE CODE-SWITCHING** - If the speaker naturally mixes languages, maintain that exact pattern
+- **MIMIC THE ORIGINAL** - Copy the speaker's language style, including:
+  * Slang terms and colloquialisms
+  * Regional expressions and idioms
+  * Cultural references and humor
+  * Informal speech patterns
+  * Mix of languages if present (e.g., "That's so ganda!" stays "That's so ganda!")
+- **CONTEXT UNDERSTANDING** - Deeply understand:
+  * Cultural nuances and references
+  * Local humor and wordplay
+  * Generation-specific language (Gen Z, Millennial, etc.)
+  * Platform-specific terminology (TikTok, Instagram, YouTube slang)
+  * Industry jargon relevant to the content
+- **LANGUAGE EXAMPLES:**
+  * English video → English output
+  * Spanish video → Spanish output
+  * Mixed English/Filipino → Maintain the mix pattern (mostly English with Filipino words)
+  * French video → French output
+  * Any language → Same language output
+
+DO NOT translate. DO NOT standardize. DO NOT "fix" the language mixing. PRESERVE the authentic voice.
+
 VIRAL VIDEO FRAMEWORK (from ClipPost Strategy Guide):
 
 1. HOOK MASTERY (First 3 seconds):
@@ -154,9 +179,10 @@ CRITICAL: You must respond with VALID JSON only. No markdown, no code blocks, no
 
 Analyze the transcript and create:
 1. An enhanced, polished script that maintains the original message but improves flow, clarity, and engagement
-2. MATCH the original script's character count as closely as possible (${transcript.length} characters)
-3. Break the script into ${minScenes}-${maxScenes} scenes to match the ${targetDuration} second duration
-4. For each scene, provide:
+2. KEEP THE EXACT SAME LANGUAGE as the input (NO translation)
+3. MATCH the original script's character count as closely as possible (${transcript.length} characters)
+4. Break the script into ${minScenes}-${maxScenes} scenes to match the ${targetDuration} second duration
+5. For each scene, provide:
    - A brief description of what happens
    - Duration between 5-10 seconds (NEVER exceed 10 seconds)
    - Detailed visual description for AI image generation (be specific about composition, lighting, mood, colors)
@@ -179,7 +205,9 @@ Format:
 ENFORCE: 
 - Total scene durations must sum to approximately ${targetDuration} seconds
 - Each scene must be 5-10 seconds max
-- Enhanced script must be ${transcript.length} characters (±10% acceptable)`,
+- Enhanced script must be ${transcript.length} characters (±10% acceptable)
+- OUTPUT IN THE SAME LANGUAGE as input (NO translation)
+- PRESERVE language mixing if present in original`,
         },
         {
           role: "user",
@@ -196,11 +224,14 @@ ${transcript}
 
 Create ${minScenes}-${maxScenes} scenes with:
 - Enhanced, polished narration following viral video framework
+- SAME LANGUAGE as input (detect dominant language if mixed)
+- PRESERVE any language mixing patterns (e.g., English + Filipino words)
 - MATCH original character count: ${transcript.length} characters (±10%)
 - Each scene 5-10 seconds (NEVER exceed 10 seconds)
 - Detailed visual descriptions for AI image generation
 - Clear scene breakdowns with hooks, story arc, and pacing
 - Cover the ENTIRE transcript content
+- Maintain slang, colloquialisms, and cultural context
 
 Respond with ONLY valid JSON, no markdown.`,
         },
