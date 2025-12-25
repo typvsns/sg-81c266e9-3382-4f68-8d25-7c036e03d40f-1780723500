@@ -1,12 +1,15 @@
 /**
  * Image Generation Service
- * Handles AI image generation using Google Imagen 4 Fast via Replicate
+ * Handles AI image generation using Google Imagen via Replicate
  */
 
 export interface ImageGenerationOptions {
   prompt: string;
   aspectRatio?: "16:9" | "9:16" | "1:1";
   style?: "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic";
+  width?: number;
+  height?: number;
+  model?: string;
 }
 
 export interface ImageGenerationResult {
@@ -19,7 +22,7 @@ export interface ImageGenerationResult {
 }
 
 /**
- * Generate an image using Google Imagen 4 Fast
+ * Generate an image using Google Imagen or Replicate
  */
 export async function generateImage(
   options: ImageGenerationOptions

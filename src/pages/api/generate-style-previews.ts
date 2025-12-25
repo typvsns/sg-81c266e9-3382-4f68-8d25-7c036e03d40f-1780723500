@@ -67,8 +67,9 @@ export default async function handler(
     for (const style of STYLES) {
       console.log(`Generating ${style.name} style preview...`);
 
-      // Generate image
-      const imageResult = await generateImage(style.prompt, {
+      // Generate image with proper options object
+      const imageResult = await generateImage({
+        prompt: style.prompt,
         width: 1024,
         height: 576,
         model: "imagen-3.0-generate-001",

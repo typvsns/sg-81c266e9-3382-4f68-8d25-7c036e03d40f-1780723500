@@ -126,6 +126,15 @@ const FONT_WEIGHTS: Array<{ id: FontWeight; name: string; value: number }> = [
   { id: "extra-bold", name: "Extra Bold", value: 900 },
 ];
 
+// Helper function to get Supabase Storage URL
+function getStylePreviewUrl(styleId: string): string {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!supabaseUrl) {
+    return `/style-${styleId}.png`; // Fallback to local
+  }
+  return `${supabaseUrl}/storage/v1/object/public/general/style-previews/style-${styleId}.png`;
+}
+
 export default function StyleCustomizer({ initialStyles, onConfirm, onBack }: StyleCustomizerProps) {
   const [styles, setStyles] = useState<StyleOptions>(initialStyles);
   const [activeTab, setActiveTab] = useState<"voiceover" | "music" | "motion" | "captions">("voiceover");
