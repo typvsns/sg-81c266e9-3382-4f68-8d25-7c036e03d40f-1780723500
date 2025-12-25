@@ -15,12 +15,24 @@ function calculateSceneRange(durationInSeconds: number): {
   minScenes: number;
   maxScenes: number;
   targetDuration: number;
+  isLongForm: boolean;
+  originalDuration: number;
 } {
-  // Apply monetization threshold adjustment (49-60s → 61-65s)
+  const originalDuration = durationInSeconds;
+  const LONG_FORM_THRESHOLD = 300; // 5 minutes
+  const isLongForm = durationInSeconds > LONG_FORM_THRESHOLD;
+  
+  // For long-form videos (>5 mins), condense to 5 minutes
   let targetDuration = durationInSeconds;
-  if (durationInSeconds >= 49 && durationInSeconds <= 60) {
-    targetDuration = Math.min(65, durationInSeconds + 5);
-    console.log(`📈 Monetization threshold detected: ${durationInSeconds}s → ${targetDuration}s`);
+  if (isLongForm) {
+    targetDuration = LONG_FORM_THRESHOLD;
+    console.log(`📹 Long-form video detected: ${durationInSeconds}s → Condensing to ${targetDuration}s`);
+  }
+  
+  // Apply monetization threshold adjustment (49-60s → 61-65s)
+  if (targetDuration >= 49 && targetDuration <= 60) {
+    targetDuration = Math.min(65, targetDuration + 5);
+    console.log(`📈 Monetization threshold detected: ${targetDuration}s`);
   }
 
   const minScenes = Math.ceil(targetDuration / 10);
@@ -30,6 +42,8 @@ function calculateSceneRange(durationInSeconds: number): {
     minScenes,
     maxScenes,
     targetDuration,
+    isLongForm,
+    originalDuration,
   };
 }
 
@@ -75,8 +89,12 @@ export default async function handler(
   console.log("⏱️  Video duration:", duration, "seconds");
 
   // Calculate dynamic scene range
-  const { minScenes, maxScenes, targetDuration } = calculateSceneRange(duration);
+  const { minScenes, maxScenes, targetDuration, isLongForm, originalDuration } = calculateSceneRange(duration);
   console.log(`🎬 Scene range: ${minScenes}-${maxScenes} scenes for ${targetDuration}s video`);
+  
+  if (isLongForm) {
+    console.log(`🔄 LONG-FORM VIDEO: Condensing ${originalDuration}s → ${targetDuration}s (${Math.round(originalDuration / 60)}min → 5min)`);
+  }
 
   try {
     // Generate enhanced script and scenes using OpenAI
@@ -118,6 +136,37 @@ CRITICAL LANGUAGE & CONTEXT REQUIREMENTS:
   * Any language → Same language output
 
 DO NOT translate. DO NOT standardize. DO NOT "fix" the language mixing. PRESERVE the authentic voice.
+
+${isLongForm ? `
+🔥 LONG-FORM VIDEO SUMMARIZATION MODE 🔥
+CRITICAL: This is a ${Math.round(originalDuration / 60)}-minute video being condensed to 5 minutes.
+
+SUMMARIZATION REQUIREMENTS:
+1. EXTRACT CORE MESSAGE: Identify the 2-3 most important points/moments
+2. REMOVE FILLER: Cut out tangents, repetition, long introductions, lengthy examples
+3. KEEP VIRAL ELEMENTS: Preserve hooks, emotional peaks, surprising moments, key insights
+4. MAINTAIN FLOW: Create smooth transitions between key points
+5. COMPRESS TIME: Average multiple scenes into single impactful moments
+6. PRESERVE AUTHENTICITY: Keep the speaker's voice and style, just condensed
+
+WHAT TO PRIORITIZE:
+✅ Opening hook (first 10 seconds of original)
+✅ Main thesis/purpose statement
+✅ 2-3 strongest supporting points
+✅ Most emotional/engaging moments
+✅ Key insights or revelations
+✅ Strong closing/CTA
+
+WHAT TO CUT:
+❌ Long introductions or background context
+❌ Repetitive explanations
+❌ Extended examples or anecdotes
+❌ Filler words and rambling
+❌ Secondary points that don't serve the core message
+❌ Overly detailed technical explanations
+
+RESULT: A tight, punchy 5-minute video that captures the essence of the original.
+` : ''}
 
 VIRAL VIDEO FRAMEWORK (from ClipPost Strategy Guide):
 
@@ -164,23 +213,30 @@ VIRAL VIDEO FRAMEWORK (from ClipPost Strategy Guide):
    - Scene count range: ${minScenes} to ${maxScenes} scenes
    - Each scene: 5-10 seconds (NEVER exceed 10 seconds per scene)
    - Target total duration: ${targetDuration} seconds
-   - Cover the ENTIRE script - no content should be left out
+   - Cover the ${isLongForm ? 'MOST IMPORTANT CONTENT' : 'ENTIRE script'} - ${isLongForm ? 'prioritize key moments' : 'no content should be left out'}
    - Example: 60s video = 6-12 scenes, 120s video = 12-24 scenes
 
 8. CHARACTER COUNT MATCHING (CRITICAL):
+   ${isLongForm ? `
+   - For LONG-FORM videos: Create a CONDENSED script (~${Math.round(targetDuration * 15)} characters for ${targetDuration}s video)
+   - Original transcript: ${transcript.length} characters (${Math.round(originalDuration / 60)} minutes)
+   - Target script: ~${Math.round(targetDuration * 15)} characters (5 minutes)
+   - This is SUMMARIZATION - extract only the most valuable content
+   ` : `
    - The enhanced script MUST be approximately the SAME LENGTH as the original transcript
    - Original transcript length: ${transcript.length} characters
    - Target enhanced script length: ${transcript.length} characters (±10% variance acceptable)
    - This ensures the generated video matches the original video's duration
    - Maintain quality while matching length - don't add unnecessary filler
    - If original is verbose, tighten it. If original is concise, maintain that style.
+   `}
 
 CRITICAL: You must respond with VALID JSON only. No markdown, no code blocks, no extra text.
 
 Analyze the transcript and create:
-1. An enhanced, polished script that maintains the original message but improves flow, clarity, and engagement
+1. An enhanced, ${isLongForm ? 'SUMMARIZED' : 'polished'} script that ${isLongForm ? 'condenses the key points' : 'maintains the original message'} but improves flow, clarity, and engagement
 2. KEEP THE EXACT SAME LANGUAGE as the input (NO translation)
-3. MATCH the original script's character count as closely as possible (${transcript.length} characters)
+3. ${isLongForm ? `CREATE a condensed script (~${Math.round(targetDuration * 15)} characters for ${targetDuration}s)` : `MATCH the original script's character count as closely as possible (${transcript.length} characters)`}
 4. Break the script into ${minScenes}-${maxScenes} scenes to match the ${targetDuration} second duration
 5. For each scene, provide:
    - A brief description of what happens
@@ -190,7 +246,7 @@ Analyze the transcript and create:
 
 Format:
 {
-  "generatedScript": "The complete enhanced narration script...",
+  "generatedScript": "The complete ${isLongForm ? 'summarized' : 'enhanced'} narration script...",
   "scenes": [
     {
       "sceneNumber": 1,
@@ -205,7 +261,7 @@ Format:
 ENFORCE: 
 - Total scene durations must sum to approximately ${targetDuration} seconds
 - Each scene must be 5-10 seconds max
-- Enhanced script must be ${transcript.length} characters (±10% acceptable)
+- ${isLongForm ? `Summarized script ~${Math.round(targetDuration * 15)} characters` : `Enhanced script must be ${transcript.length} characters (±10% acceptable)`}
 - OUTPUT IN THE SAME LANGUAGE as input (NO translation)
 - PRESERVE language mixing if present in original`,
         },
@@ -213,24 +269,31 @@ ENFORCE:
           role: "user",
           content: `Transform this video transcript into an engaging script with detailed scenes:
 
-VIDEO DURATION: ${targetDuration} seconds
+${isLongForm ? `🔥 LONG-FORM VIDEO SUMMARIZATION TASK 🔥
+ORIGINAL VIDEO: ${Math.round(originalDuration / 60)} minutes (${originalDuration} seconds)
+TARGET VIDEO: 5 minutes (${targetDuration} seconds)
+TASK: Extract and condense the MOST IMPORTANT content
+
+` : ''}VIDEO DURATION: ${targetDuration} seconds
 REQUIRED SCENES: ${minScenes} to ${maxScenes} scenes
 SCENE DURATION: 5-10 seconds each (max 10 seconds per scene)
-ORIGINAL CHARACTER COUNT: ${transcript.length} characters
+${isLongForm ? `ORIGINAL TRANSCRIPT: ${transcript.length} characters
+TARGET SCRIPT: ~${Math.round(targetDuration * 15)} characters (CONDENSED for ${targetDuration}s video)
+` : `ORIGINAL CHARACTER COUNT: ${transcript.length} characters
 TARGET CHARACTER COUNT: ${transcript.length} characters (±10% variance acceptable)
-
+`}
 TRANSCRIPT:
 ${transcript}
 
 Create ${minScenes}-${maxScenes} scenes with:
-- Enhanced, polished narration following viral video framework
+- ${isLongForm ? 'SUMMARIZED, condensed narration focusing on key points' : 'Enhanced, polished narration following viral video framework'}
 - SAME LANGUAGE as input (detect dominant language if mixed)
 - PRESERVE any language mixing patterns (e.g., English + Filipino words)
-- MATCH original character count: ${transcript.length} characters (±10%)
+- ${isLongForm ? `CONDENSE to ~${Math.round(targetDuration * 15)} characters (${targetDuration}s video)` : `MATCH original character count: ${transcript.length} characters (±10%)`}
 - Each scene 5-10 seconds (NEVER exceed 10 seconds)
 - Detailed visual descriptions for AI image generation
 - Clear scene breakdowns with hooks, story arc, and pacing
-- Cover the ENTIRE transcript content
+- ${isLongForm ? 'Cover the MOST IMPORTANT content (remove filler, tangents, repetition)' : 'Cover the ENTIRE transcript content'}
 - Maintain slang, colloquialisms, and cultural context
 
 Respond with ONLY valid JSON, no markdown.`,
@@ -299,7 +362,10 @@ Respond with ONLY valid JSON, no markdown.`,
     const charCountVariance = (charCountDiff / transcript.length) * 100;
     console.log(`📊 Character variance: ${charCountVariance.toFixed(1)}% (${charCountDiff} chars difference)`);
     
-    if (charCountVariance > 10) {
+    if (isLongForm) {
+      const compressionRatio = ((originalDuration - targetDuration) / originalDuration * 100).toFixed(1);
+      console.log(`🔄 Long-form compression: ${Math.round(originalDuration / 60)}min → 5min (${compressionRatio}% reduction)`);
+    } else if (charCountVariance > 10) {
       console.warn(`⚠️  Character count variance exceeds 10%: ${charCountVariance.toFixed(1)}%`);
     }
 
@@ -316,6 +382,9 @@ Respond with ONLY valid JSON, no markdown.`,
         enhancedScriptLength: generatedScript.length,
         characterCountVariance: charCountVariance.toFixed(1),
         characterCountDifference: charCountDiff,
+        isLongForm,
+        originalDuration: isLongForm ? originalDuration : undefined,
+        compressionRatio: isLongForm ? ((originalDuration - targetDuration) / originalDuration * 100).toFixed(1) : undefined,
         sceneValidation: {
           withinRange: scenes.length >= minScenes && scenes.length <= maxScenes,
           maxSceneDuration: Math.max(...scenes.map((s: any) => s.duration || 5)),

@@ -188,6 +188,16 @@ export async function analyzeVideo({
     console.log("   Number of scenes:", scriptData.scenes?.length || 0);
     console.log("   Generated script preview:", scriptData.generatedScript?.substring(0, 200) || "MISSING");
     console.log("   Metadata:", scriptData.metadata);
+    
+    // Log long-form video summarization
+    if (scriptData.metadata?.isLongForm) {
+      const originalMins = Math.round(scriptData.metadata.originalDuration / 60);
+      const compressionRatio = scriptData.metadata.compressionRatio;
+      console.log("🔄 LONG-FORM VIDEO SUMMARIZED:");
+      console.log(`   Original: ${originalMins} minutes → Condensed: 5 minutes`);
+      console.log(`   Compression: ${compressionRatio}% reduction`);
+      console.log("   ℹ️  The AI extracted the most important content and removed filler");
+    }
     console.log("═══════════════════════════════════════════════════════");
 
     // 🔥 CRITICAL: Verify we're returning the GENERATED script, not the original
