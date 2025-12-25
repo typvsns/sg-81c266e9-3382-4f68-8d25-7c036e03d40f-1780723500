@@ -1,5 +1,59 @@
 export type Platform = "youtube" | "instagram" | "tiktok" | "upload" | "youtube-shorts";
 
+export type UserRole = "FREE" | "STARTER" | "PRO" | "ENTERPRISE" | "ADMIN";
+
+export interface SubscriptionPlan {
+  role: UserRole;
+  name: string;
+  monthlyVideos: number;
+  monthlyTokens: number;
+  price: number;
+  features: string[];
+}
+
+export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
+  FREE: {
+    role: "FREE",
+    name: "Free",
+    monthlyVideos: 1,
+    monthlyTokens: 50,
+    price: 0,
+    features: ["1 video per month", "50 tokens per month", "Basic styles", "Standard quality"],
+  },
+  STARTER: {
+    role: "STARTER",
+    name: "Starter",
+    monthlyVideos: 10,
+    monthlyTokens: 500,
+    price: 29,
+    features: ["10 videos per month", "500 tokens per month", "All styles", "HD quality", "Priority support"],
+  },
+  PRO: {
+    role: "PRO",
+    name: "Pro",
+    monthlyVideos: 50,
+    monthlyTokens: 2500,
+    price: 99,
+    features: ["50 videos per month", "2500 tokens per month", "All styles", "4K quality", "Priority support", "Custom branding"],
+  },
+  ENTERPRISE: {
+    role: "ENTERPRISE",
+    name: "Enterprise",
+    monthlyVideos: 200,
+    monthlyTokens: 10000,
+    price: 299,
+    features: ["200 videos per month", "10000 tokens per month", "All styles", "4K quality", "Dedicated support", "Custom branding", "API access"],
+  },
+  ADMIN: {
+    role: "ADMIN",
+    name: "Admin",
+    monthlyVideos: -1, // -1 means unlimited
+    monthlyTokens: -1, // -1 means unlimited
+    price: 0,
+    features: ["Unlimited videos", "Unlimited tokens", "Full platform access", "All features"],
+  },
+};
+
 export interface VideoMetadata {
   title: string;
   description: string;

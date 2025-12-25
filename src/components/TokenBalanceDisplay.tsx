@@ -1,25 +1,36 @@
 import { useState, useEffect } from "react";
-import { Coins, Video } from "lucide-react";
+import { Coins, Video, Crown } from "lucide-react";
+import { getUserBalance, getUserRole, type UserRole } from "@/services/tokenService";
 import { supabase } from "@/integrations/supabase/client";
-import { getUserBalance } from "@/services/tokenService";
-import type { UserBalance } from "@/types";
 
 export function TokenBalanceDisplay() {
-  const [balance, setBalance] = useState<UserBalance | null>(null);
+  const [balance, setBalance] = useState({ videos: 0, tokens: 0 });
+  const [userRole, setUserRole] = useState<UserRole>("FREE");
   const [loading, setLoading] = useState(true);
+
+  const loadBalance = async () => {
+    try {
+      const [balanceData, role] = await Promise.all([
+        getUserBalance(),
+        getUserRole()
+      ]);
+      setBalance({ videos: balanceData.videos, tokens: balanceData.tokens });
+      setUserRole(role);
+    } catch (error) {
+      console.error("Error loading balance:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     loadBalance();
 
-    const subscription = supabase
-      .channel("token_balance_changes")
+    const channel = supabase
+      .channel("token-balance-changes")
       .on(
         "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "user_tokens",
-        },
+        { event: "*", schema: "public", table: "user_tokens" },
         () => {
           loadBalance();
         }
@@ -27,41 +38,41 @@ export function TokenBalanceDisplay() {
       .subscribe();
 
     return () => {
-      subscription.unsubscribe();
+      supabase.removeChannel(channel);
     };
   }, []);
 
-  async function loadBalance() {
-    try {
-      const balance = await getUserBalance();
-      setBalance(balance);
-    } catch (error) {
-      console.error("Error loading balance:", error);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  if (loading || !balance) {
+  if (loading) {
     return (
       <div className="flex items-center gap-4 text-sm text-gray-400">
-        <div className="animate-pulse flex gap-2">
-          <div className="h-4 w-16 bg-white/10 rounded" />
-          <div className="h-4 w-16 bg-white/10 rounded" />
-        </div>
+        <div className="animate-pulse">Loading...</div>
       </div>
     );
   }
 
+  const isUnlimited = balance.videos === -1 && balance.tokens === -1;
+
   return (
-    <div className="flex items-center gap-4 text-sm font-medium">
-      <div className="flex items-center gap-2 px-3 py-1.5 bg-purple-500/10 border border-purple-500/20 rounded-lg">
-        <Video className="h-4 w-4 text-purple-400" />
-        <span className="text-white">{balance.videos}</span>
+    <div className="flex items-center gap-4 text-sm">
+      {userRole === "ADMIN" && (
+        <div className="flex items-center gap-1.5 text-yellow-400 font-semibold">
+          <Crown className="w-4 h-4" />
+          <span>ADMIN</span>
+        </div>
+      )}
+      <div className="flex items-center gap-1.5 text-cyan-400">
+        <Video className="w-4 h-4" />
+        <span className="font-medium">
+          {isUnlimited ? "∞" : balance.videos}
+        </span>
+        <span className="text-gray-400">videos</span>
       </div>
-      <div className="flex items-center gap-2 px-3 py-1.5 bg-cyan-500/10 border border-cyan-500/20 rounded-lg">
-        <Coins className="h-4 w-4 text-cyan-400" />
-        <span className="text-white">{balance.tokens}</span>
+      <div className="flex items-center gap-1.5 text-purple-400">
+        <Coins className="w-4 h-4" />
+        <span className="font-medium">
+          {isUnlimited ? "∞" : balance.tokens}
+        </span>
+        <span className="text-gray-400">tokens</span>
       </div>
     </div>
   );

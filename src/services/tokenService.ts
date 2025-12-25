@@ -1,8 +1,51 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { UserBalance, TokenTransaction } from "@/types";
+import type { UserBalance, TokenTransaction, UserRole, SubscriptionPlan, SUBSCRIPTION_PLANS } from "@/types";
 import type { Database } from "@/integrations/supabase/types";
+import { SUBSCRIPTION_PLANS as PLANS } from "@/types";
 
 type Json = Database["public"]["Tables"]["token_usage"]["Insert"]["metadata"];
+
+/**
+ * Get user's current role/tier
+ */
+export async function getUserRole(): Promise<UserRole> {
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) {
+    return "FREE";
+  }
+
+  const { data } = await supabase
+    .from("profiles")
+    .select("user_role")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  return (data?.user_role as UserRole) || "FREE";
+}
+
+/**
+ * Check if user is admin
+ */
+export async function isAdmin(): Promise<boolean> {
+  const role = await getUserRole();
+  return role === "ADMIN";
+}
+
+/**
+ * Get subscription plan details for user's current tier
+ */
+export async function getUserPlan(): Promise<SubscriptionPlan> {
+  const role = await getUserRole();
+  return PLANS[role];
+}
+
+/**
+ * Check if user has unlimited tokens (ADMIN)
+ */
+export async function hasUnlimitedTokens(): Promise<boolean> {
+  return await isAdmin();
+}
 
 /**
  * Ensure user has a profile before creating token records
@@ -18,12 +61,12 @@ async function ensureProfile(userId: string): Promise<void> {
     const { data: { user } } = await supabase.auth.getUser();
     
     if (user) {
-      // We use upsert here to avoid race conditions if multiple requests try to create profile
       await supabase.from("profiles").upsert({
         id: userId,
         email: user.email,
         full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
         avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+        user_role: "FREE", // Default to FREE tier
       }, { onConflict: 'id' });
     }
   }
@@ -36,10 +79,25 @@ export async function getUserBalance(): Promise<UserBalance> {
   const { data: { user } } = await supabase.auth.getUser();
   
   if (!user) {
-    throw new Error("User not authenticated");
+    return {
+      videos: 0,
+      tokens: 0,
+      videosRollover: 0,
+      tokensRollover: 0
+    };
   }
 
-  // Ensure profile exists first
+  // Check if user is admin (unlimited tokens)
+  const admin = await isAdmin();
+  if (admin) {
+    return {
+      videos: -1, // -1 indicates unlimited
+      tokens: -1, // -1 indicates unlimited
+      videosRollover: 0,
+      tokensRollover: 0
+    };
+  }
+
   await ensureProfile(user.id);
 
   const { data, error } = await supabase
@@ -52,7 +110,6 @@ export async function getUserBalance(): Promise<UserBalance> {
     throw error;
   }
 
-  // If no token record exists, create one
   if (!data) {
     const { error: createError } = await supabase
       .from("user_tokens")
@@ -67,7 +124,6 @@ export async function getUserBalance(): Promise<UserBalance> {
       .single();
 
     if (createError) {
-      // If insert fails (e.g. race condition), try fetching again
       const { data: retryData } = await supabase
         .from("user_tokens")
         .select("video_tokens, image_tokens")
@@ -98,11 +154,15 @@ export async function getUserBalance(): Promise<UserBalance> {
   return {
     videos: data.video_tokens,
     tokens: data.image_tokens,
-    videosRollover: 0, // Defaulting to 0 as these columns might not exist in DB yet
+    videosRollover: 0,
     tokensRollover: 0
   };
 }
 
+/**
+ * Deduct tokens from user's balance
+ * ADMIN users have unlimited tokens and won't be deducted
+ */
 export async function deductTokens(
   action: string,
   cost: number,
@@ -115,9 +175,22 @@ export async function deductTokens(
       return { success: false, newBalance: 0, error: "User not authenticated" };
     }
 
+    // ADMIN users have unlimited tokens - skip deduction but log usage
+    const admin = await isAdmin();
+    if (admin) {
+      const jsonMetadata = (metadata || {}) as unknown as Json;
+      
+      await supabase.from("token_usage").insert({
+        user_id: user.id,
+        operation_type: action,
+        tokens_used: cost,
+        metadata: jsonMetadata,
+      });
+
+      return { success: true, newBalance: -1 }; // -1 indicates unlimited
+    }
+
     const balance = await getUserBalance();
-    
-    // Check balance based on type
     const currentBalance = type === "video" ? balance.videos : balance.tokens;
     
     if (currentBalance < cost) {
@@ -141,7 +214,6 @@ export async function deductTokens(
       return { success: false, newBalance: currentBalance, error: "Failed to update balance" };
     }
 
-    // Cast metadata to compatible Json type
     const jsonMetadata = (metadata || {}) as unknown as Json;
 
     const { error: logError } = await supabase.from("token_usage").insert({
@@ -162,6 +234,9 @@ export async function deductTokens(
   }
 }
 
+/**
+ * Get user's token transaction history
+ */
 export async function getTokenTransactions(limit = 10): Promise<TokenTransaction[]> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
@@ -180,7 +255,7 @@ export async function getTokenTransactions(limit = 10): Promise<TokenTransaction
       action: row.operation_type,
       cost: row.tokens_used,
       type: row.operation_type.includes("video") ? "video" : "token",
-      balanceBefore: 0, // These would need to be tracked in the DB to be accurate
+      balanceBefore: 0,
       balanceAfter: 0,
       metadata: (row.metadata as Record<string, unknown>) || {},
       createdAt: row.created_at || new Date().toISOString(),
@@ -188,5 +263,72 @@ export async function getTokenTransactions(limit = 10): Promise<TokenTransaction
   } catch (error) {
     console.error("Error fetching token transactions:", error);
     return [];
+  }
+}
+
+/**
+ * Update user's subscription tier/role
+ * Admin only function
+ */
+export async function updateUserRole(userId: string, newRole: UserRole): Promise<boolean> {
+  try {
+    const admin = await isAdmin();
+    if (!admin) {
+      console.error("Only admins can update user roles");
+      return false;
+    }
+
+    const { error } = await supabase
+      .from("profiles")
+      .update({ user_role: newRole })
+      .eq("id", userId);
+
+    if (error) {
+      console.error("Error updating user role:", error);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Error updating user role:", error);
+    return false;
+  }
+}
+
+/**
+ * Allocate monthly tokens based on subscription plan
+ * Should be called by a cron job/scheduled function
+ */
+export async function allocateMonthlyTokens(userId: string): Promise<boolean> {
+  try {
+    const { data } = await supabase
+      .from("profiles")
+      .select("user_role")
+      .eq("id", userId)
+      .single();
+
+    if (!data || data.user_role === "ADMIN") {
+      return true; // ADMIN doesn't need allocation
+    }
+
+    const plan = PLANS[data.user_role as UserRole];
+    
+    const { error } = await supabase
+      .from("user_tokens")
+      .update({
+        video_tokens: plan.monthlyVideos,
+        image_tokens: plan.monthlyTokens,
+      })
+      .eq("user_id", userId);
+
+    if (error) {
+      console.error("Error allocating monthly tokens:", error);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Error allocating monthly tokens:", error);
+    return false;
   }
 }

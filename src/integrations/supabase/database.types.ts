@@ -30,6 +30,7 @@ export type Database = {
           tokens_remaining: number | null
           tokens_rollover: number | null
           updated_at: string | null
+          user_role: Database["public"]["Enums"]["user_role"]
           videos_remaining: number | null
           videos_rollover: number | null
         }
@@ -47,6 +48,7 @@ export type Database = {
           tokens_remaining?: number | null
           tokens_rollover?: number | null
           updated_at?: string | null
+          user_role?: Database["public"]["Enums"]["user_role"]
           videos_remaining?: number | null
           videos_rollover?: number | null
         }
@@ -64,8 +66,51 @@ export type Database = {
           tokens_remaining?: number | null
           tokens_rollover?: number | null
           updated_at?: string | null
+          user_role?: Database["public"]["Enums"]["user_role"]
           videos_remaining?: number | null
           videos_rollover?: number | null
+        }
+        Relationships: []
+      }
+      subscription_plans: {
+        Row: {
+          created_at: string | null
+          features: Json | null
+          id: string
+          is_active: boolean | null
+          monthly_image_tokens: number
+          monthly_price_usd: number
+          monthly_video_tokens: number
+          plan_name: string
+          updated_at: string | null
+          user_role: Database["public"]["Enums"]["user_role"]
+          yearly_price_usd: number
+        }
+        Insert: {
+          created_at?: string | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          monthly_image_tokens: number
+          monthly_price_usd: number
+          monthly_video_tokens: number
+          plan_name: string
+          updated_at?: string | null
+          user_role: Database["public"]["Enums"]["user_role"]
+          yearly_price_usd: number
+        }
+        Update: {
+          created_at?: string | null
+          features?: Json | null
+          id?: string
+          is_active?: boolean | null
+          monthly_image_tokens?: number
+          monthly_price_usd?: number
+          monthly_video_tokens?: number
+          plan_name?: string
+          updated_at?: string | null
+          user_role?: Database["public"]["Enums"]["user_role"]
+          yearly_price_usd?: number
         }
         Relationships: []
       }
@@ -448,9 +493,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      get_user_token_limits: {
+        Args: { user_uuid: string }
+        Returns: {
+          image_limit: number
+          is_unlimited: boolean
+          user_role: Database["public"]["Enums"]["user_role"]
+          video_limit: number
+        }[]
+      }
+      is_user_admin: { Args: { user_uuid: string }; Returns: boolean }
     }
     Enums: {
-      [_ in never]: never
+      user_role: "FREE" | "STARTER" | "PRO" | "ENTERPRISE" | "ADMIN"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -577,6 +632,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      user_role: ["FREE", "STARTER", "PRO", "ENTERPRISE", "ADMIN"],
+    },
   },
 } as const
