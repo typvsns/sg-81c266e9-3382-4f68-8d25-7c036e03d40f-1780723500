@@ -313,29 +313,42 @@ Respond with ONLY valid JSON, no markdown.`,
     // Parse JSON response
     let parsedContent;
     try {
-      // Remove ALL markdown code blocks - handle multiple variations
       let cleanContent = content.trim();
       
-      // Remove opening markdown blocks
+      // Remove markdown code blocks (all variations)
       cleanContent = cleanContent.replace(/^```json\s*/i, "");
       cleanContent = cleanContent.replace(/^```\s*/, "");
-      
-      // Remove closing markdown blocks
       cleanContent = cleanContent.replace(/\s*```$/g, "");
-      
-      // Trim again after removal
       cleanContent = cleanContent.trim();
-      
-      console.log("🧹 Cleaned content preview (first 300 chars):", cleanContent.substring(0, 300));
-      console.log("🧹 Cleaned content preview (last 200 chars):", cleanContent.substring(cleanContent.length - 200));
-      
+
+      console.log("🧹 Cleaned content (first 300 chars):", cleanContent.substring(0, 300));
+      console.log("🧹 Cleaned content (last 200 chars):", cleanContent.substring(Math.max(0, cleanContent.length - 200)));
+
+      // Check if OpenAI returned an error/refusal message instead of JSON
+      if (cleanContent.startsWith("I'm sorry") || 
+          cleanContent.startsWith("I apologize") ||
+          cleanContent.startsWith("I cannot") ||
+          !cleanContent.startsWith("{")) {
+        console.error("❌ OpenAI returned error message instead of JSON:");
+        console.error(cleanContent.substring(0, 500));
+        
+        throw new Error(
+          "AI refused the request. This usually happens when the transcript is too short or missing. " +
+          "Original message: " + cleanContent.substring(0, 200)
+        );
+      }
+
       parsedContent = JSON.parse(cleanContent);
-      console.log("✅ JSON parsed successfully");
+      console.log("✅ Successfully parsed JSON response");
     } catch (parseError) {
-      console.error("❌ JSON parse error:", parseError);
-      console.log("📄 Raw OpenAI content (first 1000 chars):", content.substring(0, 1000));
-      console.log("📄 Raw OpenAI content (last 500 chars):", content.substring(content.length - 500));
-      throw new Error(`Failed to parse OpenAI response as JSON: ${parseError instanceof Error ? parseError.message : "Unknown error"}`);
+      console.error("❌ Failed to parse OpenAI response as JSON");
+      console.error("First 1000 characters of raw content:", content.substring(0, 1000));
+      console.error("Last 500 characters of raw content:", content.substring(Math.max(0, content.length - 500)));
+      console.error("Parse error:", parseError);
+      
+      throw new Error(
+        `Failed to parse OpenAI response as JSON: ${parseError instanceof Error ? parseError.message : "Unknown error"}`
+      );
     }
 
     const generatedScript = parsedContent.generatedScript || "";

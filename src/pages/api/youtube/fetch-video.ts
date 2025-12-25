@@ -42,9 +42,41 @@ function extractVideoId(url: string): string | null {
   return null;
 }
 
+/**
+ * Parse SRT format subtitles to plain text transcript
+ * SRT format example:
+ * 1
+ * 00:00:00,000 --> 00:00:02,000
+ * Hello world
+ * 
+ * 2
+ * 00:00:02,000 --> 00:00:05,000
+ * This is a subtitle
+ */
+function parseSRTToText(srtContent: string): string {
+  // Remove sequence numbers and timestamps, keep only text
+  const lines = srtContent.split('\n');
+  const textLines: string[] = [];
+  
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    
+    // Skip empty lines, sequence numbers, and timestamp lines
+    if (!line || 
+        /^\d+$/.test(line) || 
+        /\d{2}:\d{2}:\d{2},\d{3} --> \d{2}:\d{2}:\d{2},\d{3}/.test(line)) {
+      continue;
+    }
+    
+    textLines.push(line);
+  }
+  
+  return textLines.join(' ').trim();
+}
+
 async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<string | null> {
   try {
-    console.log("📝 Attempting to fetch YouTube transcript via RapidAPI...");
+    console.log("📝 Attempting to fetch YouTube subtitles via RapidAPI...");
     console.log("🎬 Video ID:", videoId);
     
     const rapidApiKey = process.env.RAPID_API_KEY;
@@ -53,12 +85,12 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<strin
       return null;
     }
 
-    // First, get video details including available captions
-    const detailsUrl = `https://youtube-media-downloader.p.rapidapi.com/v2/video/details?videoId=${videoId}&urlAccess=normal&videos=auto&audios=auto`;
+    // Use the dedicated subtitles endpoint (SRT format)
+    const subtitlesUrl = `https://youtube-media-downloader.p.rapidapi.com/v2/video/subtitles?videoId=${videoId}&format=srt`;
     
-    console.log("📡 Fetching video details from RapidAPI:", detailsUrl);
+    console.log("📡 Fetching subtitles from RapidAPI:", subtitlesUrl);
     
-    const response = await fetch(detailsUrl, {
+    const response = await fetch(subtitlesUrl, {
       method: 'GET',
       headers: {
         'x-rapidapi-host': 'youtube-media-downloader.p.rapidapi.com',
@@ -67,76 +99,63 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<strin
     });
 
     if (!response.ok) {
-      console.log(`⚠️ RapidAPI responded with status: ${response.status}`);
+      console.log(`⚠️ RapidAPI subtitles endpoint responded with status: ${response.status}`);
+      const errorText = await response.text();
+      console.log("❌ Error response:", errorText.substring(0, 200));
       return null;
     }
 
     const data = await response.json();
-    console.log("✅ RapidAPI video details fetched successfully");
+    console.log("✅ RapidAPI subtitles response received");
     
-    // Check if subtitles/captions are available in the response
-    if (data.subtitles && Array.isArray(data.subtitles) && data.subtitles.length > 0) {
-      console.log(`📋 Found ${data.subtitles.length} subtitle tracks`);
-      
-      // Prefer English subtitles
-      const englishSub = data.subtitles.find((sub: any) => 
-        sub.languageCode === 'en' || 
-        sub.languageCode === 'en-US' || 
-        sub.languageCode === 'en-GB'
-      );
-      
-      const subtitleTrack = englishSub || data.subtitles[0];
-      console.log(`🌍 Using subtitle track: ${subtitleTrack.languageCode || 'unknown'}`);
-      
-      // Fetch the subtitle content
-      if (subtitleTrack.url) {
-        console.log("📡 Fetching subtitle content from:", subtitleTrack.url);
-        const subtitleResponse = await fetch(subtitleTrack.url);
-        
-        if (subtitleResponse.ok) {
-          const subtitleText = await subtitleResponse.text();
-          console.log(`📄 Subtitle content length: ${subtitleText.length} characters`);
-          
-          // Parse XML subtitles (YouTube uses TTML/SRT format)
-          let transcript = "";
-          
-          if (subtitleText.includes('<transcript>') || subtitleText.includes('<text')) {
-            // XML format
-            const textMatches = subtitleText.matchAll(/<text[^>]*>([^<]+)<\/text>/g);
-            transcript = Array.from(textMatches)
-              .map(match => {
-                let text = match[1];
-                // Decode HTML entities
-                text = text.replace(/&amp;#39;/g, "'");
-                text = text.replace(/&amp;quot;/g, '"');
-                text = text.replace(/&amp;/g, '&');
-                text = text.replace(/&#39;/g, "'");
-                text = text.replace(/&quot;/g, '"');
-                text = text.replace(/&lt;/g, '<');
-                text = text.replace(/&gt;/g, '>');
-                return text;
-              })
-              .join(' ')
-              .trim();
-          } else {
-            // Plain text or SRT format - just clean it up
-            transcript = subtitleText
-              .replace(/\d+\n\d{2}:\d{2}:\d{2},\d{3} --> \d{2}:\d{2}:\d{2},\d{3}\n/g, ' ')
-              .replace(/\n+/g, ' ')
-              .trim();
-          }
-          
-          if (transcript && transcript.length > 100) {
-            console.log(`✅✅✅ Transcript extracted successfully: ${transcript.length} characters`);
-            console.log(`📝 First 500 chars:`, transcript.substring(0, 500));
-            return transcript;
-          }
-        }
-      }
+    // Check if subtitles are available
+    if (!data.subtitles || !Array.isArray(data.subtitles) || data.subtitles.length === 0) {
+      console.log("⚠️ No subtitles found in response");
+      return null;
     }
     
-    console.log("⚠️ No subtitles found in RapidAPI response");
-    return null;
+    console.log(`📋 Found ${data.subtitles.length} subtitle tracks`);
+    
+    // Prefer English subtitles, fall back to first available
+    const englishSub = data.subtitles.find((sub: any) => 
+      sub.languageCode === 'en' || 
+      sub.languageCode === 'en-US' || 
+      sub.languageCode === 'en-GB'
+    );
+    
+    const subtitleTrack = englishSub || data.subtitles[0];
+    console.log(`🌍 Using subtitle track: ${subtitleTrack.languageCode || 'unknown'} (${subtitleTrack.label || 'no label'})`);
+    
+    // Fetch the subtitle content
+    if (!subtitleTrack.url) {
+      console.log("❌ No URL found for subtitle track");
+      return null;
+    }
+    
+    console.log("📡 Fetching subtitle content from:", subtitleTrack.url);
+    const subtitleResponse = await fetch(subtitleTrack.url);
+    
+    if (!subtitleResponse.ok) {
+      console.log(`❌ Failed to fetch subtitle content: ${subtitleResponse.status}`);
+      return null;
+    }
+    
+    const subtitleContent = await subtitleResponse.text();
+    console.log(`📄 Subtitle content fetched: ${subtitleContent.length} characters`);
+    
+    // Parse SRT format to plain text
+    const transcript = parseSRTToText(subtitleContent);
+    
+    if (transcript && transcript.length > 100) {
+      console.log(`✅✅✅ Transcript extracted successfully: ${transcript.length} characters`);
+      console.log(`📝 First 200 chars: "${transcript.substring(0, 200)}..."`);
+      console.log(`📝 Last 200 chars: "...${transcript.substring(transcript.length - 200)}"`);
+      return transcript;
+    } else {
+      console.log("⚠️ Transcript too short or empty after parsing");
+      return null;
+    }
+    
   } catch (error) {
     console.error("❌ RapidAPI transcript fetch error:", error);
     return null;
