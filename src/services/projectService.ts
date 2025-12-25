@@ -174,7 +174,7 @@ export async function updateProjectAnalysis(
   const updates = {
     original_script: originalScript,
     final_script: generatedScript,
-    metadata: metadata,
+    metadata: metadata as any,
     status: "analyzed",
     updated_at: new Date().toISOString()
   };
@@ -208,7 +208,7 @@ export async function updateProjectStyles(projectId: string, styles: StyleOption
     background_music_url: styles.customMusicUrl,
     still_image_motion: styles.stillMotion,
     scene_transition: styles.transition,
-    caption_settings: styles.captionSettings,
+    caption_settings: styles.captionSettings as any,
     video_dimensions: styles.aspectRatio,
     status: "analyzed",
     updated_at: new Date().toISOString()
