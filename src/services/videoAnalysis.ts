@@ -36,7 +36,8 @@ export async function analyzeVideo({
       title: videoData.title,
       hasVideoUrl: !!videoData.videoUrl,
       hasTranscript: !!videoData.transcript,
-      hasDescription: !!videoData.description
+      hasDescription: !!videoData.description,
+      durationSeconds: videoData.durationSeconds
     });
 
     // Step 2: Try to get transcript from platform FIRST (PRIMARY METHOD)
@@ -128,18 +129,38 @@ export async function analyzeVideo({
     console.log("📝 Final transcript length:", transcript.length, "characters");
     console.log("📝 Transcript preview:", transcript.substring(0, 200) + "...");
 
-    // Extract duration - use what we got from transcription, fallback to API data
+    // Extract duration - prioritize durationSeconds from API, then transcription duration, then default
     if (videoDuration === 0) {
-      videoDuration = Number(videoData.duration || videoData.lengthSeconds || 60);
-      console.log("⚠️ Using fallback duration from video API data:", videoDuration, "seconds");
+      // Try durationSeconds from YouTube API first
+      if (videoData.durationSeconds && !isNaN(videoData.durationSeconds)) {
+        videoDuration = Number(videoData.durationSeconds);
+        console.log("✅ Using duration from YouTube API:", videoDuration, "seconds");
+      } 
+      // Try parsing duration string if available
+      else if (videoData.duration) {
+        // Already parsed on backend, but just in case
+        console.log("⚠️ durationSeconds missing, falling back to 60s default");
+        videoDuration = 60;
+      }
+      // Final fallback - use sensible default
+      else {
+        console.log("⚠️ No duration data available, using 60s default");
+        videoDuration = 60;
+      }
     }
     
     console.log("═══════════════════════════════════════════════════════");
     console.log("⏱️ FINAL DURATION CHECK BEFORE AI:");
     console.log("   Duration:", videoDuration);
     console.log("   Type:", typeof videoDuration);
-    console.log("   Valid?", videoDuration > 0);
+    console.log("   Valid?", videoDuration > 0 && !isNaN(videoDuration));
     console.log("═══════════════════════════════════════════════════════");
+
+    // Validate duration before sending to AI
+    if (!videoDuration || isNaN(videoDuration) || videoDuration <= 0) {
+      console.error("❌ Invalid duration detected:", videoDuration);
+      throw new Error("Valid duration is required");
+    }
 
     // Step 3: Generate enhanced script using AI
     console.log("🤖 Generating enhanced script with AI...");

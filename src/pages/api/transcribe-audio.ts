@@ -34,10 +34,18 @@ export default async function handler(
 
     // Step 1: Download the video file
     console.log("⬇️ Downloading media file...");
-    const mediaResponse = await fetch(audioUrl);
+    
+    let mediaResponse;
+    try {
+      mediaResponse = await fetch(audioUrl);
+    } catch (fetchError) {
+      console.error("❌ Failed to fetch media URL:", fetchError);
+      throw new Error(`Network error downloading media: ${fetchError instanceof Error ? fetchError.message : "Unknown error"}`);
+    }
     
     if (!mediaResponse.ok) {
-      throw new Error(`Failed to download media: ${mediaResponse.statusText}`);
+      console.error("❌ Media download failed:", mediaResponse.status, mediaResponse.statusText);
+      throw new Error(`Failed to download media: ${mediaResponse.status} ${mediaResponse.statusText}`);
     }
 
     const videoBuffer = Buffer.from(await mediaResponse.arrayBuffer());

@@ -10,6 +10,22 @@ interface YouTubeVideoDetails {
   thumbnail: string;
   videoUrl: string;
   transcript?: string; // Add transcript field
+  durationSeconds?: number; // Add duration in seconds
+}
+
+/**
+ * Parse ISO 8601 duration format (PT15M33S) to seconds
+ * Examples: PT15M33S = 933s, PT1H2M10S = 3730s, PT45S = 45s
+ */
+function parseDuration(duration: string): number {
+  const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!match) return 0;
+  
+  const hours = parseInt(match[1] || "0", 10);
+  const minutes = parseInt(match[2] || "0", 10);
+  const seconds = parseInt(match[3] || "0", 10);
+  
+  return hours * 3600 + minutes * 60 + seconds;
 }
 
 function extractVideoId(url: string): string | null {
@@ -122,6 +138,10 @@ export default async function handler(
     // Try to fetch transcript/captions first (PRIMARY METHOD)
     const transcript = await fetchYouTubeTranscript(videoId);
 
+    // Parse duration from ISO 8601 format to seconds
+    const durationSeconds = parseDuration(video.contentDetails.duration);
+    console.log(`⏱️ Video duration: ${video.contentDetails.duration} = ${durationSeconds} seconds`);
+
     // Return video metadata with transcript if available
     const details: YouTubeVideoDetails = {
       id: videoId,
@@ -129,6 +149,7 @@ export default async function handler(
       description: video.snippet.description,
       channelTitle: video.snippet.channelTitle,
       duration: video.contentDetails.duration,
+      durationSeconds, // Add parsed duration in seconds
       viewCount: video.statistics.viewCount,
       thumbnail: video.snippet.thumbnails.high.url,
       videoUrl: `https://www.youtube.com/watch?v=${videoId}`,
