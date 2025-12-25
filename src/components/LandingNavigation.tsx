@@ -1,3 +1,5 @@
+"use client";
+
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import { Button } from "@/components/ui/button";
@@ -10,9 +12,13 @@ export default function LandingNavigation() {
 
   useEffect(() => {
     setMounted(true);
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    
+    const checkAuth = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
       setUser(user);
-    });
+    };
+    
+    checkAuth();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
@@ -21,6 +27,7 @@ export default function LandingNavigation() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Prevent hydration mismatch by showing static content until mounted
   if (!mounted) {
     return (
       <div className="flex items-center gap-4">
