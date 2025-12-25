@@ -419,6 +419,18 @@
   gap: 1.5rem;
 }
 
+@media (max-width: 1024px) {
+  .features-grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .features-grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
 .feature {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -456,8 +468,10 @@
   gap: 2rem;
 }
 
-.steps-4col {
-  grid-template-columns: repeat(4, 1fr);
+@media (min-width: 1025px) {
+  .section-dark .steps {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .step {
