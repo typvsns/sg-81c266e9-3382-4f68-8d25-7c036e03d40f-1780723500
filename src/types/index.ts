@@ -7,7 +7,7 @@ export interface SubscriptionPlan {
   name: string;
   monthlyVideos: number;
   monthlyTokens: number;
-  price: number;
+  monthlyPrice: number;
   features: string[];
 }
 
@@ -17,7 +17,7 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
     name: "Free",
     monthlyVideos: 1,
     monthlyTokens: 50,
-    price: 0,
+    monthlyPrice: 0,
     features: ["1 video per month", "50 tokens per month", "Basic styles", "Standard quality"],
   },
   STARTER: {
@@ -25,7 +25,7 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
     name: "Starter",
     monthlyVideos: 10,
     monthlyTokens: 500,
-    price: 29,
+    monthlyPrice: 29,
     features: ["10 videos per month", "500 tokens per month", "All styles", "HD quality", "Priority support"],
   },
   PRO: {
@@ -33,7 +33,7 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
     name: "Pro",
     monthlyVideos: 50,
     monthlyTokens: 2500,
-    price: 99,
+    monthlyPrice: 99,
     features: ["50 videos per month", "2500 tokens per month", "All styles", "4K quality", "Priority support", "Custom branding"],
   },
   ENTERPRISE: {
@@ -41,7 +41,7 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
     name: "Enterprise",
     monthlyVideos: 200,
     monthlyTokens: 10000,
-    price: 299,
+    monthlyPrice: 299,
     features: ["200 videos per month", "10000 tokens per month", "All styles", "4K quality", "Dedicated support", "Custom branding", "API access"],
   },
   ADMIN: {
@@ -49,7 +49,7 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
     name: "Admin",
     monthlyVideos: -1, // -1 means unlimited
     monthlyTokens: -1, // -1 means unlimited
-    price: 0,
+    monthlyPrice: 0,
     features: ["Unlimited videos", "Unlimited tokens", "Full platform access", "All features"],
   },
 };

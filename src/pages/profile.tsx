@@ -93,7 +93,7 @@ export default function ProfilePage() {
 
     setUpdating(true);
     try {
-      await updateProfile(user.id, {
+      await updateProfile({
         full_name: profile.full_name,
         bio: profile.bio,
       });
@@ -121,7 +121,7 @@ export default function ProfilePage() {
     setUploadingAvatar(true);
 
     try {
-      const avatarUrl = await uploadAvatar(user.id, file);
+      const avatarUrl = await uploadAvatar(file);
       setProfile({ ...profile, avatar_url: avatarUrl });
       
       toast({
@@ -142,7 +142,13 @@ export default function ProfilePage() {
 
   async function handleUpgrade(targetRole: UserRole) {
     try {
-      const session = await createCheckoutSession(targetRole);
+      // Default to monthly billing for now
+      const session = await createCheckoutSession(
+        targetRole, 
+        "monthly", 
+        window.location.href, // Success URL (return to profile)
+        window.location.href  // Cancel URL (return to profile)
+      );
       if (session.url) {
         window.location.href = session.url;
       }
