@@ -86,9 +86,11 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<strin
     }
 
     // Use the dedicated subtitles endpoint (SRT format)
+    // The videoId parameter is required in the query string
     const subtitlesUrl = `https://youtube-media-downloader.p.rapidapi.com/v2/video/subtitles?videoId=${videoId}&format=srt`;
     
     console.log("📡 Fetching subtitles from RapidAPI:", subtitlesUrl);
+    console.log("🔑 Using API Key:", rapidApiKey.substring(0, 10) + "...");
     
     const response = await fetch(subtitlesUrl, {
       method: 'GET',
@@ -98,19 +100,22 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<strin
       }
     });
 
+    console.log(`📊 RapidAPI Response Status: ${response.status} ${response.statusText}`);
+
     if (!response.ok) {
-      console.log(`⚠️ RapidAPI subtitles endpoint responded with status: ${response.status}`);
       const errorText = await response.text();
-      console.log("❌ Error response:", errorText.substring(0, 200));
+      console.log(`❌ RapidAPI subtitles endpoint error (${response.status}):`, errorText.substring(0, 500));
       return null;
     }
 
     const data = await response.json();
     console.log("✅ RapidAPI subtitles response received");
+    console.log("📋 Response structure:", JSON.stringify(data, null, 2).substring(0, 500));
     
     // Check if subtitles are available
     if (!data.subtitles || !Array.isArray(data.subtitles) || data.subtitles.length === 0) {
       console.log("⚠️ No subtitles found in response");
+      console.log("📋 Full response:", JSON.stringify(data));
       return null;
     }
     
@@ -129,6 +134,7 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<strin
     // Fetch the subtitle content
     if (!subtitleTrack.url) {
       console.log("❌ No URL found for subtitle track");
+      console.log("📋 Subtitle track data:", JSON.stringify(subtitleTrack));
       return null;
     }
     
@@ -153,11 +159,16 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<strin
       return transcript;
     } else {
       console.log("⚠️ Transcript too short or empty after parsing");
+      console.log("📄 Parsed transcript:", transcript);
       return null;
     }
     
   } catch (error) {
     console.error("❌ RapidAPI transcript fetch error:", error);
+    if (error instanceof Error) {
+      console.error("❌ Error details:", error.message);
+      console.error("❌ Error stack:", error.stack);
+    }
     return null;
   }
 }
