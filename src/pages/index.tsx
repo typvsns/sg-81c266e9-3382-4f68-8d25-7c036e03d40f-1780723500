@@ -50,7 +50,7 @@ export default function LandingPage() {
 
       </Head>
 
-      <div className="landing-page">
+      <div className="landing-page" style={{ backgroundImage: "linear-gradient(135deg, #190f21 0%, #500e5a 50%, rgb(124, 58, 237) 100%)" }}>
         <div className="bg-gradient"></div>
 
         {/* Navigation */}
