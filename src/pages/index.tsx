@@ -56,7 +56,7 @@ export default function LandingPage() {
         {/* Navigation */}
         <nav className="landing-nav">
           <Link href="/" className="logo">
-            revidify
+            <img src="/revidifylogov2.png" alt="Revidify" style={{ height: '32px' }} />
           </Link>
           <div className="nav-links">
             <Link href="/how-it-works">How It Works</Link>
@@ -79,6 +79,18 @@ export default function LandingPage() {
             <span></span>
             AI-Powered Video Remixing
           </div>
+          <img 
+            src="/revidifylogov2.png" 
+            alt="Revidify" 
+            style={{ 
+              width: '350px', 
+              maxWidth: '90%',
+              paddingTop: '10px', 
+              paddingBottom: '30px',
+              margin: '0 auto',
+              display: 'block'
+            }} 
+          />
           <h1>Turn any video into<br /><span className="gradient-text">your own content</span></h1>
           <div className="hero-tagline">PASTE. REMIX. POST.</div>
           <p className="hero-description">
