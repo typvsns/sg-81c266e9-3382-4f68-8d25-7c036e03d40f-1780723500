@@ -57,33 +57,34 @@ export default async function handler(
 }
 
 /**
- * Handle YouTube transcription using VidNavigator's dedicated API
+ * Handle YouTube transcription using VidNavigator's dedicated API via RapidAPI
  */
 async function handleYouTubeTranscription(
   videoUrl: string,
   res: NextApiResponse
 ) {
-  const vidnavigatorApiKey = process.env.VIDNAVIGATOR_API_KEY;
-  if (!vidnavigatorApiKey) {
-    console.error("❌ VIDNAVIGATOR_API_KEY not found in environment variables");
+  const rapidApiKey = process.env.RAPIDAPI_KEY;
+  if (!rapidApiKey) {
+    console.error("❌ RAPIDAPI_KEY not found in environment variables");
     return res.status(500).json({ 
-      error: "VidNavigator API key not configured",
-      details: "Please add VIDNAVIGATOR_API_KEY to your environment variables"
+      error: "RapidAPI key not configured",
+      details: "Please add RAPIDAPI_KEY to your environment variables"
     });
   }
 
-  console.log("✅ VidNavigator API key found");
-  console.log("🎯 Using VidNavigator YouTube Transcript API...");
+  console.log("✅ RapidAPI key found");
+  console.log("🎯 Using VidNavigator YouTube Transcript API via RapidAPI...");
 
   try {
-    // Call VidNavigator's YouTube transcript API
+    // Call VidNavigator's YouTube transcript API via RapidAPI
     const vidnavigatorResponse = await fetch(
-      "https://api.vidnavigator.com/v1/transcript/youtube",
+      "https://video-transcript-scraper.p.rapidapi.com/transcript/youtube",
       {
         method: "POST",
         headers: {
-          "X-API-Key": vidnavigatorApiKey,
           "Content-Type": "application/json",
+          "x-rapidapi-host": "video-transcript-scraper.p.rapidapi.com",
+          "x-rapidapi-key": rapidApiKey,
         },
         body: JSON.stringify({
           video_url: videoUrl,
@@ -137,14 +138,14 @@ async function handleYouTubeTranscription(
     console.log(`⏱️ Video duration: ${duration}s`);
 
     console.log("\n" + "=".repeat(80));
-    console.log("🔥 TRANSCRIPTION API - SUCCESS (VidNavigator)");
+    console.log("🔥 TRANSCRIPTION API - SUCCESS (VidNavigator via RapidAPI)");
     console.log("=".repeat(80));
     
     const responseData = {
       text: transcriptText,
       duration,
       language: "en",
-      source: "vidnavigator",
+      source: "vidnavigator-rapidapi",
     };
     
     console.log("📦 Response:", JSON.stringify(responseData, null, 2));
