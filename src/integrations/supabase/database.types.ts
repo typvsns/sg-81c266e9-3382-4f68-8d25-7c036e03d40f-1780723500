@@ -27,6 +27,8 @@ export type Database = {
           full_name: string | null
           id: string
           plan_id: string | null
+          subscription_plan: string | null
+          subscription_status: string | null
           tokens_remaining: number | null
           tokens_rollover: number | null
           updated_at: string | null
@@ -45,6 +47,8 @@ export type Database = {
           full_name?: string | null
           id: string
           plan_id?: string | null
+          subscription_plan?: string | null
+          subscription_status?: string | null
           tokens_remaining?: number | null
           tokens_rollover?: number | null
           updated_at?: string | null
@@ -63,6 +67,8 @@ export type Database = {
           full_name?: string | null
           id?: string
           plan_id?: string | null
+          subscription_plan?: string | null
+          subscription_status?: string | null
           tokens_remaining?: number | null
           tokens_rollover?: number | null
           updated_at?: string | null

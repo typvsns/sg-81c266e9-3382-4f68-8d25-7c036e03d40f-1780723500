@@ -1,13 +1,17 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Youtube, Instagram, Music2, Check, Video, FileText, Wand2, Film, Sparkles } from "lucide-react";
+import { Loader2, Youtube, Instagram, Music2, Check, Video, FileText, Wand2, Film, Sparkles, Crown, AlertCircle, Info } from "lucide-react";
 import type { VideoAnalysisResult, Platform, ImageStyle, VideoType, VideoTone } from "@/types";
 import { analyzeVideo } from "@/services/videoAnalysis";
 import { useToast } from "@/hooks/use-toast";
 import { v4 as uuidv4 } from "uuid";
+import { UpgradePrompt } from "@/components/UpgradePrompt";
+import { TierBadge } from "@/components/TierBadge";
+import { canGenerateVideo, getUserTier } from "@/services/tokenService";
+import type { UserRole } from "@/types";
 
 interface VideoUrlInputProps {
   onAnalysisComplete: (data: VideoAnalysisResult) => void;
@@ -164,7 +168,7 @@ const analysisSteps = [
   },
 ];
 
-export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
+export function VideoUrlInput({ onAnalysisComplete, currentStep }: VideoUrlInputProps) {
   const [url, setUrl] = useState("");
   const [platform, setPlatform] = useState<Platform>("youtube");
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1">("9:16");
@@ -174,8 +178,21 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   const [targetDuration, setTargetDuration] = useState(60);
   const [contentInstructions, setContentInstructions] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [currentStep, setCurrentStep] = useState(0);
+  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
+  const [userTier, setUserTier] = useState<UserRole>("FREE");
+  const [canGenerate, setCanGenerate] = useState(true);
   const { toast } = useToast();
+
+  // Check user tier on mount
+  useEffect(() => {
+    async function checkTier() {
+      const tier = await getUserTier();
+      setUserTier(tier.role);
+      const canGen = await canGenerateVideo();
+      setCanGenerate(canGen);
+    }
+    checkTier();
+  }, []);
 
   const detectPlatform = (url: string): Platform => {
     if (url.includes("youtube.com/shorts") || url.includes("youtu.be")) return "youtube-shorts";
@@ -194,6 +211,13 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   };
 
   const handleAnalyze = async () => {
+    // Check if user can generate video before starting analysis
+    const canGen = await canGenerateVideo();
+    if (!canGen) {
+      setShowUpgradePrompt(true);
+      return;
+    }
+
     if (!url.trim()) {
       toast({
         title: "URL Required",
@@ -399,242 +423,267 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   }
 
   return (
-    <div className="space-y-8">
-      <form onSubmit={handleSubmit} className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
-        {/* Platform Selection */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-white mb-3">
-            Select Platform
-          </label>
-          <div className="grid grid-cols-4 gap-4">
-            {[
-              { id: "youtube", icon: Youtube, label: "YouTube", color: "red" },
-              { id: "instagram", icon: Instagram, label: "Instagram", color: "pink" },
-              { id: "tiktok", icon: Music2, label: "TikTok", color: "cyan" },
-              { id: "youtube-shorts", icon: Youtube, label: "YouTube Shorts", color: "red" },
-            ].map((p) => {
-              const Icon = p.icon;
-              return (
+    <>
+      <UpgradePrompt
+        open={showUpgradePrompt}
+        onOpenChange={setShowUpgradePrompt}
+        reason="video_limit"
+        currentTier={userTier}
+      />
+
+      {/* Show tier badge and limit warning if approaching limit */}
+      {!canGenerate && (
+        <Alert className="mb-6 border-yellow-500/50 bg-yellow-500/10">
+          <Crown className="h-4 w-4 text-yellow-500" />
+          <AlertDescription className="text-yellow-200">
+            You've reached your video generation limit for this billing period.{" "}
+            <button
+              onClick={() => setShowUpgradePrompt(true)}
+              className="underline font-semibold hover:text-yellow-100"
+            >
+              Upgrade to continue
+            </button>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      <div className="space-y-8">
+        <form onSubmit={handleSubmit} className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
+          {/* Platform Selection */}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-white mb-3">
+              Select Platform
+            </label>
+            <div className="grid grid-cols-4 gap-4">
+              {[
+                { id: "youtube", icon: Youtube, label: "YouTube", color: "red" },
+                { id: "instagram", icon: Instagram, label: "Instagram", color: "pink" },
+                { id: "tiktok", icon: Music2, label: "TikTok", color: "cyan" },
+                { id: "youtube-shorts", icon: Youtube, label: "YouTube Shorts", color: "red" },
+              ].map((p) => {
+                const Icon = p.icon;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setPlatform(p.id as Platform)}
+                    className={`p-4 rounded-lg border-2 transition-all ${
+                      platform === p.id
+                        ? "border-cyan-400 bg-cyan-400/20"
+                        : "border-white/20 bg-white/5 hover:border-white/40"
+                    }`}
+                  >
+                    <Icon className={`w-8 h-8 mx-auto mb-2 text-${p.color}-400`} />
+                    <span className="text-white font-medium text-sm">{p.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* URL Input */}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-white mb-3">
+              Video URL
+            </label>
+            <Input
+              type="url"
+              placeholder={`Paste your ${platform} video URL here...`}
+              value={url}
+              onChange={(e) => handleUrlChange(e.target.value)}
+              className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
+            />
+            <p className="text-xs text-cyan-200 mt-2">
+              Videos longer than 5 minutes will be automatically summarized to fit within the 5-minute maximum output length.
+            </p>
+          </div>
+
+          {/* Aspect Ratio */}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-white mb-3">
+              Video Dimensions
+            </label>
+            <div className="grid grid-cols-3 gap-4">
+              {[
+                { value: "9:16", label: "Vertical (9:16)", desc: "TikTok, Reels" },
+                { value: "16:9", label: "Horizontal (16:9)", desc: "YouTube" },
+                { value: "1:1", label: "Square (1:1)", desc: "Instagram" },
+              ].map((ratio) => (
                 <button
-                  key={p.id}
+                  key={ratio.value}
                   type="button"
-                  onClick={() => setPlatform(p.id as Platform)}
-                  className={`p-4 rounded-lg border-2 transition-all ${
-                    platform === p.id
+                  onClick={() => setAspectRatio(ratio.value as "16:9" | "9:16" | "1:1")}
+                  className={`p-4 rounded-lg border-2 transition-all text-left ${
+                    aspectRatio === ratio.value
                       ? "border-cyan-400 bg-cyan-400/20"
                       : "border-white/20 bg-white/5 hover:border-white/40"
                   }`}
                 >
-                  <Icon className={`w-8 h-8 mx-auto mb-2 text-${p.color}-400`} />
-                  <span className="text-white font-medium text-sm">{p.label}</span>
+                  <div className="text-white font-medium mb-1">{ratio.label}</div>
+                  <div className="text-cyan-200 text-sm">{ratio.desc}</div>
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* URL Input */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-white mb-3">
-            Video URL
-          </label>
-          <Input
-            type="url"
-            placeholder={`Paste your ${platform} video URL here...`}
-            value={url}
-            onChange={(e) => handleUrlChange(e.target.value)}
-            className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
-          />
-          <p className="text-xs text-cyan-200 mt-2">
-            Videos longer than 5 minutes will be automatically summarized to fit within the 5-minute maximum output length.
-          </p>
-        </div>
-
-        {/* Aspect Ratio */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-white mb-3">
-            Video Dimensions
-          </label>
-          <div className="grid grid-cols-3 gap-4">
-            {[
-              { value: "9:16", label: "Vertical (9:16)", desc: "TikTok, Reels" },
-              { value: "16:9", label: "Horizontal (16:9)", desc: "YouTube" },
-              { value: "1:1", label: "Square (1:1)", desc: "Instagram" },
-            ].map((ratio) => (
-              <button
-                key={ratio.value}
-                type="button"
-                onClick={() => setAspectRatio(ratio.value as "16:9" | "9:16" | "1:1")}
-                className={`p-4 rounded-lg border-2 transition-all text-left ${
-                  aspectRatio === ratio.value
-                    ? "border-cyan-400 bg-cyan-400/20"
-                    : "border-white/20 bg-white/5 hover:border-white/40"
-                }`}
-              >
-                <div className="text-white font-medium mb-1">{ratio.label}</div>
-                <div className="text-cyan-200 text-sm">{ratio.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Visual Aesthetic Selection */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-white mb-3">
-            Visual Aesthetic for Generated Scenes
-          </label>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {imageStyles.map((style) => (
-              <button
-                key={style.id}
-                type="button"
-                onClick={() => setImageStyle(style.id)}
-                className={`relative rounded-lg overflow-hidden border-2 transition-all ${
-                  imageStyle === style.id
-                    ? "border-cyan-400 ring-2 ring-cyan-400/50"
-                    : "border-white/20 hover:border-white/40"
-                }`}
-              >
-                <div className="aspect-square relative">
-                  <Image
-                    src={style.thumbnail}
-                    alt={style.name}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 50vw, 25vw"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                  
-                  {imageStyle === style.id && (
-                    <div className="absolute top-2 right-2 bg-cyan-400 rounded-full p-1">
-                      <Check className="w-4 h-4 text-white" />
+          {/* Visual Aesthetic Selection */}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-white mb-3">
+              Visual Aesthetic for Generated Scenes
+            </label>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {imageStyles.map((style) => (
+                <button
+                  key={style.id}
+                  type="button"
+                  onClick={() => setImageStyle(style.id)}
+                  className={`relative rounded-lg overflow-hidden border-2 transition-all ${
+                    imageStyle === style.id
+                      ? "border-cyan-400 ring-2 ring-cyan-400/50"
+                      : "border-white/20 hover:border-white/40"
+                  }`}
+                >
+                  <div className="aspect-square relative">
+                    <Image
+                      src={style.thumbnail}
+                      alt={style.name}
+                      fill
+                      className="object-cover"
+                      sizes="(max-width: 768px) 50vw, 25vw"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+                    
+                    {imageStyle === style.id && (
+                      <div className="absolute top-2 right-2 bg-cyan-400 rounded-full p-1">
+                        <Check className="w-4 h-4 text-white" />
+                      </div>
+                    )}
+                    
+                    <div className="absolute bottom-0 left-0 right-0 p-3">
+                      <h3 className="text-white font-bold mb-1 text-sm">{style.name}</h3>
+                      <p className="text-white/80 text-xs leading-tight">
+                        {style.description}
+                      </p>
                     </div>
-                  )}
-                  
-                  <div className="absolute bottom-0 left-0 right-0 p-3">
-                    <h3 className="text-white font-bold mb-1 text-sm">{style.name}</h3>
-                    <p className="text-white/80 text-xs leading-tight">
-                      {style.description}
-                    </p>
                   </div>
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Video Type Selection */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-white mb-3">
-            Video Type
-          </label>
-          <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            {videoTypes.map((type) => (
-              <button
-                key={type.id}
-                type="button"
-                onClick={() => setVideoType(type.id)}
-                className={`p-3 rounded-lg border-2 transition-all ${
-                  videoType === type.id
-                    ? "border-cyan-400 bg-cyan-400/20"
-                    : "border-white/20 bg-white/5 hover:border-white/40"
-                }`}
-              >
-                <div className="text-2xl mb-1">{type.icon}</div>
-                <div className="text-white text-xs font-medium">{type.label}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Video Content Instructions */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-white mb-3">
-            Video Content Instructions
-          </label>
-          <Textarea
-            placeholder="Describe what this video is about or what you'd like to change. Try to explain in detail the content of the video."
-            value={contentInstructions}
-            onChange={(e) => setContentInstructions(e.target.value.slice(0, 2000))}
-            className="bg-white/10 border-white/20 text-white placeholder:text-white/40 min-h-[100px]"
-          />
-          <div className="flex justify-between mt-2">
-            <p className="text-xs text-white/60">
-              Subject or description of what the video is about or what you would like to change.
-            </p>
-            <p className="text-xs text-white/60">
-              {contentInstructions.length}/2000
-            </p>
-          </div>
-        </div>
-
-        {/* Tone & Duration */}
-        <div className="mb-8">
-          <label className="block text-sm font-medium text-white mb-3">
-            Tone & Duration
-          </label>
-          
-          {/* Tone Selector */}
-          <div className="mb-4">
-            <p className="text-sm text-white/80 mb-2">Select the tone of your new video:</p>
-            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
-              {videoTones.map((tone) => (
-                <button
-                  key={tone.id}
-                  type="button"
-                  onClick={() => setVideoTone(tone.id)}
-                  className={`p-3 rounded-lg border-2 transition-all ${
-                    videoTone === tone.id
-                      ? "border-cyan-400 bg-cyan-400/20"
-                      : "border-white/20 bg-white/5 hover:border-white/40"
-                  }`}
-                >
-                  <div className="text-2xl mb-1">{tone.icon}</div>
-                  <div className="text-white text-xs font-medium">{tone.label}</div>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Duration Selector */}
-          <div>
-            <p className="text-sm text-white/80 mb-2">Target Duration:</p>
-            <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-              {durationOptions.map((option) => (
+          {/* Video Type Selection */}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-white mb-3">
+              Video Type
+            </label>
+            <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+              {videoTypes.map((type) => (
                 <button
-                  key={option.value}
+                  key={type.id}
                   type="button"
-                  onClick={() => setTargetDuration(option.value)}
+                  onClick={() => setVideoType(type.id)}
                   className={`p-3 rounded-lg border-2 transition-all ${
-                    targetDuration === option.value
+                    videoType === type.id
                       ? "border-cyan-400 bg-cyan-400/20"
                       : "border-white/20 bg-white/5 hover:border-white/40"
                   }`}
                 >
-                  <div className="text-white text-sm font-medium">{option.label}</div>
+                  <div className="text-2xl mb-1">{type.icon}</div>
+                  <div className="text-white text-xs font-medium">{type.label}</div>
                 </button>
               ))}
             </div>
           </div>
-        </div>
 
-        {/* Analyze Button */}
-        <Button
-          type="submit"
-          disabled={!url.trim() || isAnalyzing}
-          className="w-full bg-brand-primary hover:bg-brand-primary-hover text-white font-semibold"
-          size="lg"
-        >
-          {isAnalyzing ? (
-            <>
-              <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              Analyzing...
-            </>
-          ) : (
-            "Analyze Video & Generate Script"
-          )}
-        </Button>
-      </form>
-    </div>
+          {/* Video Content Instructions */}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-white mb-3">
+              Video Content Instructions
+            </label>
+            <Textarea
+              placeholder="Describe what this video is about or what you'd like to change. Try to explain in detail the content of the video."
+              value={contentInstructions}
+              onChange={(e) => setContentInstructions(e.target.value.slice(0, 2000))}
+              className="bg-white/10 border-white/20 text-white placeholder:text-white/40 min-h-[100px]"
+            />
+            <div className="flex justify-between mt-2">
+              <p className="text-xs text-white/60">
+                Subject or description of what the video is about or what you would like to change.
+              </p>
+              <p className="text-xs text-white/60">
+                {contentInstructions.length}/2000
+              </p>
+            </div>
+          </div>
+
+          {/* Tone & Duration */}
+          <div className="mb-8">
+            <label className="block text-sm font-medium text-white mb-3">
+              Tone & Duration
+            </label>
+            
+            {/* Tone Selector */}
+            <div className="mb-4">
+              <p className="text-sm text-white/80 mb-2">Select the tone of your new video:</p>
+              <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
+                {videoTones.map((tone) => (
+                  <button
+                    key={tone.id}
+                    type="button"
+                    onClick={() => setVideoTone(tone.id)}
+                    className={`p-3 rounded-lg border-2 transition-all ${
+                      videoTone === tone.id
+                        ? "border-cyan-400 bg-cyan-400/20"
+                        : "border-white/20 bg-white/5 hover:border-white/40"
+                    }`}
+                  >
+                    <div className="text-2xl mb-1">{tone.icon}</div>
+                    <div className="text-white text-xs font-medium">{tone.label}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Duration Selector */}
+            <div>
+              <p className="text-sm text-white/80 mb-2">Target Duration:</p>
+              <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+                {durationOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => setTargetDuration(option.value)}
+                    className={`p-3 rounded-lg border-2 transition-all ${
+                      targetDuration === option.value
+                        ? "border-cyan-400 bg-cyan-400/20"
+                        : "border-white/20 bg-white/5 hover:border-white/40"
+                    }`}
+                  >
+                    <div className="text-white text-sm font-medium">{option.label}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Analyze Button */}
+          <Button
+            type="submit"
+            disabled={!url.trim() || isAnalyzing}
+            className="w-full bg-brand-primary hover:bg-brand-primary-hover text-white font-semibold"
+            size="lg"
+          >
+            {isAnalyzing ? (
+              <>
+                <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                Analyzing...
+              </>
+            ) : (
+              "Analyze Video & Generate Script"
+            )}
+          </Button>
+        </form>
+      </div>
+    </>
   );
 }

@@ -12,15 +12,20 @@ import VideoGenerator from "@/components/VideoGenerator";
 import { TokenBalanceDisplay } from "@/components/TokenBalanceDisplay";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { supabase } from "@/integrations/supabase/client";
-import { User, LogOut } from "lucide-react";
+import { User, LogOut, Crown } from "lucide-react";
 import { signOut } from "@/services/authService";
 import type { VideoAnalysisResult, StyleOptions, HookScriptSelection, Scene } from "@/types";
 import { ERROR_MESSAGES } from "@/lib/errorMessages";
+import { TierBadge } from "@/components/TierBadge";
+import { getUserTier, isAdmin } from "@/services/tokenService";
+import type { UserRole } from "@/types";
 
 export default function Home() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [user, setUser] = useState<any>(null);
+  const [userTier, setUserTier] = useState<UserRole>("FREE");
+  const [isUserAdmin, setIsUserAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [analysisResult, setAnalysisResult] = useState<VideoAnalysisResult | null>(null);
@@ -33,15 +38,19 @@ export default function Home() {
     checkUser();
   }, []);
 
-  async function checkUser() {
-    const { data: { user } } = await supabase.auth.getUser();
-    setUser(user);
-    setLoading(false);
+  const checkUser = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    setUser(session?.user ?? null);
     
-    if (!user) {
-      router.push("/auth/signin");
+    if (session?.user) {
+      const tier = await getUserTier();
+      setUserTier(tier.role);
+      const admin = await isAdmin();
+      setIsUserAdmin(admin);
     }
-  }
+    
+    setLoading(false);
+  };
 
   async function handleLogout() {
     await signOut();
@@ -97,7 +106,32 @@ export default function Home() {
             </Link>
 
             <div className="flex items-center gap-6">
-              <TokenBalanceDisplay />
+              {user && (
+                <>
+                  <TierBadge tier={userTier} size="sm" />
+                  <TokenBalanceDisplay />
+                  {isUserAdmin && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => router.push("/admin/users")}
+                      className="border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/10"
+                    >
+                      <Crown className="h-4 w-4 mr-2" />
+                      Admin
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.push("/pricing")}
+                    className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
+                  >
+                    <Crown className="h-4 w-4 mr-2" />
+                    Upgrade
+                  </Button>
+                </>
+              )}
               
               {user && (
                 <div className="flex items-center gap-2">
