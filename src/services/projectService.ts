@@ -105,26 +105,46 @@ export async function updateProjectAnalysis(
     status: "analyzed",
   };
 
-  const { data, error } = await supabase
+  // Perform update without selecting
+  const { error: updateError } = await supabase
     .from("video_projects")
     .update(update)
+    .eq("id", projectId);
+
+  if (updateError) throw updateError;
+
+  // Fetch updated project separately
+  const { data, error: selectError } = await supabase
+    .from("video_projects")
+    .select("*")
     .eq("id", projectId)
-    .select()
     .single();
 
-  if (error) throw error;
+  if (selectError) throw selectError;
+  if (!data) throw new Error("Project not found after update");
+
   return rowToProject(data);
 }
 
 export async function updateProjectScript(projectId: string, script: string): Promise<VideoProject> {
-  const { data, error } = await supabase
+  // Perform update without selecting
+  const { error: updateError } = await supabase
     .from("video_projects")
     .update({ generated_script: script })
+    .eq("id", projectId);
+
+  if (updateError) throw updateError;
+
+  // Fetch updated project separately
+  const { data, error: selectError } = await supabase
+    .from("video_projects")
+    .select("*")
     .eq("id", projectId)
-    .select()
     .single();
 
-  if (error) throw error;
+  if (selectError) throw selectError;
+  if (!data) throw new Error("Project not found after update");
+
   return rowToProject(data);
 }
 
@@ -190,19 +210,7 @@ export async function updateProject(
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      // First verify the project exists
-      const { data: existingProject, error: checkError } = await supabase
-        .from("video_projects")
-        .select("id")
-        .eq("id", projectId)
-        .single();
-
-      if (checkError) throw checkError;
-      if (!existingProject) {
-        throw new Error("Project not found");
-      }
-
-      // Perform the update WITHOUT selecting
+      // Perform update WITHOUT selecting - this prevents the 406 error
       const { error: updateError } = await supabase
         .from("video_projects")
         .update(updates)
@@ -218,7 +226,7 @@ export async function updateProject(
         throw updateError;
       }
 
-      // Now fetch the updated project in a separate query
+      // Now fetch the updated project in a completely separate query
       const { data, error: selectError } = await supabase
         .from("video_projects")
         .select("*")
