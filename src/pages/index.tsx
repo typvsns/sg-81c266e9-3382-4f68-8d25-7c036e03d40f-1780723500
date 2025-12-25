@@ -10,10 +10,10 @@ export default function LandingPage() {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
-  const [mounted, setMounted] = useState(false);
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
+    setIsClient(true);
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
     });
@@ -37,7 +37,7 @@ export default function LandingPage() {
         <nav className="fixed top-0 left-0 right-0 z-50 bg-gray-900/95 backdrop-blur-sm border-b border-white/10">
           <div className="container mx-auto px-6 h-16 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2">
-              <img src="/revidifylogov2.png" alt="Revidify" className="h-8" />
+              <img src="/revidifylogov2.png" alt="Revidify" className="h-12" />
             </Link>
             
             <div className="hidden md:flex items-center gap-8">
@@ -50,7 +50,16 @@ export default function LandingPage() {
               <Link href="/pricing" className="text-white/70 hover:text-white transition-colors">
                 Pricing
               </Link>
-              {mounted && user ? (
+              {!isClient ? (
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" className="text-white opacity-0 pointer-events-none">
+                    Log In
+                  </Button>
+                  <Button className="bg-cyan-500 hover:bg-cyan-600 text-black font-semibold opacity-0 pointer-events-none">
+                    Try Free
+                  </Button>
+                </div>
+              ) : user ? (
                 <Button className="bg-cyan-500 hover:bg-cyan-600 text-black font-semibold" asChild>
                   <Link href="/create">
                     Create Video
@@ -88,11 +97,11 @@ export default function LandingPage() {
                 <Link href="/how-it-works" className="text-white/70 hover:text-white">How It Works</Link>
                 <Link href="/features" className="text-white/70 hover:text-white">Features</Link>
                 <Link href="/pricing" className="text-white/70 hover:text-white">Pricing</Link>
-                {mounted && user ? (
+                {isClient && user ? (
                   <Button className="w-full bg-cyan-500 hover:bg-cyan-600 text-black" asChild>
                     <Link href="/create">Create Video</Link>
                   </Button>
-                ) : (
+                ) : isClient ? (
                   <>
                     <Button variant="ghost" className="w-full" asChild>
                       <Link href="/auth/signin">Log In</Link>
@@ -101,7 +110,7 @@ export default function LandingPage() {
                       <Link href="/auth/signup">Try Free</Link>
                     </Button>
                   </>
-                )}
+                ) : null}
               </div>
             </div>
           )}
