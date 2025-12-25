@@ -192,6 +192,11 @@ export default function Home() {
           </Link>
 
           <div className="flex items-center gap-4">
+            <Link href="/features">
+              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
+                Features
+              </Button>
+            </Link>
             <Link href="/pricing">
               <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
                 Pricing
@@ -260,41 +265,57 @@ export default function Home() {
             {/* Process Section */}
             <div className="max-w-6xl mx-auto mt-32 mb-20">
               <div className="text-center mb-12">
-                <h2 className="text-4xl font-bold mb-4">Simple 4-step process</h2>
+                <h2 className="text-4xl font-bold mb-4">Simple 6-step process</h2>
                 <p className="text-xl text-gray-300">From paste to post in minutes</p>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6">
                 <div className="text-center">
                   <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
                     1
                   </div>
-                  <h3 className="font-semibold mb-2 text-lg">Paste URL</h3>
-                  <p className="text-gray-400 text-sm">Drop any video link from YouTube, TikTok, or Instagram</p>
+                  <h3 className="font-semibold mb-2">Paste & Configure</h3>
+                  <p className="text-gray-400 text-sm">Drop video link and set preferences</p>
                 </div>
 
                 <div className="text-center">
                   <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
                     2
                   </div>
-                  <h3 className="font-semibold mb-2 text-lg">AI Analysis</h3>
-                  <p className="text-gray-400 text-sm">Our AI analyzes content and generates viral scripts</p>
+                  <h3 className="font-semibold mb-2">Choose Hook & Script</h3>
+                  <p className="text-gray-400 text-sm">Pick from 6 viral hooks and scripts</p>
                 </div>
 
                 <div className="text-center">
                   <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
                     3
                   </div>
-                  <h3 className="font-semibold mb-2 text-lg">Customize</h3>
-                  <p className="text-gray-400 text-sm">Edit scenes, choose voices, add music and effects</p>
+                  <h3 className="font-semibold mb-2">Edit Scenes</h3>
+                  <p className="text-gray-400 text-sm">Customize scripts and regenerate images</p>
                 </div>
 
                 <div className="text-center">
                   <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
                     4
                   </div>
-                  <h3 className="font-semibold mb-2 text-lg">Export</h3>
-                  <p className="text-gray-400 text-sm">Download your viral-ready video in 1080p HD</p>
+                  <h3 className="font-semibold mb-2">Add Voice & Music</h3>
+                  <p className="text-gray-400 text-sm">Choose from 25 voices and 15 genres</p>
+                </div>
+
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
+                    5
+                  </div>
+                  <h3 className="font-semibold mb-2">Customize Captions</h3>
+                  <p className="text-gray-400 text-sm">Style fonts, colors, and positioning</p>
+                </div>
+
+                <div className="text-center">
+                  <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
+                    6
+                  </div>
+                  <h3 className="font-semibold mb-2">Generate & Export</h3>
+                  <p className="text-gray-400 text-sm">Download in 1080p HD</p>
                 </div>
               </div>
             </div>
