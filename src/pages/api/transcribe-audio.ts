@@ -313,6 +313,8 @@ export default async function handler(
     return res.status(500).json({
       error: "Transcription failed",
       details: errorMessage,
+      errorType: error instanceof Error ? error.constructor.name : typeof error,
+      stack: process.env.NODE_ENV === "development" && error instanceof Error ? error.stack : undefined,
     });
   }
 }
