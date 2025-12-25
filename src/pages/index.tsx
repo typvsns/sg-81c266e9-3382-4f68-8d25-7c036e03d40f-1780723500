@@ -217,19 +217,19 @@ export default function LandingPage() {
 
             <div className="steps">
               <div className="step reveal-on-scroll">
-                <div className="step-number">01</div>
+                <div className="step-number" style={{ color: "#bababa" }}>Start Creating Free</div>
                 <div className="step-icon">📋</div>
                 <h3>Paste & Configure</h3>
                 <p>Drop any TikTok, YouTube, Instagram, or YouTube Shorts link. Select your art style, video type, tone, and duration (up to 5 minutes).</p>
               </div>
               <div className="step reveal-on-scroll">
-                <div className="step-number">02</div>
+                <div className="step-number" style={{ color: "#bababa" }}>02</div>
                 <div className="step-icon">✨</div>
                 <h3>Choose & Customize</h3>
                 <p>Pick from 6 AI-generated hooks and 6 script versions. Add animations, select from 25 voices and 15 music tracks, style your captions.</p>
               </div>
               <div className="step reveal-on-scroll">
-                <div className="step-number">03</div>
+                <div className="step-number" style={{ color: "#bababa" }}>03</div>
                 <div className="step-icon">🚀</div>
                 <h3>Preview & Export</h3>
                 <p>Watch your complete video with transitions, motion effects, and captions. Download in 1080p or post directly to any platform.</p>
