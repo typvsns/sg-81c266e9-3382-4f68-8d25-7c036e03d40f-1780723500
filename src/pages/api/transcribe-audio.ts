@@ -304,6 +304,12 @@ export default async function handler(
     }
 
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    console.error("❌ FULL ERROR DETAILS:", {
+      message: errorMessage,
+      stack: error instanceof Error ? error.stack : undefined,
+      type: typeof error,
+    });
+    
     return res.status(500).json({
       error: "Transcription failed",
       details: errorMessage,
