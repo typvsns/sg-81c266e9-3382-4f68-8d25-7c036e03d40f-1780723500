@@ -1,21 +1,24 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/router";
 import { Button } from "@/components/ui/button";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
 import { HookScriptSelector } from "@/components/HookScriptSelector";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import StyleCustomizer from "@/components/StyleCustomizer";
 import { ReviewConfirmation } from "@/components/ReviewConfirmation";
-import { VideoGenerator } from "@/components/VideoGenerator";
+import VideoGenerator from "@/components/VideoGenerator";
+import VideoPreview from "@/components/VideoPreview";
 import type { VideoProject, StyleOptions, Scene, AspectRatio, VideoAnalysisResult, HookScriptSelection } from "@/types";
-import { updateProjectStyles, updateProjectScript } from "@/services/projectService";
+import { updateProjectStyles, updateProjectScript, updateProjectScenes, autoSaveProject, getProject } from "@/services/projectService";
 import Image from "next/image";
 
-type Step = "url" | "hook-script" | "script" | "style" | "review" | "generate";
+type Step = "url" | "hook-script" | "script" | "style" | "review" | "preview" | "generate";
 
-const STEPS: Step[] = ["url", "hook-script", "script", "style", "review", "generate"];
+const STEPS: Step[] = ["url", "hook-script", "script", "style", "review", "preview", "generate"];
 
 export default function Home() {
+  const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>("url");
   const [project, setProject] = useState<VideoProject | null>(null);
   const [analysisResult, setAnalysisResult] = useState<VideoAnalysisResult | null>(null);
@@ -35,13 +38,32 @@ export default function Home() {
     captionSize: "medium",
     aspectRatio: "9:16"
   });
-  const [pollInterval, setPollInterval] = useState<NodeJS.Timeout | null>(null);
 
+  // Load project from URL query param if present
   useEffect(() => {
-    return () => {
-      if (pollInterval) clearInterval(pollInterval);
-    };
-  }, [pollInterval]);
+    if (router.query.project) {
+      const loadProject = async () => {
+        try {
+          const loadedProject = await getProject(router.query.project as string);
+          setProject(loadedProject);
+          setEditedScript(loadedProject.generated_script || "");
+          setEditedScenes(loadedProject.scenes || []);
+          if (loadedProject.aspect_ratio) setSelectedAspectRatio(loadedProject.aspect_ratio);
+          
+          // Determine step based on project status
+          if (loadedProject.status === "preview_ready") setCurrentStep("preview");
+          else if (loadedProject.status === "generating") setCurrentStep("generate");
+          else if (loadedProject.status === "completed") setCurrentStep("generate");
+          else if (loadedProject.status === "analyzed" && !loadedProject.scenes) setCurrentStep("hook-script");
+          else if (loadedProject.scenes && !loadedProject.image_style) setCurrentStep("style");
+          else setCurrentStep("script");
+        } catch (error) {
+          console.error("Failed to load project:", error);
+        }
+      };
+      loadProject();
+    }
+  }, [router.query.project]);
 
   const getCurrentStepIndex = () => STEPS.indexOf(currentStep);
 
@@ -49,6 +71,8 @@ export default function Home() {
     setAnalysisResult(data);
     setSelectedAspectRatio(data.aspectRatio);
     setCurrentStep("hook-script");
+    
+    // Auto-save project creation would happen in VideoUrlInput
   };
 
   const handleHookScriptConfirm = async (selection: HookScriptSelection) => {
@@ -59,13 +83,15 @@ export default function Home() {
     const mockScenes: Scene[] = [
       {
         id: "scene-1",
+        index: 0,
         description: "Opening scene based on hook",
         duration: 3,
         movement: "Dynamic camera movement",
         narration: selection.hook,
       },
       {
-        id: "scene-2", 
+        id: "scene-2",
+        index: 1, 
         description: "Main content scene",
         duration: 5,
         movement: "Smooth pan",
@@ -90,6 +116,15 @@ export default function Home() {
     };
 
     setProject(projectData);
+    
+    // Auto-save hook selection
+    await autoSaveProject(projectData.id, {
+      hooks: analysisResult.hookOptions,
+      scripts: analysisResult.scriptOptions as any,
+      final_script: combinedScript,
+      scenes: mockScenes,
+    });
+    
     setCurrentStep("script");
   };
 
@@ -99,7 +134,15 @@ export default function Home() {
     if (project) {
       try {
         await updateProjectScript(project.id, script);
-        setProject({ ...project, generated_script: script });
+        await updateProjectScenes(project.id, scenes);
+        setProject({ ...project, generated_script: script, scenes });
+        
+        // Auto-save
+        await autoSaveProject(project.id, {
+          final_script: script,
+          scenes: scenes,
+        });
+        
         setCurrentStep("style");
       } catch (error) {
         console.error("Failed to update script:", error);
@@ -115,27 +158,52 @@ export default function Home() {
       await updateProjectStyles(project.id, stylesWithAspectRatio);
       setSelectedStyles(stylesWithAspectRatio);
 
-      setProject((prev) => prev ? {
-        ...prev,
+      const updatedProject = {
+        ...project,
         image_style: styles.imageStyle,
         voiceover_style: styles.voiceoverStyle,
         music_style: styles.music,
         caption_style: styles.captionStyle,
         caption_position: styles.captionPosition,
         caption_size: styles.captionSize,
-        aspect_ratio: selectedAspectRatio
-      } : null);
+        aspect_ratio: selectedAspectRatio,
+        caption_settings: styles.captionSettings,
+        still_image_motion: styles.stillMotion,
+        scene_transition: styles.transition,
+        voiceover_voice: styles.voiceId,
+        custom_music_prompt: styles.customMusicPrompt,
+        background_music_url: styles.customMusicUrl,
+      };
 
-      setCurrentStep("review");
+      setProject(updatedProject);
+
+      // Auto-save styles
+      await autoSaveProject(project.id, {
+        art_style: styles.imageStyle,
+        voiceover_voice: styles.voiceId,
+        background_music_type: styles.music,
+        custom_music_prompt: styles.customMusicPrompt,
+        background_music_url: styles.customMusicUrl,
+        still_image_motion: styles.stillMotion,
+        scene_transition: styles.transition,
+        caption_settings: styles.captionSettings,
+      });
+
+      setCurrentStep("preview");
     } catch (error) {
       console.error("Error saving styles:", error);
       alert("Failed to save styles. Please try again.");
     }
   };
 
-  const handleGenerateVideo = async () => {
+  const handlePreviewConfirm = async () => {
     if (!project) return;
-
+    
+    // Mark as preview ready
+    await autoSaveProject(project.id, {
+      status: "preview_ready"
+    });
+    
     setCurrentStep("generate");
   };
 
@@ -145,10 +213,7 @@ export default function Home() {
     setEditedScenes([]);
     setSelectedAspectRatio("9:16");
     setCurrentStep("url");
-    if (pollInterval) {
-      clearInterval(pollInterval);
-      setPollInterval(null);
-    }
+    router.push("/");
   };
 
   const renderCurrentStep = () => {
@@ -192,28 +257,33 @@ export default function Home() {
             onBack={() => setCurrentStep("script")}
           />
         );
-      case "review":
+      case "preview":
         if (!project) return null;
         return (
-          <ReviewConfirmation
-            project={project}
-            script={editedScript}
+          <VideoPreview
             scenes={editedScenes}
             styles={selectedStyles}
-            onConfirm={handleGenerateVideo}
+            aspectRatio={selectedAspectRatio}
+            voiceoverUrl={project.voiceover_audio_url}
+            musicUrl={project.background_music_url}
+            onEditScript={() => setCurrentStep("script")}
+            onEditVoiceMusic={() => setCurrentStep("style")}
+            onEditCaptions={() => setCurrentStep("style")}
+            onGenerateFinal={handlePreviewConfirm}
             onBack={() => setCurrentStep("style")}
           />
         );
+      case "review":
+        // Legacy step, skipping to preview now
+        setCurrentStep("preview");
+        return null;
       case "generate":
         if (!project) return null;
         return (
           <VideoGenerator
             projectId={project.id}
-            script={editedScript}
-            scenes={editedScenes}
-            styles={selectedStyles}
-            onComplete={() => {}}
-            onCreateAnother={handleCreateAnother}
+            onStartNew={handleCreateAnother}
+            onViewProjects={() => router.push("/projects")}
           />
         );
       default:
@@ -266,23 +336,26 @@ export default function Home() {
 
             {/* Step Indicator */}
             <div className="flex items-center justify-center gap-4">
-              {[1, 2, 3, 4].map((stepNum) => {
+              {[1, 2, 3, 4, 5].map((stepNum) => {
                 const currentIndex = getCurrentStepIndex();
 
                 let isActive = false;
                 let isCompleted = false;
 
-                if (stepNum === 1) {
+                if (stepNum === 1) { // URL
                   isActive = currentIndex === 0;
                   isCompleted = currentIndex > 0;
-                } else if (stepNum === 2) {
-                  isActive = currentIndex === 1;
-                  isCompleted = currentIndex > 1;
-                } else if (stepNum === 3) {
-                  isActive = currentIndex === 2;
+                } else if (stepNum === 2) { // Hook/Script
+                  isActive = currentIndex === 1 || currentIndex === 2; // Combine hook & script steps
                   isCompleted = currentIndex > 2;
-                } else if (stepNum === 4) {
-                  isActive = currentIndex >= 3;
+                } else if (stepNum === 3) { // Style
+                  isActive = currentIndex === 3;
+                  isCompleted = currentIndex > 3;
+                } else if (stepNum === 4) { // Preview
+                  isActive = currentIndex === 5; // index 4 is review (skipped)
+                  isCompleted = currentIndex > 5;
+                } else if (stepNum === 5) { // Generate
+                  isActive = currentIndex === 6;
                   isCompleted = false;
                 }
 
@@ -299,7 +372,7 @@ export default function Home() {
                     >
                       {isCompleted ? "✓" : stepNum}
                     </div>
-                    {stepNum < 4 && (
+                    {stepNum < 5 && (
                       <div
                         className={`w-12 h-1 rounded transition-all duration-300 ${
                           isCompleted ? "bg-green-500" : "bg-gray-200"
@@ -318,7 +391,7 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Footer - Anchored at bottom */}
+        {/* Footer */}
         <footer className="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-sm border-t border-gray-200 py-4 z-10" style={{ backgroundColor: "#171717", opacity: "1" }}>
           <div className="container mx-auto px-4 text-center text-sm text-gray-600" style={{ backgroundColor: "#00000000" }}>
             © {new Date().getFullYear()} ClipPost. Transform videos with AI.
