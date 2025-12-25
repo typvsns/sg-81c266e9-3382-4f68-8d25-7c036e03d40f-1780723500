@@ -313,16 +313,29 @@ Respond with ONLY valid JSON, no markdown.`,
     // Parse JSON response
     let parsedContent;
     try {
-      // Remove markdown code blocks if present
-      const cleanContent = content
-        .replace(/```json\n?/g, "")
-        .replace(/```\n?/g, "")
-        .trim();
+      // Remove ALL markdown code blocks - handle multiple variations
+      let cleanContent = content.trim();
+      
+      // Remove opening markdown blocks
+      cleanContent = cleanContent.replace(/^```json\s*/i, "");
+      cleanContent = cleanContent.replace(/^```\s*/, "");
+      
+      // Remove closing markdown blocks
+      cleanContent = cleanContent.replace(/\s*```$/g, "");
+      
+      // Trim again after removal
+      cleanContent = cleanContent.trim();
+      
+      console.log("🧹 Cleaned content preview (first 300 chars):", cleanContent.substring(0, 300));
+      console.log("🧹 Cleaned content preview (last 200 chars):", cleanContent.substring(cleanContent.length - 200));
+      
       parsedContent = JSON.parse(cleanContent);
+      console.log("✅ JSON parsed successfully");
     } catch (parseError) {
       console.error("❌ JSON parse error:", parseError);
-      console.log("Raw OpenAI content:", content.substring(0, 500));
-      throw new Error("Failed to parse OpenAI response as JSON");
+      console.log("📄 Raw OpenAI content (first 1000 chars):", content.substring(0, 1000));
+      console.log("📄 Raw OpenAI content (last 500 chars):", content.substring(content.length - 500));
+      throw new Error(`Failed to parse OpenAI response as JSON: ${parseError instanceof Error ? parseError.message : "Unknown error"}`);
     }
 
     const generatedScript = parsedContent.generatedScript || "";
