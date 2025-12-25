@@ -45,6 +45,7 @@ function extractVideoId(url: string): string | null {
 async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
   try {
     console.log("📝 Attempting to fetch YouTube captions via Transcript API...");
+    console.log("🎬 Video ID:", videoId);
     
     // Use YouTube's internal timedtext API to fetch captions
     // This is more reliable than HTML scraping
@@ -53,16 +54,24 @@ async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
     for (const lang of languages) {
       try {
         const captionUrl = `https://www.youtube.com/api/timedtext?lang=${lang}&v=${videoId}`;
-        console.log(`🌐 Trying language: ${lang}`);
+        console.log(`🌐 Trying caption URL: ${captionUrl}`);
         
-        const response = await fetch(captionUrl);
+        const response = await fetch(captionUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+          }
+        });
+        
+        console.log(`📡 Response status for ${lang}:`, response.status);
         
         if (response.ok) {
           const xmlText = await response.text();
+          console.log(`📄 Response length for ${lang}:`, xmlText.length, "characters");
+          console.log(`📄 Response preview:`, xmlText.substring(0, 200));
           
           // Check if we got valid XML content (not an error page)
           if (xmlText && xmlText.includes('<transcript>')) {
-            console.log(`✅ Found captions in language: ${lang}`);
+            console.log(`✅ Found valid captions in language: ${lang}`);
             
             // Parse XML and extract text content
             const textMatches = xmlText.matchAll(/<text[^>]*>([^<]+)<\/text>/g);
@@ -83,29 +92,47 @@ async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
               .trim();
             
             if (transcript && transcript.length > 100) {
-              console.log(`✅ Transcript extracted successfully: ${transcript.length} characters`);
+              console.log(`✅✅✅ Transcript extracted successfully: ${transcript.length} characters`);
+              console.log(`📝 First 500 chars:`, transcript.substring(0, 500));
               return transcript;
+            } else {
+              console.log(`⚠️ Transcript too short (${transcript.length} chars), trying next language`);
             }
+          } else {
+            console.log(`⚠️ Response doesn't contain <transcript> tag for ${lang}`);
           }
+        } else {
+          console.log(`⚠️ HTTP ${response.status} for ${lang}`);
         }
       } catch (langError) {
-        console.log(`⚠️ Failed for language ${lang}, trying next...`);
+        console.log(`❌ Error for language ${lang}:`, langError);
         continue;
       }
     }
     
     // If English didn't work, try to get available caption tracks
-    console.log("🔍 Checking for any available caption languages...");
+    console.log("🔍 Checking video page for any available caption languages...");
     try {
       const videoPageUrl = `https://www.youtube.com/watch?v=${videoId}`;
-      const pageResponse = await fetch(videoPageUrl);
+      console.log("📡 Fetching video page:", videoPageUrl);
+      
+      const pageResponse = await fetch(videoPageUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+      });
+      
       const html = await pageResponse.text();
+      console.log("📄 Video page HTML length:", html.length);
       
       // Extract available caption track languages
       const captionTracksMatch = html.match(/"captionTracks":\[(.*?)\]/);
       
       if (captionTracksMatch) {
+        console.log("✅ Found captionTracks in page HTML");
         const captionTracks = captionTracksMatch[1];
+        console.log("📋 Caption tracks data:", captionTracks.substring(0, 500));
+        
         const langCodeMatch = captionTracks.match(/"languageCode":"([^"]+)"/);
         
         if (langCodeMatch) {
@@ -113,10 +140,17 @@ async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
           console.log(`🌍 Found available language: ${availableLang}`);
           
           const captionUrl = `https://www.youtube.com/api/timedtext?lang=${availableLang}&v=${videoId}`;
-          const response = await fetch(captionUrl);
+          console.log("📡 Fetching captions with detected language:", captionUrl);
+          
+          const response = await fetch(captionUrl, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+            }
+          });
           
           if (response.ok) {
             const xmlText = await response.text();
+            console.log("📄 Caption response length:", xmlText.length);
             
             if (xmlText && xmlText.includes('<transcript>')) {
               const textMatches = xmlText.matchAll(/<text[^>]*>([^<]+)<\/text>/g);
@@ -134,22 +168,40 @@ async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
                 .trim();
               
               if (transcript && transcript.length > 100) {
-                console.log(`✅ Transcript extracted in ${availableLang}: ${transcript.length} characters`);
+                console.log(`✅✅✅ Transcript extracted in ${availableLang}: ${transcript.length} characters`);
+                console.log(`📝 First 500 chars:`, transcript.substring(0, 500));
                 return transcript;
               }
             }
           }
+        } else {
+          console.log("⚠️ No languageCode found in captionTracks");
+        }
+      } else {
+        console.log("⚠️ No captionTracks found in page HTML");
+        console.log("🔍 Searching for alternative caption indicators...");
+        
+        // Try alternative patterns
+        if (html.includes('"captions"')) {
+          console.log("✅ Found 'captions' keyword in HTML");
+        }
+        if (html.includes('captionTracks')) {
+          console.log("✅ Found 'captionTracks' keyword (unquoted) in HTML");
         }
       }
     } catch (fallbackError) {
-      console.log("⚠️ Fallback caption detection also failed");
+      console.log("❌ Fallback caption detection error:", fallbackError);
     }
     
-    console.log("❌ No captions/transcript available for this video");
-    console.log("ℹ️  This video may not have captions enabled or they're auto-generated and disabled");
+    console.log("❌❌❌ NO CAPTIONS/TRANSCRIPT AVAILABLE FOR THIS VIDEO");
+    console.log("ℹ️  Possible reasons:");
+    console.log("   1. Video has captions disabled");
+    console.log("   2. Only auto-generated captions (often disabled by creator)");
+    console.log("   3. Captions in non-standard format");
+    console.log("   4. YouTube API blocking our requests");
     return null;
   } catch (error) {
-    console.error("❌ Failed to fetch YouTube transcript:", error);
+    console.error("❌ CRITICAL ERROR in fetchYouTubeTranscript:", error);
     return null;
   }
 }
