@@ -1,100 +1,94 @@
-import { z } from "zod";
+export function isValidYouTubeUrl(url: string): boolean {
+  const patterns = [
+    /^(https?:\/\/)?(www\.)?youtube\.com\/watch\?v=[\w-]+/,
+    /^(https?:\/\/)?(www\.)?youtu\.be\/[\w-]+/,
+    /^(https?:\/\/)?(www\.)?youtube\.com\/shorts\/[\w-]+/,
+  ];
+  return patterns.some(pattern => pattern.test(url));
+}
 
-// Video URL validation schema
-export const videoUrlSchema = z.object({
-  url: z.string()
-    .min(1, "Please enter a video URL")
-    .refine((url) => {
-      try {
-        const urlObj = new URL(url);
-        const validDomains = [
-          "youtube.com",
-          "youtu.be",
-          "instagram.com",
-          "tiktok.com",
-          "www.youtube.com",
-          "www.instagram.com",
-          "www.tiktok.com"
-        ];
-        return validDomains.some(domain => urlObj.hostname.includes(domain));
-      } catch {
+export function isValidInstagramUrl(url: string): boolean {
+  const patterns = [
+    /^(https?:\/\/)?(www\.)?instagram\.com\/(p|reel|reels)\/[\w-]+/,
+  ];
+  return patterns.some(pattern => pattern.test(url));
+}
+
+export function isValidTikTokUrl(url: string): boolean {
+  const patterns = [
+    /^(https?:\/\/)?(www\.)?(vm\.)?tiktok\.com\/@[\w.-]+\/video\/\d+/,
+    /^(https?:\/\/)?(www\.)?(vm\.)?tiktok\.com\/[\w-]+/,
+  ];
+  return patterns.some(pattern => pattern.test(url));
+}
+
+export function isValidVideoUrl(url: string, platform?: string): boolean {
+  if (!url) return false;
+  
+  if (platform) {
+    switch (platform) {
+      case "youtube":
+      case "youtube-shorts":
+        return isValidYouTubeUrl(url);
+      case "instagram":
+        return isValidInstagramUrl(url);
+      case "tiktok":
+        return isValidTikTokUrl(url);
+      default:
         return false;
-      }
-    }, "Please enter a valid YouTube, Instagram, or TikTok URL"),
-  platform: z.enum(["youtube", "instagram", "tiktok"], {
-    required_error: "Please select a platform"
-  })
-});
+    }
+  }
+  
+  return (
+    isValidYouTubeUrl(url) ||
+    isValidInstagramUrl(url) ||
+    isValidTikTokUrl(url)
+  );
+}
 
-// Script validation schema
-export const scriptSchema = z.object({
-  script: z.string()
-    .min(10, "Script must be at least 10 characters")
-    .max(5000, "Script must not exceed 5000 characters")
-});
+export function getPlatformFromUrl(url: string): string | null {
+  if (isValidYouTubeUrl(url)) {
+    if (url.includes("/shorts/")) {
+      return "youtube-shorts";
+    }
+    return "youtube";
+  }
+  if (isValidInstagramUrl(url)) return "instagram";
+  if (isValidTikTokUrl(url)) return "tiktok";
+  return null;
+}
 
-// Style options validation schema
-export const styleOptionsSchema = z.object({
-  imageStyle: z.enum([
-    "cinematic",
-    "minimal",
-    "vibrant",
-    "documentary",
-    "animated",
-    "artistic"
-  ]),
-  voiceoverStyle: z.enum([
-    "professional",
-    "energetic",
-    "calm",
-    "dramatic",
-    "casual",
-    "authoritative"
-  ]),
-  music: z.enum([
-    "upbeat",
-    "ambient",
-    "epic",
-    "chill",
-    "corporate",
-    "none"
-  ]),
-  captionStyle: z.object({
-    style: z.enum(["bold", "minimal", "outline", "shadow"]),
-    position: z.enum(["top", "center", "bottom"]),
-    size: z.enum(["small", "medium", "large"])
-  })
-});
+export function validateDuration(duration: number): boolean {
+  return duration > 0 && duration <= 300;
+}
 
-// User profile validation schema
-export const userProfileSchema = z.object({
-  fullName: z.string()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name must not exceed 100 characters")
-    .optional(),
-  email: z.string()
-    .email("Please enter a valid email address")
-    .optional(),
-  notificationsEnabled: z.boolean().optional(),
-  defaultImageStyle: z.enum([
-    "cinematic",
-    "minimal",
-    "vibrant",
-    "documentary",
-    "animated",
-    "artistic"
-  ]).optional(),
-  defaultVoiceoverStyle: z.enum([
-    "professional",
-    "energetic",
-    "calm",
-    "dramatic",
-    "casual",
-    "authoritative"
-  ]).optional()
-});
+export function validateContentInstructions(text: string): boolean {
+  return text.length <= 2000;
+}
 
-export type VideoUrlInput = z.infer<typeof videoUrlSchema>;
-export type ScriptInput = z.infer<typeof scriptSchema>;
-export type StyleOptionsInput = z.infer<typeof styleOptionsSchema>;
-export type UserProfileInput = z.infer<typeof userProfileSchema>;
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) {
+    return `${seconds}s`;
+  }
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  if (remainingSeconds === 0) {
+    return `${minutes}m`;
+  }
+  return `${minutes}m ${remainingSeconds}s`;
+}
+
+export function estimateReadTime(text: string): number {
+  const wordsPerMinute = 150;
+  const words = text.trim().split(/\s+/).length;
+  return Math.ceil(words / wordsPerMinute);
+}
+
+export function countWords(text: string): number {
+  return text.trim().split(/\s+/).filter(word => word.length > 0).length;
+}
+
+export function truncateText(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return text.substring(0, maxLength) + "...";
+}
