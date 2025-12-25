@@ -44,13 +44,19 @@ export default async function handler(
       
       if (response.status === 403 || errorData.message?.includes("not subscribed")) {
         return res.status(503).json({ 
-          error: "TikTok video analysis requires a RapidAPI subscription.",
-          code: "SUBSCRIPTION_REQUIRED"
+          error: "TikTok video analysis requires a RapidAPI subscription. Please subscribe to 'TikTok Data Scraper Fast & Reliable' at https://rapidapi.com/",
+          code: "SUBSCRIPTION_REQUIRED",
+          details: {
+            currentApi: "tiktok-data-scraper-fast-reliable.p.rapidapi.com",
+            subscriptionUrl: "https://rapidapi.com/hub",
+            instructions: "1. Log in to RapidAPI\n2. Subscribe to 'TikTok Data Scraper Fast & Reliable'\n3. Ensure your API key has access to this endpoint"
+          }
         });
       }
       
       return res.status(response.status).json({ 
-        error: errorData.message || "Failed to fetch TikTok video"
+        error: errorData.message || "Failed to fetch TikTok video",
+        details: errorData
       });
     }
 
