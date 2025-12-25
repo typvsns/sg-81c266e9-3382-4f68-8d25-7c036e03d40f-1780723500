@@ -35,9 +35,9 @@ export type ImageStyle = "cinematic" | "minimal" | "vibrant" | "documentary" | "
 export type VoiceoverStyle = "professional" | "energetic" | "calm" | "dramatic" | "casual" | "authoritative";
 export type MusicStyle = "upbeat" | "ambient" | "epic" | "chill" | "corporate" | "none";
 
-export type VideoType = "history" | "art" | "science" | "fun-facts" | "motivational" | "how-to" | "travel" | "life-hacks" | "fitness" | "fantasy" | "cooking";
+export type VideoType = "history" | "art" | "science" | "fun-facts" | "motivational" | "how-to" | "travel" | "life-hacks" | "fitness" | "fantasy" | "cooking" | "explainer";
 
-export type VideoTone = "friendly" | "interesting" | "formal" | "educational" | "funny" | "inspirational" | "scary";
+export type VideoTone = "friendly" | "interesting" | "formal" | "educational" | "funny" | "inspirational" | "scary" | "engaging";
 
 export type StillMotionEffect = "none" | "bounce-zoom" | "zoom-in" | "cinematic" | "pan-left" | "pan-right" | "pan-up" | "pan-down" | "pan-up-left" | "pan-down-right";
 
@@ -207,6 +207,7 @@ export interface VideoAnalysisResult {
   imageStyle?: ImageStyle;
   videoType?: VideoType;
   videoTone?: VideoTone;
+  tone?: VideoTone;
   targetDuration?: number;
   contentInstructions?: string;
   hookOptions?: string[];
