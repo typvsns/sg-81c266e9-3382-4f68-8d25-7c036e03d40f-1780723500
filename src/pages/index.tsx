@@ -1,14 +1,17 @@
 import Head from "next/head";
 import Link from "next/link";
-import { useRouter } from "next/router";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Sparkles, Zap, Rocket } from "lucide-react";
 
-// Client-only navigation to prevent hydration issues
-const Navigation = dynamic(
-  () => import("@/components/ui/button").then(() => {
-    const Nav = () => {
+// Client-only navigation component to prevent hydration issues
+const ClientNavigation = dynamic(
+  () => import("react").then(() => {
+    const { useState, useEffect } = require("react");
+    const { useRouter } = require("next/router");
+    const { supabase } = require("@/integrations/supabase/client");
+    
+    return function Navigation() {
       const router = useRouter();
       const [user, setUser] = useState<any>(null);
       const [mounted, setMounted] = useState(false);
@@ -73,13 +76,9 @@ const Navigation = dynamic(
         </div>
       );
     };
-    return Nav;
   }),
   { ssr: false }
 );
-
-import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
 
 export default function LandingPage() {
   return (
@@ -102,7 +101,7 @@ export default function LandingPage() {
                   revidify
                 </div>
               </Link>
-              <Navigation />
+              <ClientNavigation />
             </div>
           </div>
         </nav>
