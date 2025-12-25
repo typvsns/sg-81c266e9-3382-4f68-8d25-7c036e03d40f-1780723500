@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Youtube, Instagram, Music2, Check, Video, FileText, Wand2, Film, Sparkles, Crown, AlertCircle, Info } from "lucide-react";
 import type { VideoAnalysisResult, Platform, ImageStyle, VideoType, VideoTone } from "@/types";
 import { analyzeVideo } from "@/services/videoAnalysis";
@@ -168,7 +169,7 @@ const analysisSteps = [
   },
 ];
 
-export function VideoUrlInput({ onAnalysisComplete, currentStep }: VideoUrlInputProps) {
+export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   const [url, setUrl] = useState("");
   const [platform, setPlatform] = useState<Platform>("youtube");
   const [aspectRatio, setAspectRatio] = useState<"16:9" | "9:16" | "1:1">("9:16");
@@ -178,6 +179,7 @@ export function VideoUrlInput({ onAnalysisComplete, currentStep }: VideoUrlInput
   const [targetDuration, setTargetDuration] = useState(60);
   const [contentInstructions, setContentInstructions] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [currentStep, setCurrentStep] = useState(0);
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
   const [userTier, setUserTier] = useState<UserRole>("FREE");
   const [canGenerate, setCanGenerate] = useState(true);

@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { UserBalance, TokenTransaction, UserRole, SubscriptionPlan, SUBSCRIPTION_PLANS } from "@/types";
+import type { UserBalance, TokenTransaction, UserRole, SubscriptionPlan } from "@/types";
 import type { Database } from "@/integrations/supabase/types";
-import { SUBSCRIPTION_PLANS as PLANS } from "@/types";
+import { SUBSCRIPTION_PLANS } from "@/types";
 
 type Json = Database["public"]["Tables"]["token_usage"]["Insert"]["metadata"];
 
@@ -25,6 +25,17 @@ export async function getUserRole(): Promise<UserRole> {
 }
 
 /**
+ * Get user's tier configuration with limits
+ */
+export async function getUserTier(): Promise<{ role: UserRole; plan: SubscriptionPlan }> {
+  const role = await getUserRole();
+  return {
+    role,
+    plan: SUBSCRIPTION_PLANS[role],
+  };
+}
+
+/**
  * Check if user is admin
  */
 export async function isAdmin(): Promise<boolean> {
@@ -37,7 +48,7 @@ export async function isAdmin(): Promise<boolean> {
  */
 export async function getUserPlan(): Promise<SubscriptionPlan> {
   const role = await getUserRole();
-  return PLANS[role];
+  return SUBSCRIPTION_PLANS[role];
 }
 
 /**
@@ -45,6 +56,35 @@ export async function getUserPlan(): Promise<SubscriptionPlan> {
  */
 export async function hasUnlimitedTokens(): Promise<boolean> {
   return await isAdmin();
+}
+
+/**
+ * Check if user can generate a video (has videos remaining)
+ */
+export async function canGenerateVideo(): Promise<boolean> {
+  const admin = await isAdmin();
+  if (admin) return true; // ADMIN has unlimited
+
+  const balance = await getUserBalance();
+  return balance.videos > 0;
+}
+
+/**
+ * Check if user can use tokens (has tokens remaining)
+ */
+export async function canUseTokens(amount: number): Promise<boolean> {
+  const admin = await isAdmin();
+  if (admin) return true; // ADMIN has unlimited
+
+  const balance = await getUserBalance();
+  return balance.tokens >= amount;
+}
+
+/**
+ * Get tier limits for any role
+ */
+export function getTierLimits(role: UserRole): SubscriptionPlan {
+  return SUBSCRIPTION_PLANS[role];
 }
 
 /**
@@ -311,7 +351,7 @@ export async function allocateMonthlyTokens(userId: string): Promise<boolean> {
       return true; // ADMIN doesn't need allocation
     }
 
-    const plan = PLANS[data.user_role as UserRole];
+    const plan = SUBSCRIPTION_PLANS[data.user_role as UserRole];
     
     const { error } = await supabase
       .from("user_tokens")
