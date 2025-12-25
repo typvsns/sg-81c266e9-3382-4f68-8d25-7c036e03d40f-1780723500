@@ -14,22 +14,25 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { audioUrl, videoId } = req.body;
+  const { videoUrl, videoId } = req.body;
 
-  if (!audioUrl) {
-    return res.status(400).json({ error: "Audio URL is required" });
+  if (!videoUrl) {
+    return res.status(400).json({ error: "Video URL is required" });
   }
+
+  // Check for RapidAPI key
+  const rapidApiKey = process.env.RAPIDAPI_KEY;
+  if (!rapidApiKey) {
+    console.error("❌ RAPIDAPI_KEY not found in environment variables");
+    return res.status(500).json({ error: "RapidAPI key not configured" });
+  }
+
+  console.log("✅ RapidAPI key found, proceeding with transcription...");
 
   const openaiApiKey = process.env.OPENAI_API_KEY;
   if (!openaiApiKey) {
     console.error("❌ OpenAI API key not configured");
     return res.status(500).json({ error: "OpenAI API key not configured" });
-  }
-
-  const rapidApiKey = process.env.RAPIDAPI_KEY;
-  if (!rapidApiKey) {
-    console.error("❌ RapidAPI key not configured");
-    return res.status(500).json({ error: "RapidAPI key not configured" });
   }
 
   let audioPath: string | undefined;
@@ -38,7 +41,7 @@ export default async function handler(
 
   try {
     console.log("🎤 Starting audio transcription process...");
-    console.log("📥 Media URL:", audioUrl);
+    console.log("📥 Media URL:", videoUrl);
     if (videoId) console.log("🎬 Video ID:", videoId);
 
     // STEP 1: Try YouTube MP3 Download API first (if videoId provided)
@@ -113,7 +116,7 @@ export default async function handler(
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 60000);
         
-        mediaResponse = await fetch(audioUrl, { signal: controller.signal });
+        mediaResponse = await fetch(videoUrl, { signal: controller.signal });
         clearTimeout(timeoutId);
       } catch (fetchError) {
         console.error("❌ Failed to fetch media URL:", fetchError);
