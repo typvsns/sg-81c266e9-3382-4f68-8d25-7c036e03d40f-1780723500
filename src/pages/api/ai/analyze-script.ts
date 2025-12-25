@@ -236,7 +236,7 @@ CRITICAL: You must respond with VALID JSON only. No markdown, no code blocks, no
 Analyze the transcript and create:
 1. An enhanced, ${isLongForm ? 'SUMMARIZED' : 'polished'} script that ${isLongForm ? 'condenses the key points' : 'maintains the original message'} but improves flow, clarity, and engagement
 2. KEEP THE EXACT SAME LANGUAGE as the input (NO translation)
-3. ${isLongForm ? `CREATE a condensed script (~${Math.round(targetDuration * 15)} characters for ${targetDuration}s)` : `MATCH the original script's character count as closely as possible (${transcript.length} characters)`}
+3. ${isLongForm ? `CREATE a condensed script (~${Math.round(targetDuration * 15)} characters for ${targetDuration}s)` : `MATCH the original character count as closely as possible (${transcript.length} characters)`}
 4. Break the script into ${minScenes}-${maxScenes} scenes to match the ${targetDuration} second duration
 5. For each scene, provide:
    - A brief description of what happens
@@ -258,12 +258,22 @@ Format:
   ]
 }
 
+CRITICAL REQUIREMENTS FOR generatedScript:
+- The "generatedScript" field must contain the COMPLETE, FULL narration text for the entire video
+- It should be a continuous script that flows naturally from start to finish
+- ${isLongForm ? `For long-form videos: Extract and combine the most important points into a cohesive ${targetDuration}-second narrative (~${Math.round(targetDuration * 15)} characters)` : `For standard videos: Polish and enhance the original transcript while maintaining its length (${transcript.length} characters ±10%)`}
+- This is NOT just a summary or description - it's the actual words that will be spoken
+- Each scene's "narration" field should contain the specific portion of this script for that scene
+- When combined, all scene narrations should equal the generatedScript
+
 ENFORCE: 
 - Total scene durations must sum to approximately ${targetDuration} seconds
 - Each scene must be 5-10 seconds max
 - ${isLongForm ? `Summarized script ~${Math.round(targetDuration * 15)} characters` : `Enhanced script must be ${transcript.length} characters (±10% acceptable)`}
 - OUTPUT IN THE SAME LANGUAGE as input (NO translation)
-- PRESERVE language mixing if present in original`,
+- PRESERVE language mixing if present in original
+- generatedScript = FULL COMPLETE narration script (NOT a brief summary)
+- Each scene.narration = Portion of the generatedScript for that specific scene`,
         },
         {
           role: "user",
@@ -285,16 +295,18 @@ TARGET CHARACTER COUNT: ${transcript.length} characters (±10% variance acceptab
 TRANSCRIPT:
 ${transcript}
 
-Create ${minScenes}-${maxScenes} scenes with:
-- ${isLongForm ? 'SUMMARIZED, condensed narration focusing on key points' : 'Enhanced, polished narration following viral video framework'}
-- SAME LANGUAGE as input (detect dominant language if mixed)
-- PRESERVE any language mixing patterns (e.g., English + Filipino words)
-- ${isLongForm ? `CONDENSE to ~${Math.round(targetDuration * 15)} characters (${targetDuration}s video)` : `MATCH original character count: ${transcript.length} characters (±10%)`}
-- Each scene 5-10 seconds (NEVER exceed 10 seconds)
-- Detailed visual descriptions for AI image generation
-- Clear scene breakdowns with hooks, story arc, and pacing
-- ${isLongForm ? 'Cover the MOST IMPORTANT content (remove filler, tangents, repetition)' : 'Cover the ENTIRE transcript content'}
-- Maintain slang, colloquialisms, and cultural context
+CRITICAL: Create a COMPLETE, DETAILED script with:
+1. "generatedScript" = FULL narration text for entire video (${isLongForm ? `~${Math.round(targetDuration * 15)} chars` : `${transcript.length} chars ±10%`})
+   - This is the COMPLETE script that will be spoken, NOT a brief summary
+   - ${isLongForm ? 'Condense the key points into a cohesive narrative' : 'Polish and enhance the original while maintaining length'}
+2. ${minScenes}-${maxScenes} detailed scenes, each with:
+   - ${isLongForm ? 'SUMMARIZED, condensed narration focusing on key points' : 'Enhanced, polished narration following viral video framework'}
+   - SAME LANGUAGE as input (detect dominant language if mixed)
+   - PRESERVE any language mixing patterns (e.g., English + Filipino words)
+   - Each scene 5-10 seconds (NEVER exceed 10 seconds)
+   - Detailed visual descriptions for AI image generation
+   - Specific narration text for that scene (portion of the generatedScript)
+3. Scene narrations combined = generatedScript (they should match when concatenated)
 
 Respond with ONLY valid JSON, no markdown.`,
         },
