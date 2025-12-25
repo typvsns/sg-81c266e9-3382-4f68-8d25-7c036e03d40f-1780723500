@@ -1,5 +1,8 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { UserBalance, TokenUsageRecord } from "@/types";
+import type { UserBalance, TokenTransaction } from "@/types";
+import type { Database } from "@/integrations/supabase/types";
+
+type Json = Database["public"]["Tables"]["token_usage"]["Insert"]["metadata"];
 
 /**
  * Ensure user has a profile before creating token records
@@ -15,12 +18,13 @@ async function ensureProfile(userId: string): Promise<void> {
     const { data: { user } } = await supabase.auth.getUser();
     
     if (user) {
-      await supabase.from("profiles").insert({
+      // We use upsert here to avoid race conditions if multiple requests try to create profile
+      await supabase.from("profiles").upsert({
         id: userId,
         email: user.email,
         full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
         avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
-      });
+      }, { onConflict: 'id' });
     }
   }
 }
@@ -63,19 +67,39 @@ export async function getUserBalance(): Promise<UserBalance> {
       .single();
 
     if (createError) {
+      // If insert fails (e.g. race condition), try fetching again
+      const { data: retryData } = await supabase
+        .from("user_tokens")
+        .select("video_tokens, image_tokens")
+        .eq("user_id", user.id)
+        .maybeSingle();
+        
+      if (retryData) {
+        return {
+          videos: retryData.video_tokens,
+          tokens: retryData.image_tokens,
+          videosRollover: 0,
+          tokensRollover: 0
+        };
+      }
+      
       console.error("Error creating user tokens:", createError);
       throw createError;
     }
 
     return {
-      videoTokens: 0,
-      imageTokens: 0,
+      videos: 0,
+      tokens: 0,
+      videosRollover: 0,
+      tokensRollover: 0
     };
   }
 
   return {
-    videoTokens: data.video_tokens,
-    imageTokens: data.image_tokens,
+    videos: data.video_tokens,
+    tokens: data.image_tokens,
+    videosRollover: 0, // Defaulting to 0 as these columns might not exist in DB yet
+    tokensRollover: 0
   };
 }
 
@@ -92,10 +116,8 @@ export async function deductTokens(
     }
 
     const balance = await getUserBalance();
-    if (!balance) {
-      return { success: false, newBalance: 0, error: "Failed to fetch balance" };
-    }
-
+    
+    // Check balance based on type
     const currentBalance = type === "video" ? balance.videos : balance.tokens;
     
     if (currentBalance < cost) {
@@ -119,11 +141,14 @@ export async function deductTokens(
       return { success: false, newBalance: currentBalance, error: "Failed to update balance" };
     }
 
+    // Cast metadata to compatible Json type
+    const jsonMetadata = (metadata || {}) as unknown as Json;
+
     const { error: logError } = await supabase.from("token_usage").insert({
       user_id: user.id,
       operation_type: action,
       tokens_used: cost,
-      metadata: (metadata || {}) as unknown as Json,
+      metadata: jsonMetadata,
     });
 
     if (logError) {
@@ -155,7 +180,7 @@ export async function getTokenTransactions(limit = 10): Promise<TokenTransaction
       action: row.operation_type,
       cost: row.tokens_used,
       type: row.operation_type.includes("video") ? "video" : "token",
-      balanceBefore: 0,
+      balanceBefore: 0, // These would need to be tracked in the DB to be accurate
       balanceAfter: 0,
       metadata: (row.metadata as Record<string, unknown>) || {},
       createdAt: row.created_at || new Date().toISOString(),
