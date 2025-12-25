@@ -62,7 +62,7 @@ export async function analyzeVideo({
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ 
-              audioUrl: videoData.videoUrl,
+              videoUrl: videoData.videoUrl,  // ✅ Fixed: use videoUrl instead of audioUrl
               platform 
             }),
           });
