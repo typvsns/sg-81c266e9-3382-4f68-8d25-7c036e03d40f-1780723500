@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { UserBalance, TokenTransaction } from "@types";
+import type { UserBalance, TokenTransaction } from "@/types";
+import type { Json } from "@/integrations/supabase/database.types";
 
 export async function getUserBalance(): Promise<UserBalance | null> {
   try {
@@ -97,7 +98,7 @@ export async function deductTokens(
       user_id: user.id,
       operation_type: action,
       tokens_used: cost,
-      metadata: metadata || null,
+      metadata: (metadata || {}) as unknown as Json,
     });
 
     if (logError) {
