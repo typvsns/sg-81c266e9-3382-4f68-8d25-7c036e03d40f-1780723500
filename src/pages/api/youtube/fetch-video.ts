@@ -92,20 +92,20 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<{ tra
   console.log("✅ RAPID_API_KEY found, length:", rapidApiKey.length);
 
   try {
-    // Use the video_transcript endpoint
+    // Use the video_transcript endpoint with correct format (same as video_details)
     const transcriptUrl = "https://youtube-scraper-2023.p.rapidapi.com/video_transcript";
     
     console.log("📡 Fetching transcript from RapidAPI:", transcriptUrl);
-    console.log("📦 Request body:", JSON.stringify({ videoId }));
+    console.log("📦 Request body (form data):", { videoId });
 
     const response = await fetch(transcriptUrl, {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": "application/x-www-form-urlencoded",
         "x-rapidapi-host": "youtube-scraper-2023.p.rapidapi.com",
         "x-rapidapi-key": rapidApiKey,
       },
-      body: JSON.stringify({ videoId }),
+      body: new URLSearchParams({ videoId }),
     });
 
     console.log("📊 RapidAPI transcript response status:", response.status);
