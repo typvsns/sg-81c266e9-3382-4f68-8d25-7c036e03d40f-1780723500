@@ -136,11 +136,17 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<{ tra
     console.log("📄 Response is array?", Array.isArray(data));
     if (typeof data === "object" && data !== null) {
       console.log("📄 Response data keys:", Object.keys(data));
+      console.log("📄 Full response data structure:", JSON.stringify(data, null, 2).substring(0, 1000));
     }
 
     // The API returns transcript segments - we need to combine them
     if (data && Array.isArray(data)) {
       // If data is an array of transcript segments
+      console.log("📄 Processing array response, length:", data.length);
+      if (data.length > 0) {
+        console.log("📄 First segment structure:", JSON.stringify(data[0], null, 2));
+      }
+      
       const fullTranscript = data
         .map((segment: any) => segment.text || segment.snippet?.text || "")
         .filter(Boolean)
@@ -154,12 +160,17 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<{ tra
       }
     } else if (data && typeof data === "object") {
       // Try different possible response structures
+      console.log("📄 Processing object response");
+      console.log("📄 Checking fields: transcript, text, subtitles, result, data, content");
+      
       const transcript = 
         data.transcript || 
         data.text || 
         data.subtitles ||
+        data.content ||
         (data.result && typeof data.result === "string" ? data.result : null) ||
-        (Array.isArray(data.result) ? data.result.map((s: any) => s.text).join(" ") : null);
+        (Array.isArray(data.result) ? data.result.map((s: any) => s.text || "").join(" ") : null) ||
+        (Array.isArray(data.data) ? data.data.map((s: any) => s.text || "").join(" ") : null);
 
       if (transcript) {
         console.log("✅ Successfully extracted transcript from RapidAPI (object format)");
