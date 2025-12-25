@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button";
 export default function LandingPage() {
   const [currentPlaceholder, setCurrentPlaceholder] = useState(0);
   const examples = [
-    'https://tiktok.com/@creator/video/123456...',
-    'https://youtube.com/watch?v=abc123...',
-    'https://instagram.com/reel/xyz789...',
-    'https://youtube.com/shorts/def456...'
-  ];
+  'https://tiktok.com/@creator/video/123456...',
+  'https://youtube.com/watch?v=abc123...',
+  'https://instagram.com/reel/xyz789...',
+  'https://youtube.com/shorts/def456...'];
+
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -26,14 +26,14 @@ export default function LandingPage() {
     };
 
     const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
+      entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add('reveal-visible');
         }
       });
     }, observerOptions);
 
-    document.querySelectorAll('.reveal-on-scroll').forEach(el => {
+    document.querySelectorAll('.reveal-on-scroll').forEach((el) => {
       observer.observe(el);
     });
 
@@ -46,8 +46,8 @@ export default function LandingPage() {
         <title>Revidify — Paste. Remix. Post.</title>
         <meta
           name="description"
-          content="Paste any TikTok, YouTube, Instagram, or YouTube Shorts link. Revidify rewrites the script and generates a brand new video ready to post or download."
-        />
+          content="Paste any TikTok, YouTube, Instagram, or YouTube Shorts link. Revidify rewrites the script and generates a brand new video ready to post or download." />
+
       </Head>
 
       <div className="landing-page">
@@ -79,18 +79,18 @@ export default function LandingPage() {
             <span></span>
             AI-Powered Video Remixing
           </div>
-          <img 
-            src="/revidifylogov2.png" 
-            alt="Revidify" 
-            style={{ 
-              width: '350px', 
+          <img
+            src="/revidifylogov2.png"
+            alt="Revidify"
+            style={{
+              width: '450px',
               maxWidth: '90%',
-              paddingTop: '10px', 
+              paddingTop: '10px',
               paddingBottom: '30px',
               margin: '0 auto',
               display: 'block'
-            }} 
-          />
+            }} />
+
           <h1>Turn any video into<br /><span className="gradient-text">your own content</span></h1>
           <div className="hero-tagline">PASTE. REMIX. POST.</div>
           <p className="hero-description">
@@ -110,9 +110,9 @@ export default function LandingPage() {
           <div className="hero-visual">
             <div className="browser-mockup">
               <div className="browser-header">
-                <div className="browser-dot"></div>
-                <div className="browser-dot"></div>
-                <div className="browser-dot"></div>
+                <div className="browser-dot" style={{ backgroundColor: "#ef4444" }}></div>
+                <div className="browser-dot" style={{ backgroundColor: "#eab308" }}></div>
+                <div className="browser-dot" style={{ backgroundColor: "#22c55e" }}></div>
               </div>
               <div className="browser-content">
                 <div className="url-input-demo">
@@ -512,6 +512,6 @@ export default function LandingPage() {
           </div>
         </footer>
       </div>
-    </>
-  );
+    </>);
+
 }
