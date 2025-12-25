@@ -39,6 +39,33 @@ export type VideoType = "history" | "art" | "science" | "fun-facts" | "motivatio
 
 export type VideoTone = "friendly" | "interesting" | "formal" | "educational" | "funny" | "inspirational" | "scary";
 
+export type StillMotionEffect = "none" | "bounce-zoom" | "zoom-in" | "cinematic" | "pan-left" | "pan-right" | "pan-up" | "pan-down" | "pan-up-left" | "pan-down-right";
+
+export type TransitionEffect = "none" | "slide" | "cube" | "fade" | "flip" | "wipe";
+
+export type CaptionFontStyle = "clean-sans" | "bold-impact" | "classic-serif" | "handwritten" | "comic" | "typewriter" | "script" | "rounded";
+
+export type FontWeight = "light" | "regular" | "medium" | "bold" | "extra-bold";
+
+export interface CaptionStyleSettings {
+  fontStyle: CaptionFontStyle;
+  fontSize: number;
+  fontWeight: FontWeight;
+  fontColor: string;
+  position: CaptionPosition;
+  textShadow: {
+    enabled: boolean;
+    color: string;
+    blur: number;
+    offset: number;
+  };
+  stroke: {
+    enabled: boolean;
+    color: string;
+    width: number;
+  };
+}
+
 export interface StyleOptions {
   theme: "light" | "dark" | "system";
   imageStyle: ImageStyle;
@@ -55,6 +82,11 @@ export interface StyleOptions {
   videoTone?: VideoTone;
   targetDuration?: number;
   contentInstructions?: string;
+  stillMotion?: StillMotionEffect;
+  transition?: TransitionEffect;
+  captionSettings?: CaptionStyleSettings;
+  customMusicPrompt?: string;
+  customMusicUrl?: string;
 }
 
 export type VideoStyles = StyleOptions;
