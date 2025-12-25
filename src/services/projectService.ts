@@ -190,12 +190,25 @@ export async function updateProject(
 
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
+      // First verify the project exists
+      const { data: existingProject, error: checkError } = await supabase
+        .from("video_projects")
+        .select("id")
+        .eq("id", projectId)
+        .maybeSingle();
+
+      if (checkError) throw checkError;
+      if (!existingProject) {
+        throw new Error("Project not found");
+      }
+
+      // Perform the update
       const { data, error } = await supabase
         .from("video_projects")
         .update(updates)
         .eq("id", projectId)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) {
         // If it's a timeout and we have retries left, retry
@@ -208,7 +221,7 @@ export async function updateProject(
       }
 
       if (!data) {
-        throw new Error("Project not found");
+        throw new Error("Project not found after update");
       }
 
       return rowToProject(data);
