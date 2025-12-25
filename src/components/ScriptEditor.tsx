@@ -257,7 +257,11 @@ export function ScriptEditor({
                       <div className="space-y-3">
                         {scene.imageUrl ? (
                           <div className="space-y-2">
-                            <div className="relative w-full aspect-video">
+                            <div className={`relative w-full ${
+                              aspectRatio === "9:16" ? "aspect-[9/16]" :
+                              aspectRatio === "1:1" ? "aspect-square" :
+                              "aspect-video"
+                            }`}>
                               <Image
                                 src={scene.imageUrl}
                                 alt={`Scene ${index + 1}`}
