@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Coins, Video, Crown } from "lucide-react";
-import { getUserBalance, getUserRole, type UserRole } from "@/services/tokenService";
+import { getUserBalance, getUserRole } from "@/services/tokenService";
+import type { UserRole } from "@/types";
 import { supabase } from "@/integrations/supabase/client";
 
 export function TokenBalanceDisplay() {
