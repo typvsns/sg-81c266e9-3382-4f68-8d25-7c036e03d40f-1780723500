@@ -120,15 +120,15 @@ export interface VideoGenerationRequest {
 
 export interface VideoAnalysisResult {
   projectId: string;
-  platform: "youtube" | "instagram" | "tiktok" | "youtube-shorts";
+  platform: Platform;
   videoUrl: string;
   transcript?: string;
   originalScript?: string;
   duration: number;
   generatedScript: string;
   scenes: Scene[];
-  aspectRatio: "9:16" | "16:9" | "1:1";
-  imageStyle?: string;
+  aspectRatio: AspectRatio;
+  imageStyle?: ImageStyle;
   videoType?: VideoType;
   videoTone?: VideoTone;
   targetDuration?: number;
