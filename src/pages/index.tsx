@@ -2,7 +2,7 @@ import Head from "next/head";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Sparkles, Zap, Rocket } from "lucide-react";
+import { CheckCircle2, Sparkles, Zap, Rocket, Video, Wand2, Download, Share2 } from "lucide-react";
 
 // Dynamically import the navigation component with SSR disabled to prevent hydration mismatch
 const LandingNavigation = dynamic(
@@ -114,8 +114,82 @@ export default function LandingPage() {
             </div>
           </div>
 
+          {/* Our Process Section */}
+          <div className="mt-32">
+            <div className="text-center mb-16">
+              <h2 className="text-4xl md:text-5xl font-bold text-white mb-4">
+                Our <span className="bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">Process</span>
+              </h2>
+              <p className="text-xl text-gray-300">
+                From video URL to viral content in 4 simple steps
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+              <div className="relative">
+                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 space-y-4 h-full">
+                  <div className="flex items-center justify-between">
+                    <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-500 flex items-center justify-center">
+                      <Video className="h-6 w-6 text-white" />
+                    </div>
+                    <span className="text-5xl font-bold text-white/10">1</span>
+                  </div>
+                  <h3 className="text-xl font-semibold text-white">Paste URL</h3>
+                  <p className="text-gray-400">
+                    Simply paste your YouTube, Instagram, or TikTok video URL
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative">
+                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 space-y-4 h-full">
+                  <div className="flex items-center justify-between">
+                    <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center">
+                      <Wand2 className="h-6 w-6 text-white" />
+                    </div>
+                    <span className="text-5xl font-bold text-white/10">2</span>
+                  </div>
+                  <h3 className="text-xl font-semibold text-white">AI Analysis</h3>
+                  <p className="text-gray-400">
+                    Our AI analyzes the video and generates multiple script options
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative">
+                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 space-y-4 h-full">
+                  <div className="flex items-center justify-between">
+                    <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-orange-500 to-red-500 flex items-center justify-center">
+                      <Sparkles className="h-6 w-6 text-white" />
+                    </div>
+                    <span className="text-5xl font-bold text-white/10">3</span>
+                  </div>
+                  <h3 className="text-xl font-semibold text-white">Customize</h3>
+                  <p className="text-gray-400">
+                    Choose your style, edit the script, and preview your creation
+                  </p>
+                </div>
+              </div>
+
+              <div className="relative">
+                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 space-y-4 h-full">
+                  <div className="flex items-center justify-between">
+                    <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-green-500 to-emerald-500 flex items-center justify-center">
+                      <Download className="h-6 w-6 text-white" />
+                    </div>
+                    <span className="text-5xl font-bold text-white/10">4</span>
+                  </div>
+                  <h3 className="text-xl font-semibold text-white">Download & Share</h3>
+                  <p className="text-gray-400">
+                    Export your video and share it across all your platforms
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
           {/* CTA Section */}
-          <div className="mt-20 text-center bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border border-cyan-500/20 rounded-2xl p-12">
+          <div className="mt-32 text-center bg-gradient-to-r from-cyan-500/10 to-blue-500/10 border border-cyan-500/20 rounded-2xl p-12">
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-4">
               Ready to Go Viral?
             </h2>
