@@ -15,6 +15,50 @@ export interface ProfileData {
 }
 
 /**
+ * Ensure user has a profile - create if doesn't exist
+ */
+export async function ensureProfile(): Promise<Profile> {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    
+    if (!user) {
+      throw new Error("User not authenticated");
+    }
+
+    // Check if profile exists
+    const { data: existingProfile } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (existingProfile) {
+      return existingProfile;
+    }
+
+    // Create profile if it doesn't exist
+    const { data: newProfile, error } = await supabase
+      .from("profiles")
+      .insert({
+        id: user.id,
+        email: user.email,
+        full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+        avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    if (!newProfile) throw new Error("Failed to create profile");
+
+    return newProfile;
+  } catch (error) {
+    console.error("Error ensuring profile:", error);
+    throw error;
+  }
+}
+
+/**
  * Get complete profile data for the current user
  */
 export async function getProfileData(): Promise<ProfileData> {
@@ -24,6 +68,9 @@ export async function getProfileData(): Promise<ProfileData> {
     if (!user) {
       throw new Error("User not authenticated");
     }
+
+    // Ensure profile exists first
+    await ensureProfile();
 
     // Load profile
     const { data: profile } = await supabase
@@ -38,14 +85,14 @@ export async function getProfileData(): Promise<ProfileData> {
       .select("*")
       .eq("user_id", user.id)
       .eq("status", "active")
-      .single();
+      .maybeSingle();
 
     // Load token balance
     const { data: tokens } = await supabase
       .from("user_tokens")
       .select("*")
       .eq("user_id", user.id)
-      .single();
+      .maybeSingle();
 
     // Load recent token usage
     const { data: recentUsage } = await supabase
@@ -140,11 +187,14 @@ export async function getTokenBalance(): Promise<UserTokens | null> {
       throw new Error("User not authenticated");
     }
 
+    // Ensure profile exists first
+    await ensureProfile();
+
     const { data, error } = await supabase
       .from("user_tokens")
       .select("*")
       .eq("user_id", user.id)
-      .single();
+      .maybeSingle();
 
     if (error && error.code !== "PGRST116") throw error;
     return data;
@@ -168,6 +218,9 @@ export async function deductTokens(
     if (!user) {
       throw new Error("User not authenticated");
     }
+
+    // Ensure profile exists first
+    await ensureProfile();
 
     // Record token usage
     const { error: usageError } = await supabase
@@ -217,7 +270,7 @@ export async function getSubscription(): Promise<Subscription | null> {
       .select("*")
       .eq("user_id", user.id)
       .eq("status", "active")
-      .single();
+      .maybeSingle();
 
     if (error && error.code !== "PGRST116") throw error;
     return data;

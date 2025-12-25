@@ -1,57 +1,82 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { UserBalance, TokenTransaction } from "@/types";
-import type { Json } from "@/integrations/supabase/database.types";
+import type { UserBalance, TokenUsageRecord } from "@/types";
 
-export async function getUserBalance(): Promise<UserBalance | null> {
-  try {
+/**
+ * Ensure user has a profile before creating token records
+ */
+async function ensureProfile(userId: string): Promise<void> {
+  const { data: existingProfile } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+
+  if (!existingProfile) {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return null;
-
-    const { data, error } = await supabase
-      .from("user_tokens")
-      .select("video_tokens, image_tokens")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    if (error) {
-      console.error("Error fetching user balance:", error);
-      return null;
+    
+    if (user) {
+      await supabase.from("profiles").insert({
+        id: userId,
+        email: user.email,
+        full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+        avatar_url: user.user_metadata?.avatar_url || user.user_metadata?.picture || null,
+      });
     }
+  }
+}
 
-    if (!data) {
-      const { data: newData, error: insertError } = await supabase
-        .from("user_tokens")
-        .insert({
-          user_id: user.id,
-          video_tokens: 0,
-          image_tokens: 0,
-        })
-        .select()
-        .single();
+/**
+ * Get user's current token balance
+ */
+export async function getUserBalance(): Promise<UserBalance> {
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) {
+    throw new Error("User not authenticated");
+  }
 
-      if (insertError) {
-        console.error("Error creating user tokens:", insertError);
-        return null;
-      }
+  // Ensure profile exists first
+  await ensureProfile(user.id);
 
-      return {
-        videos: newData.video_tokens || 0,
-        tokens: newData.image_tokens || 0,
-        videosRollover: 0,
-        tokensRollover: 0,
-      };
+  const { data, error } = await supabase
+    .from("user_tokens")
+    .select("video_tokens, image_tokens")
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error && error.code !== "PGRST116") {
+    throw error;
+  }
+
+  // If no token record exists, create one
+  if (!data) {
+    const { error: createError } = await supabase
+      .from("user_tokens")
+      .insert({
+        user_id: user.id,
+        video_tokens: 0,
+        image_tokens: 0,
+        total_videos_generated: 0,
+        total_images_generated: 0,
+      })
+      .select("*")
+      .single();
+
+    if (createError) {
+      console.error("Error creating user tokens:", createError);
+      throw createError;
     }
 
     return {
-      videos: data.video_tokens || 0,
-      tokens: data.image_tokens || 0,
-      videosRollover: 0,
-      tokensRollover: 0,
+      videoTokens: 0,
+      imageTokens: 0,
     };
-  } catch (error) {
-    console.error("Error fetching user balance:", error);
-    return null;
   }
+
+  return {
+    videoTokens: data.video_tokens,
+    imageTokens: data.image_tokens,
+  };
 }
 
 export async function deductTokens(

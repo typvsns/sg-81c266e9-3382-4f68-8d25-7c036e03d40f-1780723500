@@ -17,7 +17,31 @@ export default function AuthCallback() {
           return;
         }
 
-        if (session) {
+        if (session?.user) {
+          // Check if profile exists, create if not
+          const { data: existingProfile } = await supabase
+            .from("profiles")
+            .select("id")
+            .eq("id", session.user.id)
+            .single();
+
+          if (!existingProfile) {
+            // Create profile for new user
+            const { error: profileError } = await supabase
+              .from("profiles")
+              .insert({
+                id: session.user.id,
+                email: session.user.email,
+                full_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || null,
+                avatar_url: session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture || null,
+              });
+
+            if (profileError) {
+              console.error("Error creating profile:", profileError);
+              // Continue anyway - profile might have been created by database trigger
+            }
+          }
+
           // Successfully authenticated, redirect to projects
           router.push("/projects");
         } else {
