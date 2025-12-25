@@ -563,6 +563,24 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
+@media (max-width: 1024px) {
+  .art-styles-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .art-styles-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .art-styles-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Pricing Preview */
 .pricing-preview {
   display: grid;

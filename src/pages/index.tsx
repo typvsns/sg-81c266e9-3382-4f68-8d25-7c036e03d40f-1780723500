@@ -12,7 +12,7 @@ export default function Home() {
         <title>Revidify — Paste. Remix. Post.</title>
       </Head>
       <div className="landing-page">
-        <div className="bg-gradient" />
+        <div className="bg-gradient"></div>
 
         <nav className="landing-nav">
           <Link href="/" className="logo">
@@ -27,16 +27,17 @@ export default function Home() {
             </Link>
           </div>
           <button className="mobile-menu-btn" aria-label="Menu">
-            <span />
-            <span />
-            <span />
+            <span></span>
+            <span></span>
+            <span></span>
           </button>
         </nav>
 
         <main>
+          {/* Hero Section */}
           <section className="hero">
             <div className="hero-badge">
-              <span />
+              <span></span>
               AI-Powered Video Remixing
             </div>
             <h1>
@@ -46,9 +47,9 @@ export default function Home() {
             </h1>
             <div className="hero-tagline">PASTE. REMIX. POST.</div>
             <p className="hero-description">
-              Transform TikTok, YouTube, Instagram, and YouTube Shorts into fresh, original content.
-              Choose from 12 art styles, 25 AI voices, Ken Burns motion effects, and pro transitions—then
-              post anywhere, in any language.
+              Transform TikTok, YouTube, Instagram, and YouTube Shorts into fresh, original content. Choose
+              from 12 art styles, 25 AI voices, Ken Burns motion effects, and pro transitions—then post
+              anywhere, in any language.
             </p>
             <div className="hero-cta">
               <Link href="/auth/signup" className="btn btn-primary btn-lg">
@@ -65,9 +66,9 @@ export default function Home() {
             <div className="hero-visual">
               <div className="browser-mockup">
                 <div className="browser-header">
-                  <div className="browser-dot" />
-                  <div className="browser-dot" />
-                  <div className="browser-dot" />
+                  <div className="browser-dot"></div>
+                  <div className="browser-dot"></div>
+                  <div className="browser-dot"></div>
                 </div>
                 <div className="browser-content">
                   <div className="url-input-demo">
@@ -83,6 +84,7 @@ export default function Home() {
             </div>
           </section>
 
+          {/* Viral Hooks Feature Banner */}
           <section className="section highlight-banner">
             <div className="container">
               <div className="banner-content">
@@ -98,6 +100,7 @@ export default function Home() {
             </div>
           </section>
 
+          {/* Total Creative Control Section */}
           <section className="section">
             <div className="container">
               <div className="section-header">
@@ -141,6 +144,7 @@ export default function Home() {
             </div>
           </section>
 
+          {/* Your Video Your Way Section */}
           <section className="section section-dark">
             <div className="container">
               <div className="section-header">
@@ -185,6 +189,239 @@ export default function Home() {
                     preview as you design.
                   </p>
                 </div>
+              </div>
+            </div>
+          </section>
+
+          {/* How It Works Preview */}
+          <section className="section" id="how-it-works">
+            <div className="container">
+              <div className="section-header">
+                <h2>Create content in three steps</h2>
+                <p>No camera. No editing. Just paste a link and let AI do the heavy lifting.</p>
+              </div>
+
+              <div className="steps">
+                <div className="step">
+                  <div className="step-number">01</div>
+                  <div className="step-icon">📋</div>
+                  <h3>Paste &amp; Configure</h3>
+                  <p>
+                    Drop any TikTok, YouTube, Instagram, or YouTube Shorts link. Select your art style, video
+                    type, tone, and duration (up to 5 minutes).
+                  </p>
+                </div>
+                <div className="step">
+                  <div className="step-number">02</div>
+                  <div className="step-icon">✨</div>
+                  <h3>Choose &amp; Customize</h3>
+                  <p>
+                    Pick from 6 AI-generated hooks and 6 script versions. Add animations, select from 25
+                    voices and 15 music tracks, style your captions.
+                  </p>
+                </div>
+                <div className="step">
+                  <div className="step-number">03</div>
+                  <div className="step-icon">🚀</div>
+                  <h3>Preview &amp; Export</h3>
+                  <p>
+                    Watch your complete video with transitions, motion effects, and captions. Download in
+                    1080p or post directly to any platform.
+                  </p>
+                </div>
+              </div>
+
+              <div className="section-cta">
+                <Link href="/how-it-works" className="btn btn-secondary">
+                  See Detailed Walkthrough →
+                </Link>
+              </div>
+            </div>
+          </section>
+
+          {/* Video Types Section */}
+          <section className="section section-dark">
+            <div className="container">
+              <div className="section-header">
+                <h2>Create any type of content</h2>
+                <p>Tell us your video type and we'll optimize the script and pacing accordingly</p>
+              </div>
+
+              <div className="video-types-grid">
+                <div className="video-type-pill">🏛️ History</div>
+                <div className="video-type-pill">🔬 Science</div>
+                <div className="video-type-pill">💪 Motivational</div>
+                <div className="video-type-pill">✈️ Travel</div>
+                <div className="video-type-pill">🏋️ Fitness</div>
+                <div className="video-type-pill">👨‍🍳 Cooking</div>
+                <div className="video-type-pill">🎨 Art</div>
+                <div className="video-type-pill">💡 Fun Facts</div>
+                <div className="video-type-pill">📋 How To</div>
+                <div className="video-type-pill">⚡ Life Hacks</div>
+                <div className="video-type-pill">🐉 Fantasy</div>
+              </div>
+            </div>
+          </section>
+
+          {/* Art Styles Showcase */}
+          <section className="section">
+            <div className="container">
+              <div className="section-header">
+                <h2>12 stunning art styles</h2>
+                <p>Every scene rendered in your chosen aesthetic</p>
+              </div>
+
+              <div className="art-styles-grid">
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #1a1a2e, #16213e)" }}
+                  ></div>
+                  <span>Cinematic</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #f5f5f5, #e0e0e0)" }}
+                  ></div>
+                  <span>Minimal</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #ff6b6b, #feca57)" }}
+                  ></div>
+                  <span>Vibrant</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #2d3436, #636e72)" }}
+                  ></div>
+                  <span>Documentary</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #a29bfe, #6c5ce7)" }}
+                  ></div>
+                  <span>Animated</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #fd79a8, #e84393)" }}
+                  ></div>
+                  <span>Artistic</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #ff9ff3, #f368e0)" }}
+                  ></div>
+                  <span>Anime</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #2d3436, #000000)" }}
+                  ></div>
+                  <span>Scary</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #81ecec, #74b9ff)" }}
+                  ></div>
+                  <span>Watercolor</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #00b894, #00cec9)" }}
+                  ></div>
+                  <span>Pixel Art</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #e17055, #d63031)" }}
+                  ></div>
+                  <span>Tattoo Flash</span>
+                </div>
+                <div className="art-style">
+                  <div
+                    className="art-preview"
+                    style={{ background: "linear-gradient(135deg, #b2bec3, #636e72)" }}
+                  ></div>
+                  <span>Classic Movie</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Features Preview */}
+          <section className="section section-dark">
+            <div className="container">
+              <div className="section-header">
+                <h2>Everything you need to create</h2>
+                <p>Powerful features that turn inspiration into original content.</p>
+              </div>
+
+              <div className="features-grid">
+                <div className="feature">
+                  <div className="feature-icon">🎯</div>
+                  <h3>6 Hooks + 6 Scripts</h3>
+                  <p>
+                    Don&apos;t settle for the first draft. Choose from 6 AI-generated hooks and 6 unique
+                    script versions for every video.
+                  </p>
+                </div>
+                <div className="feature">
+                  <div className="feature-icon">🎬</div>
+                  <h3>AI Scene Animation</h3>
+                  <p>
+                    Transform still images into 5 or 10-second video clips with state-of-the-art AI
+                    animation and custom prompts.
+                  </p>
+                </div>
+                <div className="feature">
+                  <div className="feature-icon">🎵</div>
+                  <h3>15 Music Tracks + AI</h3>
+                  <p>
+                    Choose from preset genres or describe custom music for AI to generate. Preview before
+                    selecting.
+                  </p>
+                </div>
+                <div className="feature">
+                  <div className="feature-icon">🌐</div>
+                  <h3>Multi-Language</h3>
+                  <p>
+                    Translate your videos into any language to reach a global audience. Just 2 tokens per
+                    translation.
+                  </p>
+                </div>
+                <div className="feature">
+                  <div className="feature-icon">🔄</div>
+                  <h3>Credits Roll Over</h3>
+                  <p>
+                    Unused video credits AND tokens roll over monthly. Build up reserves for big projects.
+                  </p>
+                </div>
+                <div className="feature">
+                  <div className="feature-icon">🆓</div>
+                  <h3>First Regen Free</h3>
+                  <p>
+                    Not happy with a scene image? First regeneration per scene is always free. Additional
+                    regens just 5 tokens.
+                  </p>
+                </div>
+              </div>
+
+              <div className="section-cta">
+                <Link href="/features" className="btn btn-secondary">
+                  View All Features →
+                </Link>
               </div>
             </div>
           </section>
