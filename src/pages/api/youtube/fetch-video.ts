@@ -75,122 +75,94 @@ function parseSRTToText(srtContent: string): string {
 }
 
 /**
- * Fetch YouTube subtitles using RapidAPI YouTube Scraper 2023
- * This API has separate endpoints for video details and transcripts
+ * Fetch YouTube subtitles using Video Transcript Scraper API
+ * This is a dedicated transcript API that works more reliably
  */
-async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<{ transcript: string | null; error: string | null }> {
-  console.log("📝 Attempting to fetch YouTube subtitles via RapidAPI YouTube Scraper 2023...");
-  console.log("🎬 Video ID:", videoId);
+async function fetchYouTubeTranscriptViaRapidAPI(
+  videoId: string
+): Promise<string | null> {
+  const rapidApiKey = process.env.RAPIDAPI_KEY;
 
-  const rapidApiKey = process.env.RAPID_API_KEY;
   if (!rapidApiKey) {
-    const errorMsg = "❌ RAPID_API_KEY not configured in environment variables";
-    console.error(errorMsg);
-    return { transcript: null, error: errorMsg };
+    console.error("❌ RAPIDAPI_KEY not configured");
+    return null;
   }
 
-  console.log("✅ RAPID_API_KEY found, length:", rapidApiKey.length);
-
   try {
-    // Use the video_transcript endpoint with correct format (same as video_details)
-    const transcriptUrl = "https://youtube-scraper-2023.p.rapidapi.com/video_transcript";
-    
-    console.log("📡 Fetching transcript from RapidAPI:", transcriptUrl);
-    console.log("📦 Request body (form data):", { videoId });
+    const videoUrl = `https://youtu.be/${videoId}`;
+    console.log(`📡 Fetching transcript from Video Transcript Scraper API for: ${videoUrl}`);
 
-    const response = await fetch(transcriptUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        "x-rapidapi-host": "youtube-scraper-2023.p.rapidapi.com",
-        "x-rapidapi-key": rapidApiKey,
-      },
-      body: new URLSearchParams({ videoId }),
-    });
+    const response = await fetch(
+      "https://video-transcript-scraper.p.rapidapi.com/transcript/youtube",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-rapidapi-host": "video-transcript-scraper.p.rapidapi.com",
+          "x-rapidapi-key": rapidApiKey,
+        },
+        body: JSON.stringify({
+          video_url: videoUrl,
+        }),
+      }
+    );
 
-    console.log("📊 RapidAPI transcript response status:", response.status);
-    console.log("📊 RapidAPI transcript response headers:", JSON.stringify(Object.fromEntries(response.headers.entries())));
+    console.log(`📊 Transcript API response status: ${response.status}`);
 
     if (!response.ok) {
       const errorText = await response.text();
-      const errorMsg = `❌ RapidAPI transcript request failed: ${response.status} ${response.statusText} - ${errorText}`;
-      console.error(errorMsg);
-      return { transcript: null, error: errorMsg };
+      console.error(`❌ Transcript API error (${response.status}):`, errorText);
+      return null;
     }
 
-    const responseText = await response.text();
-    console.log("📄 Raw RapidAPI response (first 500 chars):", responseText.substring(0, 500));
-
-    let data;
-    try {
-      data = JSON.parse(responseText);
-    } catch (parseError) {
-      const errorMsg = `❌ Failed to parse RapidAPI response as JSON: ${parseError instanceof Error ? parseError.message : String(parseError)}`;
-      console.error(errorMsg);
-      console.error("📄 Full response text:", responseText);
-      return { transcript: null, error: errorMsg };
-    }
-
-    console.log("✅ RapidAPI transcript response parsed successfully");
+    const data = await response.json();
     console.log("📄 Response data type:", typeof data);
-    console.log("📄 Response is array?", Array.isArray(data));
-    if (typeof data === "object" && data !== null) {
-      console.log("📄 Response data keys:", Object.keys(data));
-      console.log("📄 Full response data structure:", JSON.stringify(data, null, 2).substring(0, 1000));
-    }
+    console.log("📄 Response data keys:", Object.keys(data));
+    console.log("📄 Full response structure:", JSON.stringify(data, null, 2));
 
-    // The API returns transcript segments - we need to combine them
-    if (data && Array.isArray(data)) {
-      // If data is an array of transcript segments
-      console.log("📄 Processing array response, length:", data.length);
-      if (data.length > 0) {
-        console.log("📄 First segment structure:", JSON.stringify(data[0], null, 2));
+    // Extract transcript from response
+    // Based on API docs, response should contain transcript data
+    let transcriptText = "";
+
+    if (data.transcript) {
+      // If transcript is a string
+      if (typeof data.transcript === "string") {
+        transcriptText = data.transcript;
       }
-      
-      const fullTranscript = data
-        .map((segment: any) => segment.text || segment.snippet?.text || "")
-        .filter(Boolean)
+      // If transcript is an array of segments
+      else if (Array.isArray(data.transcript)) {
+        transcriptText = data.transcript
+          .map((segment: any) => segment.text || segment.content || segment)
+          .join(" ");
+      }
+      // If transcript is an object with text property
+      else if (typeof data.transcript === "object" && data.transcript.text) {
+        transcriptText = data.transcript.text;
+      }
+    }
+    // Check for alternative response structures
+    else if (data.text) {
+      transcriptText = data.text;
+    } else if (data.content) {
+      transcriptText = data.content;
+    } else if (Array.isArray(data)) {
+      transcriptText = data
+        .map((segment: any) => segment.text || segment.content || segment)
         .join(" ");
-      
-      if (fullTranscript) {
-        console.log("✅ Successfully extracted transcript from RapidAPI (array format)");
-        console.log("📝 Transcript length:", fullTranscript.length, "characters");
-        console.log("📝 Transcript preview:", fullTranscript.substring(0, 200));
-        return { transcript: fullTranscript, error: null };
-      }
-    } else if (data && typeof data === "object") {
-      // Try different possible response structures
-      console.log("📄 Processing object response");
-      console.log("📄 Checking fields: transcript, text, subtitles, result, data, content");
-      
-      const transcript = 
-        data.transcript || 
-        data.text || 
-        data.subtitles ||
-        data.content ||
-        (data.result && typeof data.result === "string" ? data.result : null) ||
-        (Array.isArray(data.result) ? data.result.map((s: any) => s.text || "").join(" ") : null) ||
-        (Array.isArray(data.data) ? data.data.map((s: any) => s.text || "").join(" ") : null);
-
-      if (transcript) {
-        console.log("✅ Successfully extracted transcript from RapidAPI (object format)");
-        console.log("📝 Transcript length:", transcript.length, "characters");
-        console.log("📝 Transcript preview:", transcript.substring(0, 200));
-        return { transcript, error: null };
-      }
     }
 
-    const errorMsg = "⚠️ No transcript found in RapidAPI response - response structure: " + JSON.stringify(data, null, 2).substring(0, 500);
-    console.warn(errorMsg);
-    return { transcript: null, error: errorMsg };
+    if (transcriptText && transcriptText.length > 100) {
+      console.log(`✅ Successfully extracted transcript from Video Transcript Scraper API`);
+      console.log(`📝 Transcript length: ${transcriptText.length} characters`);
+      console.log(`📝 Transcript preview: ${transcriptText.substring(0, 200)}...`);
+      return transcriptText;
+    }
 
+    console.warn("⚠️ Transcript data found but too short or empty");
+    return null;
   } catch (error) {
-    const errorMsg = `❌ Exception in fetchYouTubeTranscriptViaRapidAPI: ${error instanceof Error ? error.message : String(error)}`;
-    console.error(errorMsg);
-    if (error instanceof Error && error.stack) {
-      console.error("Stack trace:", error.stack);
-    }
-    return { transcript: null, error: errorMsg };
+    console.error("❌ Error fetching transcript from Video Transcript Scraper API:", error);
+    return null;
   }
 }
 
@@ -270,7 +242,7 @@ export default async function handler(
     console.log("📺 Fetching YouTube video details for ID:", videoId);
 
     // Try to fetch transcript via RapidAPI (PRIMARY METHOD)
-    const { transcript, error: transcriptError } = await fetchYouTubeTranscriptViaRapidAPI(videoId);
+    const transcript = await fetchYouTubeTranscriptViaRapidAPI(videoId);
     
     // Fetch video details from YouTube Data API (always needed for metadata)
     const videoResponse = await fetch(
@@ -310,16 +282,16 @@ export default async function handler(
     };
 
     // Add debug info if transcript failed
-    if (transcriptError) {
-      details.transcriptDebug = transcriptError;
-      console.error("🔍 Transcript fetch failed:", transcriptError);
+    if (!transcript) {
+      details.transcriptDebug = "Transcript fetch failed";
+      console.error("🔍 Transcript fetch failed");
     }
 
     if (transcript) {
       console.log("✅ Returning video with transcript (no audio extraction needed)");
     } else {
       console.log("⚠️ No transcript available - will need audio extraction fallback");
-      console.log("🔍 Debug info:", transcriptError);
+      console.log("🔍 Debug info:", details.transcriptDebug);
     }
 
     return res.status(200).json(details);
