@@ -1,66 +1,88 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
-import { VideoProject, StyleOptions, CaptionStyle, ImageStyle, VoiceoverStyle, MusicStyle, CaptionPosition, CaptionSize, Scene } from "@/types";
-import { v4 as uuidv4 } from "uuid";
+import { VideoProject, StyleOptions, Scene, VideoProjectStatus } from "@/types";
 
-type VideoProjectRow = Database["public"]["Tables"]["video_projects"]["Row"];
-type VideoProjectUpdate = Database["public"]["Tables"]["video_projects"]["Update"];
-type Json = Database["public"]["Tables"]["video_projects"]["Insert"]["metadata"];
+let autoSaveTimer: NodeJS.Timeout | null = null;
+const AUTO_SAVE_DELAY = 2000;
 
-// Interface for the JSON stored in caption_style column
-interface CaptionConfig {
-  style: CaptionStyle;
-  position: CaptionPosition;
-  size: CaptionSize;
+interface EnhancedVideoProjectRow {
+  id: string;
+  user_id: string;
+  status: string;
+  platform: string;
+  source_url: string;
+  source_transcript: string;
+  video_dimensions: string;
+  art_style: string;
+  video_type: string;
+  content_instructions: string;
+  tone: string;
+  target_duration: number;
+  hooks: any;
+  selected_hook_index: number;
+  scripts: any;
+  selected_script_index: number;
+  final_script: string;
+  original_script: string;
+  scenes: any;
+  voiceover_voice: string;
+  voiceover_audio_url: string;
+  background_music_type: string;
+  background_music_url: string;
+  custom_music_prompt: string;
+  still_image_motion: string;
+  scene_transition: string;
+  caption_settings: any;
+  preview_video_url: string;
+  final_video_url: string;
+  generation_status_message: string;
+  tokens_used: number;
+  created_at: string;
+  updated_at: string;
 }
 
-// Helper to safely cast JSON to CaptionConfig
-function castToCaptionConfig(json: unknown): CaptionConfig {
-  const defaultConfig: CaptionConfig = {
-    style: "modern",
-    position: "bottom",
-    size: "medium",
-  };
-  
-  if (!json || typeof json !== "object") return defaultConfig;
-  return json as CaptionConfig;
-}
-
-// Convert database row to VideoProject type
-function rowToProject(row: VideoProjectRow): VideoProject {
-  // Extract caption settings from JSON column
-  const captionConfig = row.caption_style ? castToCaptionConfig(row.caption_style) : undefined;
-  
+function rowToProject(row: any): VideoProject {
   return {
     id: row.id,
     url: row.source_url,
-    platform: row.platform as "youtube" | "instagram" | "tiktok",
-    status: row.status as VideoProject["status"],
-    
-    // Analysis data
-    original_script: row.original_script || undefined,
-    generated_script: row.generated_script || undefined,
-    metadata: (row.metadata as Record<string, any>) || undefined,
-    
-    // Style settings
-    image_style: (row.image_style as ImageStyle) || undefined,
-    voiceover_style: (row.voiceover_style as VoiceoverStyle) || undefined,
-    music_style: (row.music as MusicStyle) || undefined,
-    
-    // Flatten caption settings for frontend use
-    caption_style: captionConfig?.style,
-    caption_position: captionConfig?.position,
-    caption_size: captionConfig?.size,
-    
-    // Generation status
-    progress: row.progress || 0,
-    generation_job_id: row.generation_job_id || undefined,
-    output_url: row.output_url || undefined,
-    
-    // Metadata
-    user_id: row.user_id || undefined,
+    platform: row.platform as any,
+    status: row.status as VideoProjectStatus,
+    video_dimensions: row.video_dimensions as any,
+    art_style: row.art_style as any,
+    video_type: row.video_type as any,
+    content_instructions: row.content_instructions,
+    tone: row.tone as any,
+    target_duration: row.target_duration,
+    hooks: row.hooks,
+    selected_hook_index: row.selected_hook_index,
+    scripts: row.scripts,
+    selected_script_index: row.selected_script_index,
+    final_script: row.final_script,
+    original_script: row.original_script,
+    generated_script: row.final_script,
+    scenes: row.scenes,
+    voiceover_voice: row.voiceover_voice,
+    voiceover_audio_url: row.voiceover_audio_url,
+    background_music_type: row.background_music_type,
+    background_music_url: row.background_music_url,
+    custom_music_prompt: row.custom_music_prompt,
+    still_image_motion: row.still_image_motion as any,
+    scene_transition: row.scene_transition as any,
+    caption_settings: row.caption_settings,
+    image_style: row.art_style as any,
+    voiceover_style: row.voiceover_style as any,
+    music_style: row.background_music_type as any,
+    caption_style: row.caption_settings?.fontStyle,
+    caption_position: row.caption_settings?.position,
+    caption_size: row.caption_settings?.fontSize ? "medium" : undefined,
+    aspect_ratio: row.video_dimensions as any,
+    preview_video_url: row.preview_video_url,
+    final_video_url: row.final_video_url,
+    output_url: row.final_video_url,
+    generation_status_message: row.generation_status_message,
+    tokens_used: row.tokens_used,
+    user_id: row.user_id,
     created_at: row.created_at,
-    updated_at: row.updated_at || undefined
+    updated_at: row.updated_at
   };
 }
 
@@ -68,11 +90,11 @@ export async function createProject(
   url: string,
   platform: string
 ): Promise<VideoProject> {
+  const { data: { user } } = await supabase.auth.getUser();
+  
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    
     const { data, error } = await supabase
-      .from("video_projects")
+      .from("video_projects_enhanced")
       .insert({
         source_url: url,
         platform,
@@ -82,14 +104,65 @@ export async function createProject(
       .select()
       .single();
 
-    if (error) throw error;
-    if (!data) throw new Error("Failed to create project");
-
-    return rowToProject(data);
-  } catch (err) {
-    console.error("Error creating project:", err);
-    throw new Error(`Failed to create project: ${err instanceof Error ? err.message : "Unknown error"}`);
+    if (!error && data) return rowToProject(data);
+  } catch (e) {
+    console.warn("Enhanced table not found, falling back to legacy", e);
   }
+
+  const { data, error } = await supabase
+    .from("video_projects")
+    .insert({
+      source_url: url,
+      platform,
+      user_id: user?.id,
+      status: "analyzing"
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  if (!data) throw new Error("Failed to create project");
+
+  return rowToProject(data);
+}
+
+export async function autoSaveProject(
+  projectId: string,
+  updates: Partial<EnhancedVideoProjectRow>
+): Promise<void> {
+  if (autoSaveTimer) {
+    clearTimeout(autoSaveTimer);
+  }
+
+  autoSaveTimer = setTimeout(async () => {
+    try {
+      const { error } = await supabase
+        .from("video_projects_enhanced")
+        .update({
+          ...updates,
+          updated_at: new Date().toISOString()
+        })
+        .eq("id", projectId);
+
+      if (error) {
+        const legacyUpdates: any = {};
+        if (updates.status) legacyUpdates.status = updates.status;
+        if (updates.final_script) legacyUpdates.generated_script = updates.final_script;
+        if (updates.original_script) legacyUpdates.original_script = updates.original_script;
+        if (updates.art_style) legacyUpdates.image_style = updates.art_style;
+        if (updates.video_dimensions) legacyUpdates.aspect_ratio = updates.video_dimensions;
+        
+        if (Object.keys(legacyUpdates).length > 0) {
+          await supabase
+            .from("video_projects")
+            .update(legacyUpdates)
+            .eq("id", projectId);
+        }
+      }
+    } catch (err) {
+      console.error("Auto-save error:", err);
+    }
+  }, AUTO_SAVE_DELAY);
 }
 
 export async function updateProjectAnalysis(
@@ -98,77 +171,148 @@ export async function updateProjectAnalysis(
   generatedScript: string,
   metadata: Record<string, unknown>
 ): Promise<VideoProject> {
-  const update: VideoProjectUpdate = {
+  const updates = {
     original_script: originalScript,
-    generated_script: generatedScript,
-    metadata: metadata as unknown as Json,
+    final_script: generatedScript,
+    metadata: metadata,
     status: "analyzed",
+    updated_at: new Date().toISOString()
   };
 
-  // Perform update without selecting
-  const { error: updateError } = await supabase
-    .from("video_projects")
-    .update(update)
+  await supabase
+    .from("video_projects_enhanced")
+    .update(updates)
     .eq("id", projectId);
 
-  if (updateError) throw updateError;
-
-  // Fetch updated project separately using maybeSingle to handle RLS gracefully
-  const { data, error: selectError } = await supabase
-    .from("video_projects")
-    .select("*")
-    .eq("id", projectId)
-    .maybeSingle();
-
-  if (selectError) throw selectError;
-  if (!data) throw new Error("Project not found after update - check RLS policies");
-
-  return rowToProject(data);
+  return getProject(projectId);
 }
 
 export async function updateProjectScript(projectId: string, script: string): Promise<VideoProject> {
-  // Perform update without selecting
-  const { error: updateError } = await supabase
-    .from("video_projects")
-    .update({ generated_script: script })
+  await supabase
+    .from("video_projects_enhanced")
+    .update({
+      final_script: script,
+      updated_at: new Date().toISOString()
+    })
     .eq("id", projectId);
 
-  if (updateError) throw updateError;
+  return getProject(projectId);
+}
 
-  // Fetch updated project separately using maybeSingle to handle RLS gracefully
-  const { data, error: selectError } = await supabase
+export async function updateProjectStyles(projectId: string, styles: StyleOptions) {
+  const updates = {
+    art_style: styles.imageStyle,
+    voiceover_voice: styles.voiceId,
+    background_music_type: styles.music,
+    custom_music_prompt: styles.customMusicPrompt,
+    background_music_url: styles.customMusicUrl,
+    still_image_motion: styles.stillMotion,
+    scene_transition: styles.transition,
+    caption_settings: styles.captionSettings,
+    video_dimensions: styles.aspectRatio,
+    status: "analyzed",
+    updated_at: new Date().toISOString()
+  };
+
+  await supabase
+    .from("video_projects_enhanced")
+    .update(updates)
+    .eq("id", projectId);
+}
+
+export async function updateProjectScenes(projectId: string, scenes: Scene[]) {
+  await supabase
+    .from("video_projects_enhanced")
+    .update({
+      scenes: scenes as any,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", projectId);
+}
+
+export async function getProject(projectId: string): Promise<VideoProject> {
+  const { data: enhancedData, error: enhancedError } = await supabase
+    .from("video_projects_enhanced")
+    .select("*")
+    .eq("id", projectId)
+    .maybeSingle();
+
+  if (!enhancedError && enhancedData) {
+    return rowToProject(enhancedData);
+  }
+
+  const { data, error } = await supabase
     .from("video_projects")
     .select("*")
     .eq("id", projectId)
     .maybeSingle();
 
-  if (selectError) throw selectError;
-  if (!data) throw new Error("Project not found after update - check RLS policies");
+  if (error) throw error;
+  if (!data) throw new Error("Project not found");
 
   return rowToProject(data);
 }
 
-export async function updateProjectStyles(projectId: string, styles: StyleOptions) {
-  // Pack caption settings into the JSON object expected by the DB
-  const captionConfig: CaptionConfig = {
-    style: styles.captionStyle,
-    position: styles.captionPosition,
-    size: styles.captionSize
-  };
+export async function getProjects(): Promise<VideoProject[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
 
-  const { error } = await supabase
+  try {
+    const { data: enhancedData } = await supabase
+      .from("video_projects_enhanced")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (enhancedData && enhancedData.length > 0) {
+      return enhancedData.map(rowToProject);
+    }
+  } catch (e) {
+    console.warn("Error fetching from enhanced table", e);
+  }
+
+  const { data, error } = await supabase
     .from("video_projects")
-    .update({
-      image_style: styles.imageStyle,
-      voiceover_style: styles.voiceoverStyle,
-      music: styles.music,
-      caption_style: captionConfig as any,
-      aspect_ratio: styles.aspectRatio,
-      status: "analyzed"
-    })
-    .eq("id", projectId);
+    .select("*")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false });
 
   if (error) throw error;
+
+  return (data || []).map(rowToProject);
+}
+
+export const listUserProjects = getProjects;
+
+export async function deleteProject(projectId: string): Promise<void> {
+  await supabase.from("video_projects_enhanced").delete().eq("id", projectId);
+  await supabase.from("video_projects").delete().eq("id", projectId);
+}
+
+export async function duplicateProject(projectId: string): Promise<VideoProject> {
+  const project = await getProject(projectId);
+  const { data: { user } } = await supabase.auth.getUser();
+  
+  if (!user) throw new Error("User not authenticated");
+
+  const { data, error } = await supabase
+    .from("video_projects_enhanced")
+    .insert({
+      user_id: user.id,
+      source_url: project.url,
+      platform: project.platform,
+      status: project.status,
+      original_script: project.original_script,
+      final_script: project.generated_script,
+      scenes: project.scenes as any,
+      art_style: project.art_style,
+      video_dimensions: project.video_dimensions,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return rowToProject(data);
 }
 
 export async function updateProjectStatus(
@@ -179,185 +323,16 @@ export async function updateProjectStatus(
 ): Promise<void> {
   const updates: any = {
     status,
+    updated_at: new Date().toISOString()
   };
 
-  if (generationId) {
-    updates.generation_job_id = generationId;
-  }
+  if (generationId) updates.generation_job_id = generationId;
+  if (statusMessage) updates.generation_status_message = statusMessage;
 
-  // Only update error_message if it's an error status
-  if (status === "error" && statusMessage) {
-    updates.error_message = statusMessage;
-  }
-
-  const { error } = await supabase
-    .from("video_projects")
+  await supabase
+    .from("video_projects_enhanced")
     .update(updates)
     .eq("id", projectId);
-
-  if (error) {
-    console.error("Error updating project status:", error);
-    throw error;
-  }
-}
-
-export async function updateProject(
-  projectId: string,
-  updates: Partial<VideoProjectUpdate>
-): Promise<VideoProject> {
-  const maxRetries = 3;
-  const retryDelay = 1000; // 1 second
-
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      // Perform update WITHOUT selecting - this prevents the 406 error
-      const { error: updateError } = await supabase
-        .from("video_projects")
-        .update(updates)
-        .eq("id", projectId);
-
-      if (updateError) {
-        // If it's a timeout and we have retries left, retry
-        if ((updateError.message.includes("timeout") || updateError.code === '57014') && attempt < maxRetries) {
-          console.warn(`Attempt ${attempt} failed with timeout, retrying...`);
-          await new Promise(resolve => setTimeout(resolve, retryDelay * attempt));
-          continue;
-        }
-        throw updateError;
-      }
-
-      // Now fetch the updated project in a completely separate query
-      // Use maybeSingle() instead of single() to handle RLS policies gracefully
-      const { data, error: selectError } = await supabase
-        .from("video_projects")
-        .select("*")
-        .eq("id", projectId)
-        .maybeSingle();
-
-      if (selectError) throw selectError;
-      if (!data) {
-        throw new Error("Project not found after update - this may be due to RLS policies blocking the SELECT");
-      }
-
-      return rowToProject(data);
-    } catch (err) {
-      if (attempt === maxRetries) {
-        console.error("Failed to update project after retries:", err);
-        throw new Error(`Failed to update project: ${err instanceof Error ? err.message : "Unknown error"}`);
-      }
-      await new Promise(resolve => setTimeout(resolve, retryDelay * attempt));
-    }
-  }
-  throw new Error("Failed to update project after all retries");
-}
-
-export async function getProject(
-  projectId: string
-): Promise<VideoProject> {
-  try {
-    const { data, error } = await supabase
-      .from("video_projects")
-      .select("*")
-      .eq("id", projectId)
-      .maybeSingle();
-
-    if (error) throw error;
-    if (!data) throw new Error("Project not found");
-
-    return rowToProject(data);
-  } catch (err) {
-    console.error("Error fetching project:", err);
-    throw new Error(`Failed to fetch project: ${err instanceof Error ? err.message : "Unknown error"}`);
-  }
-}
-
-export async function getProjects(): Promise<VideoProject[]> {
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    
-    if (!user) {
-      return [];
-    }
-
-    const { data, error } = await supabase
-      .from("video_projects")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-
-    return (data || []).map(rowToProject);
-  } catch (err) {
-    console.error("Error fetching projects:", err);
-    throw new Error(`Failed to fetch projects: ${err instanceof Error ? err.message : "Unknown error"}`);
-  }
-}
-
-// Alias for backward compatibility
-export const listUserProjects = getProjects;
-
-export async function deleteProject(projectId: string): Promise<void> {
-  try {
-    const { error } = await supabase
-      .from("video_projects")
-      .delete()
-      .eq("id", projectId);
-
-    if (error) throw error;
-  } catch (err) {
-    console.error("Error deleting project:", err);
-    throw new Error(`Failed to delete project: ${err instanceof Error ? err.message : "Unknown error"}`);
-  }
-}
-
-export async function duplicateProject(projectId: string): Promise<VideoProject> {
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    
-    if (!user) {
-      throw new Error("User not authenticated");
-    }
-
-    // Get the original project
-    const { data: originalProject, error: fetchError } = await supabase
-      .from("video_projects")
-      .select("*")
-      .eq("id", projectId)
-      .maybeSingle();
-
-    if (fetchError) throw fetchError;
-    if (!originalProject) throw new Error("Project not found");
-
-    // Create a duplicate with a new ID
-    const { data: duplicateData, error: createError } = await supabase
-      .from("video_projects")
-      .insert({
-        source_url: originalProject.source_url,
-        platform: originalProject.platform,
-        user_id: user.id,
-        status: originalProject.status,
-        original_script: originalProject.original_script,
-        generated_script: originalProject.generated_script,
-        metadata: originalProject.metadata,
-        image_style: originalProject.image_style,
-        voiceover_style: originalProject.voiceover_style,
-        music: originalProject.music,
-        caption_style: originalProject.caption_style,
-        aspect_ratio: originalProject.aspect_ratio,
-        progress: 0,
-      })
-      .select()
-      .single();
-
-    if (createError) throw createError;
-    if (!duplicateData) throw new Error("Failed to duplicate project");
-
-    return rowToProject(duplicateData);
-  } catch (err) {
-    console.error("Error duplicating project:", err);
-    throw new Error(`Failed to duplicate project: ${err instanceof Error ? err.message : "Unknown error"}`);
-  }
 }
 
 export async function saveProject(
@@ -367,20 +342,12 @@ export async function saveProject(
   scenes: Scene[],
   metadata?: Record<string, unknown>
 ) {
-  try {
-  } catch (error: unknown) {
-    console.error("Error saving project:", error);
-    throw error;
-  }
+  // Deprecated placeholder
 }
 
 export async function updateProjectGeneration(
   projectId: string,
   updates: Record<string, unknown>
 ) {
-  try {
-  } catch (error: unknown) {
-    console.error("Error updating project generation:", error);
-    throw error;
-  }
+  // Deprecated placeholder
 }
