@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import { extractAudioFromVideo, cleanupAudioFile } from "@/lib/audioExtraction";
+import { extractAudioFromVideo, cleanupAudioFile } from "@/lib/audioExtractionServer";
 import fs from "fs";
 
 interface VidNavigatorTranscriptSegment {
