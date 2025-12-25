@@ -63,12 +63,12 @@ async function handleYouTubeTranscription(
   videoUrl: string,
   res: NextApiResponse
 ) {
-  const rapidApiKey = process.env.RAPIDAPI_KEY;
+  const rapidApiKey = process.env.RAPID_API_KEY;
   if (!rapidApiKey) {
-    console.error("❌ RAPIDAPI_KEY not found in environment variables");
+    console.error("❌ RAPID_API_KEY not found in environment variables");
     return res.status(500).json({ 
       error: "RapidAPI key not configured",
-      details: "Please add RAPIDAPI_KEY to your environment variables"
+      details: "Please add RAPID_API_KEY to your environment variables"
     });
   }
 
