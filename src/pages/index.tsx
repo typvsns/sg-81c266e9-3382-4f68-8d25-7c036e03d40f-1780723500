@@ -4,80 +4,18 @@ import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, Sparkles, Zap, Rocket } from "lucide-react";
 
-// Client-only navigation component to prevent hydration issues
-const ClientNavigation = dynamic(
-  () => import("react").then(() => {
-    const { useState, useEffect } = require("react");
-    const { useRouter } = require("next/router");
-    const { supabase } = require("@/integrations/supabase/client");
-    
-    return function Navigation() {
-      const router = useRouter();
-      const [user, setUser] = useState<any>(null);
-      const [mounted, setMounted] = useState(false);
-
-      useEffect(() => {
-        setMounted(true);
-        supabase.auth.getUser().then(({ data: { user } }) => {
-          setUser(user);
-        });
-
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-          setUser(session?.user ?? null);
-        });
-
-        return () => subscription.unsubscribe();
-      }, []);
-
-      if (!mounted) {
-        return (
-          <div className="flex items-center gap-4">
-            <div className="w-20 h-10 bg-gray-800/50 rounded animate-pulse" />
-            <div className="w-20 h-10 bg-gray-800/50 rounded animate-pulse" />
-          </div>
-        );
-      }
-
-      return (
-        <div className="flex items-center gap-4">
-          {user ? (
-            <>
-              <Button
-                variant="ghost"
-                onClick={() => router.push("/projects")}
-                className="text-white hover:text-cyan-400"
-              >
-                Projects
-              </Button>
-              <Button
-                onClick={() => router.push("/create")}
-                className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-600 hover:to-blue-600"
-              >
-                Create Video
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="ghost"
-                onClick={() => router.push("/auth/signin")}
-                className="text-white hover:text-cyan-400"
-              >
-                Sign In
-              </Button>
-              <Button
-                onClick={() => router.push("/auth/signup")}
-                className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-600 hover:to-blue-600"
-              >
-                Get Started
-              </Button>
-            </>
-          )}
-        </div>
-      );
-    };
-  }),
-  { ssr: false }
+// Dynamically import the navigation component with SSR disabled to prevent hydration mismatch
+const LandingNavigation = dynamic(
+  () => import("@/components/LandingNavigation"),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="flex items-center gap-4">
+        <div className="w-20 h-10 bg-gray-800/50 rounded animate-pulse" />
+        <div className="w-20 h-10 bg-gray-800/50 rounded animate-pulse" />
+      </div>
+    )
+  }
 );
 
 export default function LandingPage() {
@@ -101,7 +39,7 @@ export default function LandingPage() {
                   revidify
                 </div>
               </Link>
-              <ClientNavigation />
+              <LandingNavigation />
             </div>
           </div>
         </nav>
