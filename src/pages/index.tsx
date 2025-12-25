@@ -1,66 +1,14 @@
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { useRouter } from "next/router";
 import Head from "next/head";
-import { VideoUrlInput } from "@/components/VideoUrlInput";
-import { ScriptEditor } from "@/components/ScriptEditor";
-import StyleCustomizer from "@/components/StyleCustomizer";
-import VideoPreview from "@/components/VideoPreview";
-import VideoGenerator from "@/components/VideoGenerator";
-import { HookScriptSelector } from "@/components/HookScriptSelector";
-import { ThemeSwitch } from "@/components/ThemeSwitch";
+import Link from "next/link";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
+import { Sparkles, Menu, X, Zap, Edit, Palette, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { Sparkles, Layout, LogOut, User, Zap, Edit, Palette, Music } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import type { VideoAnalysisResult, VideoGenerationRequest, Scene, StyleOptions } from "@/types";
 
 export default function Home() {
   const router = useRouter();
-  const { toast } = useToast();
-  const [step, setStep] = useState(0);
-  const [analysisResult, setAnalysisResult] = useState<VideoAnalysisResult | null>(null);
-  const [scenes, setScenes] = useState<Scene[]>([]);
-  const [script, setScript] = useState("");
-  const [styleOptions, setStyleOptions] = useState<StyleOptions>({
-    theme: "dark",
-    imageStyle: "cinematic",
-    voiceId: "21m00Tcm4TlvDq8ikWAM",
-    voiceoverStyle: "professional",
-    music: "upbeat",
-    transitionSpeed: 1,
-    musicVolume: 0.1,
-    captionStyle: "modern",
-    captionPosition: "center",
-    captionSize: "medium",
-    aspectRatio: "9:16",
-    stillMotion: "cinematic",
-    transition: "fade",
-    captionSettings: {
-      fontStyle: "bold-impact",
-      fontSize: 24,
-      fontWeight: "bold",
-      fontColor: "#FFFFFF",
-      position: "center",
-      textShadow: {
-        enabled: true,
-        color: "#000000",
-        blur: 4,
-        offset: 2
-      },
-      stroke: {
-        enabled: true,
-        color: "#000000",
-        width: 2
-      }
-    }
-  });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
@@ -75,398 +23,505 @@ export default function Home() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    router.push("/auth/signin");
-  };
-
-  const handleAnalysisComplete = (result: VideoAnalysisResult) => {
-    setAnalysisResult(result);
-    setStyleOptions(prev => ({
-      ...prev,
-      imageStyle: result.imageStyle,
-      videoType: result.videoType,
-      videoTone: result.videoTone,
-      aspectRatio: result.aspectRatio,
-      targetDuration: result.targetDuration,
-      contentInstructions: result.contentInstructions,
-    }));
-    setStep(1);
-  };
-
-  const handleHookScriptComplete = (selectedHook: string, selectedScript: string) => {
-    if (!analysisResult) return;
-    
-    const fullScript = `${selectedHook}\n\n${selectedScript}`;
-    setScript(fullScript);
-    
-    const initialScenes: Scene[] = [
-      {
-        id: "1",
-        index: 0,
-        description: selectedHook,
-        duration: 5,
-        narration: selectedHook,
-        movement: "static"
-      },
-      ...selectedScript.split('. ').slice(0, 4).map((sentence, idx) => ({
-        id: String(idx + 2),
-        index: idx + 1,
-        description: sentence,
-        duration: 5,
-        narration: sentence,
-        movement: "static"
-      }))
-    ];
-    
-    setScenes(initialScenes);
-    setStep(2);
-  };
-
-  const handleScriptUpdate = (newScript: string, newScenes: Scene[]) => {
-    setScript(newScript);
-    setScenes(newScenes);
-    setStep(3);
-  };
-
-  const handleStyleUpdate = (newStyles: StyleOptions) => {
-    setStyleOptions(newStyles);
-    setStep(4);
-  };
-
-  const handleGenerationComplete = (url: string) => {
-    console.log("Video generated:", url);
-    toast({
-      title: "Success!",
-      description: "Your video has been generated successfully.",
-    });
-  };
-
-  const videoTypes = [
-    { emoji: "🏛️", label: "History" },
-    { emoji: "🔬", label: "Science" },
-    { emoji: "💪", label: "Motivational" },
-    { emoji: "✈️", label: "Travel" },
-    { emoji: "🏋️", label: "Fitness" },
-    { emoji: "👨‍🍳", label: "Cooking" },
-    { emoji: "🎨", label: "Art" },
-    { emoji: "💡", label: "Fun Facts" },
-    { emoji: "📋", label: "How To" },
-    { emoji: "⚡", label: "Life Hacks" },
-    { emoji: "🐉", label: "Fantasy" }
-  ];
-
-  const artStyles = [
-    { name: "Cinematic", gradient: "from-gray-900 to-blue-900" },
-    { name: "Minimal", gradient: "from-gray-100 to-gray-300" },
-    { name: "Vibrant", gradient: "from-red-500 to-yellow-400" },
-    { name: "Documentary", gradient: "from-gray-700 to-gray-500" },
-    { name: "Animated", gradient: "from-purple-400 to-indigo-600" },
-    { name: "Artistic", gradient: "from-pink-400 to-rose-600" },
-    { name: "Anime", gradient: "from-pink-300 to-purple-500" },
-    { name: "Scary", gradient: "from-gray-900 to-black" },
-    { name: "Watercolor", gradient: "from-cyan-300 to-blue-400" },
-    { name: "Pixel Art", gradient: "from-green-500 to-teal-400" },
-    { name: "Tattoo Flash", gradient: "from-orange-500 to-red-600" },
-    { name: "Classic Movie", gradient: "from-gray-400 to-gray-600" }
-  ];
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-violet-900 text-white selection:bg-cyan-500/30">
+    <div className="min-h-screen bg-[#0a0a0f] text-white">
       <Head>
-        <title>Revidify - AI Video Generator</title>
-        <meta name="description" content="Transform any video into viral content with AI" />
+        <title>Revidify - Turn Any Video Into Your Own Content</title>
+        <meta name="description" content="Transform TikTok, YouTube, Instagram videos into fresh, original content with AI" />
         <link rel="icon" href="/favicon.ico" />
       </Head>
 
       {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-gray-900/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-purple-500 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">
-              Revidify
-            </span>
+      <nav className="fixed top-0 left-0 right-0 z-50 bg-[rgba(10,10,15,0.9)] backdrop-blur-md border-b border-white/10">
+        <div className="max-w-[1200px] mx-auto px-8 py-4 flex items-center justify-between">
+          <Link href="/" className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
+            revidify
           </Link>
-
-          <div className="flex items-center gap-4">
-            <Link href="/features">
-              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
-                Features
-              </Button>
+          
+          <div className="hidden md:flex items-center gap-8">
+            <Link href="/how-it-works" className="text-white/70 hover:text-white transition-colors">
+              How It Works
             </Link>
-            <Link href="/pricing">
-              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
-                Pricing
+            <Link href="/features" className="text-white/70 hover:text-white transition-colors">
+              Features
+            </Link>
+            <Link href="/pricing" className="text-white/70 hover:text-white transition-colors">
+              Pricing
+            </Link>
+            {user ? (
+              <Link href="/create">
+                <Button className="bg-cyan-500 hover:bg-cyan-600 text-black font-semibold">
+                  Create Video
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Link href="/auth/signin">
+                  <Button variant="ghost" className="text-white">
+                    Log In
+                  </Button>
+                </Link>
+                <Link href="/auth/signup">
+                  <Button className="bg-cyan-500 hover:bg-cyan-600 text-black font-semibold">
+                    Try Free
+                  </Button>
+                </Link>
+              </>
+            )}
+          </div>
+
+          <button 
+            className="md:hidden"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label="Menu"
+          >
+            {mobileMenuOpen ? <X /> : <Menu />}
+          </button>
+        </div>
+
+        {/* Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-[#0a0a0f] border-t border-white/10 p-4">
+            <div className="flex flex-col gap-4">
+              <Link href="/how-it-works" className="text-white/70 hover:text-white">How It Works</Link>
+              <Link href="/features" className="text-white/70 hover:text-white">Features</Link>
+              <Link href="/pricing" className="text-white/70 hover:text-white">Pricing</Link>
+              {user ? (
+                <Link href="/create">
+                  <Button className="w-full bg-cyan-500 hover:bg-cyan-600 text-black">Create Video</Button>
+                </Link>
+              ) : (
+                <>
+                  <Link href="/auth/signin">
+                    <Button variant="ghost" className="w-full">Log In</Button>
+                  </Link>
+                  <Link href="/auth/signup">
+                    <Button className="w-full bg-cyan-500 hover:bg-cyan-600 text-black">Try Free</Button>
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </nav>
+
+      {/* Hero Section */}
+      <section className="pt-40 pb-24 text-center px-4">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="inline-flex items-center gap-2 bg-white/5 border border-white/10 px-4 py-2 rounded-full text-sm mb-8">
+            <span className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></span>
+            AI-Powered Video Remixing
+          </div>
+          
+          <h1 className="text-5xl md:text-7xl font-bold mb-4 leading-tight">
+            Turn any video into<br />
+            <span className="bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
+              your own content
+            </span>
+          </h1>
+          
+          <p className="text-xl tracking-[0.2em] text-cyan-400 mb-6">
+            PASTE. REMIX. POST.
+          </p>
+          
+          <p className="text-xl text-white/70 max-w-[700px] mx-auto mb-8">
+            Transform TikTok, YouTube, Instagram, and YouTube Shorts into fresh, original content. 
+            Choose from 12 art styles, 25 AI voices, Ken Burns motion effects, and pro transitions—then 
+            post anywhere, in any language.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row gap-4 justify-center mb-4">
+            <Link href="/auth/signup">
+              <Button size="lg" className="bg-cyan-500 hover:bg-cyan-600 text-black font-semibold px-8 py-6 text-lg">
+                Start Creating Free
               </Button>
             </Link>
             <Link href="/how-it-works">
-              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
-                How It Works
+              <Button size="lg" variant="outline" className="border-white/20 text-white hover:bg-white/5 px-8 py-6 text-lg">
+                See How It Works
               </Button>
             </Link>
-            {user ? (
-              <>
-                <Link href="/projects">
-                  <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
-                    <Layout className="w-4 h-4 mr-2" />
-                    My Projects
-                  </Button>
-                </Link>
-                <ThemeSwitch />
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="relative h-8 w-8 rounded-full">
-                      <User className="h-5 w-5" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-56" align="end" forceMount>
-                    <DropdownMenuItem>
-                      <Link href="/profile" className="flex w-full">
-                        Profile
-                      </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleSignOut}>
-                      <LogOut className="mr-2 h-4 w-4" />
-                      <span>Log out</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            ) : (
-              <Link href="/auth/signin">
-                <Button variant="default" className="bg-cyan-500 hover:bg-cyan-600">
-                  Sign In
-                </Button>
-              </Link>
-            )}
+          </div>
+          
+          <p className="text-sm text-white/50">
+            No credit card required • 1 free video + 60 tokens • Credits roll over
+          </p>
+          
+          <div className="mt-16 max-w-[600px] mx-auto">
+            <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+              <div className="flex gap-2 p-4 border-b border-white/10">
+                <span className="w-3 h-3 rounded-full bg-white/20"></span>
+                <span className="w-3 h-3 rounded-full bg-white/20"></span>
+                <span className="w-3 h-3 rounded-full bg-white/20"></span>
+              </div>
+              <div className="p-8">
+                <div className="flex gap-2">
+                  <input 
+                    type="text" 
+                    placeholder="Paste a TikTok, YouTube, or Instagram link..." 
+                    readOnly
+                    className="flex-1 px-4 py-4 rounded-lg bg-black/30 border border-white/10 text-white/50"
+                  />
+                  <button className="px-8 py-4 bg-cyan-500 rounded-lg font-semibold text-black">
+                    Remix
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </nav>
+      </section>
 
-      <main className="container mx-auto px-4 pt-24 pb-12">
-        {step === 0 && (
-          <>
-            <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="text-center mb-12">
-                <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">
-                  Transform Any Video<br />Into Viral Content
-                </h1>
-                <p className="text-xl text-gray-300 max-w-2xl mx-auto mb-8">
-                  Paste a YouTube, Instagram, or TikTok URL. Our AI analyzes the content, 
-                  writes a new viral script, and generates a fresh video in minutes.
-                </p>
-              </div>
-              <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
-            </div>
-
-            {/* Process Section */}
-            <div className="max-w-6xl mx-auto mt-32 mb-20">
-              <div className="text-center mb-12">
-                <h2 className="text-4xl font-bold mb-4">Simple 6-step process</h2>
-                <p className="text-xl text-gray-300">From paste to post in minutes</p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-6">
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
-                    1
-                  </div>
-                  <h3 className="font-semibold mb-2">Paste & Configure</h3>
-                  <p className="text-gray-400 text-sm">Drop video link and set preferences</p>
-                </div>
-
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
-                    2
-                  </div>
-                  <h3 className="font-semibold mb-2">Choose Hook & Script</h3>
-                  <p className="text-gray-400 text-sm">Pick from 6 viral hooks and scripts</p>
-                </div>
-
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
-                    3
-                  </div>
-                  <h3 className="font-semibold mb-2">Edit Scenes</h3>
-                  <p className="text-gray-400 text-sm">Customize scripts and regenerate images</p>
-                </div>
-
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
-                    4
-                  </div>
-                  <h3 className="font-semibold mb-2">Add Voice & Music</h3>
-                  <p className="text-gray-400 text-sm">Choose from 25 voices and 15 genres</p>
-                </div>
-
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
-                    5
-                  </div>
-                  <h3 className="font-semibold mb-2">Customize Captions</h3>
-                  <p className="text-gray-400 text-sm">Style fonts, colors, and positioning</p>
-                </div>
-
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-cyan-500 rounded-full flex items-center justify-center font-bold text-lg mx-auto mb-4">
-                    6
-                  </div>
-                  <h3 className="font-semibold mb-2">Generate & Export</h3>
-                  <p className="text-gray-400 text-sm">Download in 1080p HD</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Features Grid */}
-            <div className="max-w-6xl mx-auto mb-20">
-              <div className="text-center mb-12">
-                <h2 className="text-4xl font-bold mb-4">Everything you need to create viral videos</h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors">
-                  <Zap className="w-8 h-8 text-cyan-400 mb-4" />
-                  <h3 className="font-semibold mb-2">AI-Powered Scripts</h3>
-                  <p className="text-sm text-gray-400">6 unique script versions with viral hooks from our 500+ library</p>
-                </div>
-
-                <div className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors">
-                  <Edit className="w-8 h-8 text-cyan-400 mb-4" />
-                  <h3 className="font-semibold mb-2">Scene Editor</h3>
-                  <p className="text-sm text-gray-400">Edit scripts, regenerate images, add 5-10s animations</p>
-                </div>
-
-                <div className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors">
-                  <Palette className="w-8 h-8 text-cyan-400 mb-4" />
-                  <h3 className="font-semibold mb-2">12 Art Styles</h3>
-                  <p className="text-sm text-gray-400">Cinematic, Anime, Watercolor, Pixel Art, and 8 more</p>
-                </div>
-
-                <div className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors">
-                  <Music className="w-8 h-8 text-cyan-400 mb-4" />
-                  <h3 className="font-semibold mb-2">25 AI Voices</h3>
-                  <p className="text-sm text-gray-400">Premium ElevenLabs voices + 15 music genres or custom AI music</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Video Types Section */}
-            <div className="max-w-6xl mx-auto mb-20">
-              <div className="text-center mb-12">
-                <h2 className="text-4xl font-bold mb-4">Create any type of content</h2>
-                <p className="text-xl text-gray-300">Tell us your video type and we'll optimize accordingly</p>
-              </div>
-
-              <div className="flex flex-wrap justify-center gap-3">
-                {videoTypes.map((type) => (
-                  <div
-                    key={type.label}
-                    className="bg-white/10 border border-white/20 px-6 py-3 rounded-full text-base font-medium hover:bg-white/20 transition-colors"
-                  >
-                    <span className="mr-2">{type.emoji}</span>
-                    {type.label}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Art Styles Showcase */}
-            <div className="max-w-6xl mx-auto mb-20 bg-white/5 border border-white/10 rounded-3xl p-12">
-              <div className="text-center mb-12">
-                <h2 className="text-4xl font-bold mb-4">12 stunning art styles</h2>
-                <p className="text-xl text-gray-300">Every scene rendered in your chosen aesthetic</p>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-                {artStyles.map((style) => (
-                  <div key={style.name} className="text-center">
-                    <div className={`aspect-square rounded-xl bg-gradient-to-br ${style.gradient} mb-2`}></div>
-                    <span className="text-sm text-gray-300">{style.name}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* CTA Section */}
-            <div className="max-w-4xl mx-auto mt-20 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-white/10 rounded-3xl p-12 text-center">
-              <h2 className="text-4xl font-bold mb-4">Ready to create your first video?</h2>
-              <p className="text-xl text-gray-300 mb-8">
-                Start with 1 free video and 60 tokens. No credit card required.
+      {/* Viral Hooks Banner */}
+      <section className="py-12 bg-gradient-to-r from-cyan-500/10 to-purple-500/10 border-y border-white/10">
+        <div className="max-w-[1200px] mx-auto px-8">
+          <div className="flex items-center gap-6">
+            <div className="text-5xl">🔥</div>
+            <div>
+              <h3 className="text-2xl font-semibold mb-2">500+ Viral Hooks Built-In</h3>
+              <p className="text-white/70">
+                Psychology-backed opening hooks proven to capture attention. Our AI generates 6 variations for every video, each optimized for your selected tone.
               </p>
-              <Link href="/auth/signup">
-                <Button size="lg" className="bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-600 hover:to-purple-700 text-white font-semibold px-8 py-6 text-lg">
-                  Start Creating Free
-                </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Total Creative Control */}
+      <section className="py-24 px-4" id="features">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold mb-4">Total creative control</h2>
+            <p className="text-xl text-white/70">Every aspect of your video is customizable—from script to export</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 hover:transform hover:-translate-y-1 hover:border-cyan-500 transition-all">
+              <div className="text-4xl mb-4">🎨</div>
+              <h3 className="text-xl font-semibold mb-2">12 Art Styles</h3>
+              <p className="text-white/70 text-sm">Cinematic, Anime, Watercolor, Pixel Art, and 8 more. Each scene rendered in your chosen aesthetic.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 hover:transform hover:-translate-y-1 hover:border-cyan-500 transition-all">
+              <div className="text-4xl mb-4">🎬</div>
+              <h3 className="text-xl font-semibold mb-2">Pro Transitions</h3>
+              <p className="text-white/70 text-sm">Fade, Slide, Cube, Flip, and Wipe. Smooth transitions between every scene.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 hover:transform hover:-translate-y-1 hover:border-cyan-500 transition-all">
+              <div className="text-4xl mb-4">📸</div>
+              <h3 className="text-xl font-semibold mb-2">Ken Burns Motion</h3>
+              <p className="text-white/70 text-sm">10 motion effects for still images—Zoom, Pan, Cinematic drift. No extra tokens needed.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 hover:transform hover:-translate-y-1 hover:border-cyan-500 transition-all">
+              <div className="text-4xl mb-4">🗣️</div>
+              <h3 className="text-xl font-semibold mb-2">25 AI Voices</h3>
+              <p className="text-white/70 text-sm">Premium ElevenLabs voices. Preview samples, select your favorite. No length limits.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 hover:transform hover:-translate-y-1 hover:border-cyan-500 transition-all">
+              <div className="text-4xl mb-4">🎵</div>
+              <h3 className="text-xl font-semibold mb-2">15 Music Tracks + AI</h3>
+              <p className="text-white/70 text-sm">Choose from preset genres or describe custom music for AI to generate.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 hover:transform hover:-translate-y-1 hover:border-cyan-500 transition-all">
+              <div className="text-4xl mb-4">💬</div>
+              <h3 className="text-xl font-semibold mb-2">Custom Captions</h3>
+              <p className="text-white/70 text-sm">8 fonts, custom colors, shadows, and strokes. Live preview as you design.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 hover:transform hover:-translate-y-1 hover:border-cyan-500 transition-all">
+              <div className="text-4xl mb-4">🔄</div>
+              <h3 className="text-xl font-semibold mb-2">Credits Roll Over</h3>
+              <p className="text-white/70 text-sm">Unused videos AND tokens roll over monthly. Build reserves for big projects.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 hover:transform hover:-translate-y-1 hover:border-cyan-500 transition-all">
+              <div className="text-4xl mb-4">🆓</div>
+              <h3 className="text-xl font-semibold mb-2">First Regen Free</h3>
+              <p className="text-white/70 text-sm">Don't like a scene image? First regeneration per scene is always free.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works */}
+      <section className="py-24 px-4 bg-black/30" id="how-it-works">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold mb-4">Create videos in 3 simple steps</h2>
+            <p className="text-xl text-white/70">No camera. No editing skills. Just paste a link and let AI do the work.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="text-center p-8">
+              <div className="text-6xl font-bold text-cyan-500/30 mb-4">01</div>
+              <div className="text-5xl mb-4">📋</div>
+              <h3 className="text-2xl font-semibold mb-4">Paste & Configure</h3>
+              <p className="text-white/70">Drop any TikTok, YouTube, Instagram, or YouTube Shorts link. Select your art style, video type, tone, and duration (up to 5 minutes).</p>
+            </div>
+            
+            <div className="text-center p-8">
+              <div className="text-6xl font-bold text-cyan-500/30 mb-4">02</div>
+              <div className="text-5xl mb-4">✨</div>
+              <h3 className="text-2xl font-semibold mb-4">Choose & Customize</h3>
+              <p className="text-white/70">Pick from 6 AI-generated hooks and 6 script versions. Add animations, select voice and music, style your captions.</p>
+            </div>
+            
+            <div className="text-center p-8">
+              <div className="text-6xl font-bold text-cyan-500/30 mb-4">03</div>
+              <div className="text-5xl mb-4">🚀</div>
+              <h3 className="text-2xl font-semibold mb-4">Preview & Export</h3>
+              <p className="text-white/70">Watch your complete video with transitions and effects. Download in 1080p or post directly to any platform.</p>
+            </div>
+          </div>
+
+          <div className="text-center mt-12">
+            <Link href="/how-it-works">
+              <Button variant="outline" className="border-white/20 text-white hover:bg-white/5">
+                See Detailed Walkthrough →
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Video Types */}
+      <section className="py-24 px-4" id="video-types">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold mb-4">Create any type of content</h2>
+            <p className="text-xl text-white/70">Tell us your video type and we optimize the script accordingly</p>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-4">
+            {[
+              { emoji: "🏛️", label: "History" },
+              { emoji: "🔬", label: "Science" },
+              { emoji: "💪", label: "Motivational" },
+              { emoji: "✈️", label: "Travel" },
+              { emoji: "🏋️", label: "Fitness" },
+              { emoji: "👨‍🍳", label: "Cooking" },
+              { emoji: "🎨", label: "Art" },
+              { emoji: "💡", label: "Fun Facts" },
+              { emoji: "📋", label: "How To" },
+              { emoji: "⚡", label: "Life Hacks" },
+              { emoji: "🐉", label: "Fantasy" }
+            ].map((type) => (
+              <div
+                key={type.label}
+                className="bg-white/5 border border-white/10 px-6 py-3 rounded-full hover:border-cyan-500 hover:bg-cyan-500/10 transition-all"
+              >
+                <span className="mr-2">{type.emoji}</span>
+                {type.label}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Art Styles */}
+      <section className="py-24 px-4 bg-black/30" id="art-styles">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold mb-4">12 stunning art styles</h2>
+            <p className="text-xl text-white/70">Every scene rendered in your chosen aesthetic</p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+            {[
+              { name: "Cinematic", gradient: "from-gray-900 to-blue-900" },
+              { name: "Minimal", gradient: "from-gray-100 to-gray-300" },
+              { name: "Vibrant", gradient: "from-red-500 to-yellow-400" },
+              { name: "Documentary", gradient: "from-gray-700 to-gray-500" },
+              { name: "Animated", gradient: "from-purple-400 to-indigo-600" },
+              { name: "Artistic", gradient: "from-pink-400 to-rose-600" },
+              { name: "Anime", gradient: "from-pink-300 to-purple-500" },
+              { name: "Scary", gradient: "from-gray-900 to-black" },
+              { name: "Watercolor", gradient: "from-cyan-300 to-blue-400" },
+              { name: "Pixel Art", gradient: "from-green-500 to-teal-400" },
+              { name: "Tattoo Flash", gradient: "from-orange-500 to-red-600" },
+              { name: "Classic Movie", gradient: "from-gray-400 to-gray-600" }
+            ].map((style) => (
+              <div key={style.name} className="text-center">
+                <div className={`aspect-square rounded-xl bg-gradient-to-br ${style.gradient} mb-3 hover:scale-105 transition-transform`}></div>
+                <span className="text-sm text-white/70">{style.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Preview */}
+      <section className="py-24 px-4" id="pricing-preview">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold mb-4">Simple, transparent pricing</h2>
+            <p className="text-xl text-white/70">Start free. Upgrade when you're ready. Credits roll over monthly.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
+              <div className="text-lg font-semibold mb-2">Free Trial</div>
+              <div className="text-5xl font-bold mb-6">$0</div>
+              <ul className="space-y-3 text-white/70 text-sm">
+                <li className="py-2 border-b border-white/10">1 video</li>
+                <li className="py-2 border-b border-white/10">60 tokens</li>
+                <li className="py-2">All features included</li>
+              </ul>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
+              <div className="text-lg font-semibold mb-2">Starter</div>
+              <div className="text-5xl font-bold mb-6">$24.95<span className="text-lg text-white/50">/mo</span></div>
+              <ul className="space-y-3 text-white/70 text-sm">
+                <li className="py-2 border-b border-white/10">30 videos/month</li>
+                <li className="py-2 border-b border-white/10">400 tokens</li>
+                <li className="py-2">Save 17% annually</li>
+              </ul>
+            </div>
+            
+            <div className="bg-cyan-500/10 border border-cyan-500 rounded-2xl p-8 text-center relative">
+              <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-cyan-500 text-black px-4 py-1 rounded-full text-xs font-semibold">
+                Most Popular
+              </div>
+              <div className="text-lg font-semibold mb-2">Creator</div>
+              <div className="text-5xl font-bold mb-6">$49.95<span className="text-lg text-white/50">/mo</span></div>
+              <ul className="space-y-3 text-white/70 text-sm">
+                <li className="py-2 border-b border-white/10">75 videos/month</li>
+                <li className="py-2 border-b border-white/10">900 tokens</li>
+                <li className="py-2">Save 19% annually</li>
+              </ul>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-8 text-center">
+              <div className="text-lg font-semibold mb-2">Pro</div>
+              <div className="text-5xl font-bold mb-6">$99.95<span className="text-lg text-white/50">/mo</span></div>
+              <ul className="space-y-3 text-white/70 text-sm">
+                <li className="py-2 border-b border-white/10">175 videos/month</li>
+                <li className="py-2 border-b border-white/10">2,000 tokens</li>
+                <li className="py-2">Save 20% annually</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="text-center">
+            <Link href="/pricing">
+              <Button size="lg" className="bg-cyan-500 hover:bg-cyan-600 text-black font-semibold mb-4">
+                View Full Pricing
+              </Button>
+            </Link>
+            <p className="text-sm text-white/50">Agency plan available for teams • Token packs from $9.95</p>
+          </div>
+        </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="py-24 px-4 bg-black/30" id="faq">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="text-center mb-16">
+            <h2 className="text-5xl font-bold mb-4">Frequently asked questions</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h4 className="text-lg font-semibold mb-3">What is a video credit?</h4>
+              <p className="text-white/70 text-sm leading-relaxed">Each video credit lets you create one complete video from a source link. This includes AI script rewriting with our 500+ viral hooks, voiceover generation, and 10 AI-generated scene images.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h4 className="text-lg font-semibold mb-3">What are tokens used for?</h4>
+              <p className="text-white/70 text-sm leading-relaxed">Tokens are for premium features: animating scenes (30-60 tokens), regenerating images after the first free attempt (5 tokens), regenerating voiceover (15 tokens/min), and translating to another language (2 tokens).</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h4 className="text-lg font-semibold mb-3">Do unused credits roll over?</h4>
+              <p className="text-white/70 text-sm leading-relaxed">Yes! Unlike other platforms, your unused video credits AND tokens roll over from month to month. Build up reserves and use them when you need them.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h4 className="text-lg font-semibold mb-3">What about the 500+ viral hooks?</h4>
+              <p className="text-white/70 text-sm leading-relaxed">We've researched the psychology behind viral videos. Our library of proven hooks is built into every script—you choose from 6 AI-generated options for each video.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h4 className="text-lg font-semibold mb-3">What platforms can I import from?</h4>
+              <p className="text-white/70 text-sm leading-relaxed">You can import from TikTok, YouTube, Instagram, and YouTube Shorts. Just paste the link and we handle the rest. Maximum output length is 5 minutes.</p>
+            </div>
+            
+            <div className="bg-white/5 border border-white/10 rounded-xl p-6">
+              <h4 className="text-lg font-semibold mb-3">How much do I save with annual billing?</h4>
+              <p className="text-white/70 text-sm leading-relaxed">Annual billing saves 17% on Starter, 19% on Creator, 20% on Pro, and 22% on Agency. That's up to $528 in savings per year!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Final CTA */}
+      <section className="py-16 px-4">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-white/10 rounded-3xl p-16 text-center">
+            <h2 className="text-5xl font-bold mb-4">Ready to create your first video?</h2>
+            <p className="text-xl text-white/70 mb-8">
+              Start with 1 free video and 60 tokens. No credit card required.
+            </p>
+            <Link href="/auth/signup">
+              <Button size="lg" className="bg-cyan-500 hover:bg-cyan-600 text-black font-semibold px-8 py-6 text-lg">
+                Start Creating Free
+              </Button>
+            </Link>
+            <p className="text-sm text-white/50 mt-6">
+              Credits roll over monthly • 5 min max videos • 25 AI voices • 12 art styles
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-black/50 border-t border-white/10 py-16 px-4">
+        <div className="max-w-[1200px] mx-auto">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+            <div>
+              <Link href="/" className="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent mb-4 inline-block">
+                revidify
               </Link>
-              <p className="text-sm text-gray-400 mt-6">
-                Credits roll over monthly • 5 min max videos • 25 AI voices
-              </p>
+              <p className="text-white/70 max-w-[300px]">Transform any video into your own content. Paste. Remix. Post.</p>
             </div>
-          </>
-        )}
-
-        {step === 1 && analysisResult && (
-          <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-             <HookScriptSelector
-              analysisResult={analysisResult}
-              onComplete={handleHookScriptComplete}
-              onBack={() => setStep(0)}
-            />
+            
+            <div>
+              <h5 className="text-sm font-semibold uppercase tracking-wider text-white/50 mb-4">Product</h5>
+              <div className="space-y-3">
+                <Link href="/features" className="block text-white hover:text-cyan-400 transition-colors">Features</Link>
+                <Link href="/how-it-works" className="block text-white hover:text-cyan-400 transition-colors">How It Works</Link>
+                <Link href="/pricing" className="block text-white hover:text-cyan-400 transition-colors">Pricing</Link>
+              </div>
+            </div>
+            
+            <div>
+              <h5 className="text-sm font-semibold uppercase tracking-wider text-white/50 mb-4">Company</h5>
+              <div className="space-y-3">
+                <Link href="/about" className="block text-white hover:text-cyan-400 transition-colors">About</Link>
+                <Link href="/contact" className="block text-white hover:text-cyan-400 transition-colors">Contact</Link>
+                <Link href="/blog" className="block text-white hover:text-cyan-400 transition-colors">Blog</Link>
+              </div>
+            </div>
+            
+            <div>
+              <h5 className="text-sm font-semibold uppercase tracking-wider text-white/50 mb-4">Legal</h5>
+              <div className="space-y-3">
+                <Link href="/privacy" className="block text-white hover:text-cyan-400 transition-colors">Privacy Policy</Link>
+                <Link href="/terms" className="block text-white hover:text-cyan-400 transition-colors">Terms of Service</Link>
+              </div>
+            </div>
           </div>
-        )}
-
-        {step === 2 && (
-          <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <ScriptEditor
-              script={script}
-              scenes={scenes}
-              onConfirm={handleScriptUpdate}
-              onBack={() => setStep(1)}
-              originalScript={analysisResult?.originalScript}
-              aspectRatio={styleOptions.aspectRatio}
-              projectId={analysisResult?.projectId}
-            />
+          
+          <div className="border-t border-white/10 pt-8 text-center text-white/50">
+            <p>© 2025 Revidify. All rights reserved.</p>
           </div>
-        )}
-
-        {step === 3 && (
-          <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <StyleCustomizer
-              initialStyles={styleOptions}
-              onConfirm={handleStyleUpdate}
-              onBack={() => setStep(2)}
-            />
-          </div>
-        )}
-
-        {step === 4 && (
-          <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <VideoPreview
-              scenes={scenes}
-              styles={styleOptions}
-              aspectRatio={styleOptions.aspectRatio || "9:16"}
-              onEditScript={() => setStep(2)}
-              onEditVoiceMusic={() => setStep(3)}
-              onEditCaptions={() => setStep(3)}
-              onGenerateFinal={() => setStep(5)}
-              onBack={() => setStep(3)}
-            />
-          </div>
-        )}
-
-        {step === 5 && analysisResult && (
-          <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <VideoGenerator
-              projectId={analysisResult.projectId}
-              onStartNew={() => setStep(0)}
-              onViewProjects={() => router.push("/projects")}
-            />
-          </div>
-        )}
-      </main>
+        </div>
+      </footer>
     </div>
   );
 }
