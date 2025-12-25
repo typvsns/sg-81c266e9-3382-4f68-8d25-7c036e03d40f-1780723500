@@ -2,294 +2,286 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import Head from "next/head";
-import { Button } from "@/components/ui/button";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
-import { HookScriptSelector } from "@/components/HookScriptSelector";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import StyleCustomizer from "@/components/StyleCustomizer";
 import VideoPreview from "@/components/VideoPreview";
 import VideoGenerator from "@/components/VideoGenerator";
-import { TokenBalanceDisplay } from "@/components/TokenBalanceDisplay";
-import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { HookScriptSelector } from "@/components/HookScriptSelector";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Sparkles, Layout, LogOut, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { User, LogOut, Crown } from "lucide-react";
-import { signOut } from "@/services/authService";
-import type { VideoAnalysisResult, StyleOptions, HookScriptSelection, Scene, Hook, ScriptVersion } from "@/types";
-import { ERROR_MESSAGES } from "@/lib/errorMessages";
-import { TierBadge } from "@/components/TierBadge";
-import { getUserTier, isAdmin } from "@/services/tokenService";
-import type { UserRole } from "@/types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { VideoAnalysisResult, VideoGenerationRequest, Scene, StyleOptions } from "@/types";
 
 export default function Home() {
   const router = useRouter();
-  const [currentStep, setCurrentStep] = useState(1);
-  const [user, setUser] = useState<any>(null);
-  const [userTier, setUserTier] = useState<UserRole>("FREE");
-  const [isUserAdmin, setIsUserAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
-
+  const { toast } = useToast();
+  const [step, setStep] = useState(0);
   const [analysisResult, setAnalysisResult] = useState<VideoAnalysisResult | null>(null);
-  const [selectedHookId, setSelectedHookId] = useState<string | null>(null);
-  const [selectedScriptId, setSelectedScriptId] = useState<string | null>(null);
-  const [editedScenes, setEditedScenes] = useState<Scene[]>([]);
-  const [finalStyles, setFinalStyles] = useState<StyleOptions | null>(null);
-  const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
+  const [scenes, setScenes] = useState<Scene[]>([]);
+  const [script, setScript] = useState("");
+  const [styleOptions, setStyleOptions] = useState<StyleOptions>({
+    theme: "dark",
+    imageStyle: "cinematic",
+    voiceId: "21m00Tcm4TlvDq8ikWAM",
+    voiceoverStyle: "professional",
+    music: "upbeat",
+    transitionSpeed: 1,
+    musicVolume: 0.1,
+    captionStyle: "modern",
+    captionPosition: "center",
+    captionSize: "medium",
+    aspectRatio: "9:16",
+    stillMotion: "cinematic",
+    transition: "fade",
+    captionSettings: {
+      fontStyle: "bold-impact",
+      fontSize: 24,
+      fontWeight: "bold",
+      fontColor: "#FFFFFF",
+      position: "center",
+      textShadow: {
+        enabled: true,
+        color: "#000000",
+        blur: 4,
+        offset: 2
+      },
+      stroke: {
+        enabled: true,
+        color: "#000000",
+        width: 2
+      }
+    }
+  });
+  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
-    checkUser();
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const checkUser = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    setUser(session?.user ?? null);
-    
-    if (session?.user) {
-      const tier = await getUserTier();
-      setUserTier(tier.role);
-      const admin = await isAdmin();
-      setIsUserAdmin(admin);
-    }
-    
-    setLoading(false);
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    router.push("/auth/signin");
   };
-
-  async function handleLogout() {
-    await signOut();
-    router.push("/");
-  }
 
   const handleAnalysisComplete = (result: VideoAnalysisResult) => {
     setAnalysisResult(result);
-    setCurrentStep(2);
-  };
-
-  const handleHookSelect = (hookId: string) => {
-    setSelectedHookId(hookId);
-  };
-
-  const handleScriptSelect = (scriptId: string) => {
-    setSelectedScriptId(scriptId);
-  };
-
-  const handleScriptGeneration = () => {
-    if (selectedHookId && selectedScriptId && analysisResult) {
-      // In a real implementation, we would combine the hook and script here
-      // and update the scenes accordingly. For now, we'll proceed to the scene editor.
-      setCurrentStep(3);
-    }
-  };
-
-  const handleScenesComplete = (script: string, scenes: Scene[]) => {
-    setEditedScenes(scenes);
-    setCurrentStep(4);
-  };
-
-  const handleStylesComplete = (styles: StyleOptions) => {
-    setFinalStyles(styles);
-    setCurrentStep(5);
-  };
-
-  const handlePreviewComplete = (videoUrl: string) => {
-    setPreviewVideoUrl(videoUrl);
-    setCurrentStep(6);
-  };
-
-  // Helper to transform strings to Hooks/Scripts for the component
-  const getHooks = (): Hook[] => {
-    if (!analysisResult?.hookOptions) return [];
-    return analysisResult.hookOptions.map((text, index) => ({
-      id: `hook-${index}`,
-      text
+    // Initialize style options from analysis result
+    setStyleOptions(prev => ({
+      ...prev,
+      imageStyle: result.imageStyle,
+      videoType: result.videoType,
+      videoTone: result.videoTone,
+      aspectRatio: result.aspectRatio,
+      targetDuration: result.targetDuration,
+      contentInstructions: result.contentInstructions,
     }));
+    setStep(1);
   };
 
-  const getScripts = (): ScriptVersion[] => {
-    if (!analysisResult?.scriptOptions) return [];
-    return analysisResult.scriptOptions.map((opt) => ({
-      id: opt.id,
-      title: `Option ${opt.id.replace('opt', '')}`,
-      text: opt.content
-    }));
+  const handleHookScriptComplete = (selectedHook: string, selectedScript: string) => {
+    if (!analysisResult) return;
+    
+    // Combine hook and script for the editor
+    const fullScript = `${selectedHook}\n\n${selectedScript}`;
+    setScript(fullScript);
+    
+    // Generate initial scenes based on the script
+    // In a real app, this would be another API call or more sophisticated logic
+    const initialScenes: Scene[] = [
+      {
+        id: "1",
+        index: 0,
+        description: selectedHook,
+        duration: 5,
+        narration: selectedHook,
+        movement: "static"
+      },
+      // Simple logic to split script into scenes for demo purposes
+      ...selectedScript.split('. ').slice(0, 4).map((sentence, idx) => ({
+        id: String(idx + 2),
+        index: idx + 1,
+        description: sentence,
+        duration: 5,
+        narration: sentence,
+        movement: "static"
+      }))
+    ];
+    
+    setScenes(initialScenes);
+    setStep(2);
   };
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-500" />
-      </div>
-    );
-  }
+  const handleScriptUpdate = (newScript: string, newScenes: Scene[]) => {
+    setScript(newScript);
+    setScenes(newScenes);
+    setStep(3);
+  };
+
+  const handleStyleUpdate = (newStyles: StyleOptions) => {
+    setStyleOptions(newStyles);
+    setStep(4);
+  };
+
+  const handleGenerationComplete = (url: string) => {
+    console.log("Video generated:", url);
+    toast({
+      title: "Success!",
+      description: "Your video has been generated successfully.",
+    });
+  };
 
   return (
-    <ErrorBoundary>
+    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-violet-900 text-white selection:bg-cyan-500/30">
       <Head>
-        <title>Revidify - Transform Videos with AI</title>
+        <title>Revidify - AI Video Generator</title>
+        <meta name="description" content="Transform any video into viral content with AI" />
+        <link rel="icon" href="/favicon.ico" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-gray-900">
-        <header className="border-b border-white/20 bg-neutral-900 backdrop-blur-md sticky top-0 z-20">
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-2">
-              <span className="font-bold text-2xl bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent font-['Outfit']">
-                revidify
-              </span>
-            </Link>
-
-            <div className="flex items-center gap-6">
-              {user && (
-                <>
-                  <TierBadge tier={userTier} size="sm" />
-                  <TokenBalanceDisplay />
-                  {isUserAdmin && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => router.push("/admin/users")}
-                      className="border-yellow-500/50 text-yellow-400 hover:bg-yellow-500/10"
-                    >
-                      <Crown className="h-4 w-4 mr-2" />
-                      Admin
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => router.push("/pricing")}
-                    className="border-purple-500/50 text-purple-400 hover:bg-purple-500/10"
-                  >
-                    <Crown className="h-4 w-4 mr-2" />
-                    Upgrade
-                  </Button>
-                </>
-              )}
-              
-              {user && (
-                <div className="flex items-center gap-2">
-                  <Link href="/projects">
-                    <Button variant="ghost" className="text-white hover:bg-white/10">
-                      My Projects
-                    </Button>
-                  </Link>
-                  <Link href="/profile">
-                    <Button variant="ghost" className="text-white hover:bg-white/10">
-                      <User className="h-4 w-4 mr-2" />
-                      Profile
-                    </Button>
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    onClick={handleLogout}
-                    className="text-red-300 hover:text-red-200 hover:bg-white/10"
-                  >
-                    <LogOut className="h-4 w-4 mr-2" />
-                    Logout
-                  </Button>
-                </div>
-              )}
+      {/* Navigation */}
+      <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-gray-900/80 backdrop-blur-md">
+        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+          <Link href="/" className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-purple-500 flex items-center justify-center">
+              <Sparkles className="w-5 h-5 text-white" />
             </div>
+            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">
+              Revidify
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-4">
+            <Link href="/projects">
+              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
+                <Layout className="w-4 h-4 mr-2" />
+                My Projects
+              </Button>
+            </Link>
+            
+            <ThemeSwitch />
+
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-8 w-8 rounded-full">
+                    <User className="h-5 w-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56" align="end" forceMount>
+                  <DropdownMenuItem>
+                    <Link href="/profile" className="flex w-full">
+                      Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleSignOut}>
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Link href="/auth/signin">
+                <Button variant="default" className="bg-cyan-500 hover:bg-cyan-600">
+                  Sign In
+                </Button>
+              </Link>
+            )}
           </div>
-        </header>
+        </div>
+      </nav>
 
-        <main className="container mx-auto px-4 py-12">
-          {currentStep === 1 && (
+      <main className="container mx-auto px-4 pt-24 pb-12">
+        {step === 0 && (
+          <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="text-center mb-12">
+              <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">
+                Transform Any Video<br />Into Viral Content
+              </h1>
+              <p className="text-xl text-gray-300 max-w-2xl mx-auto">
+                Paste a YouTube, Instagram, or TikTok URL. Our AI analyzes the content, 
+                writes a new viral script, and generates a fresh video in minutes.
+              </p>
+            </div>
             <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
-          )}
+          </div>
+        )}
 
-          {currentStep === 2 && analysisResult && (
-            <HookScriptSelector
-              originalScript={analysisResult.originalScript || ""}
-              hooks={getHooks()}
-              scripts={getScripts()}
-              selectedHook={selectedHookId}
-              selectedScript={selectedScriptId}
-              onHookSelect={handleHookSelect}
-              onScriptSelect={handleScriptSelect}
-              onGenerate={handleScriptGeneration}
-              videoConfig={{
-                platform: analysisResult.platform || "tiktok",
-                dimensions: analysisResult.aspectRatio || "9:16",
-                style: analysisResult.imageStyle || "cinematic",
-                type: analysisResult.videoType || "explainer",
-                tone: analysisResult.tone || "engaging",
-                duration: analysisResult.targetDuration || 60,
-              }}
+        {step === 1 && analysisResult && (
+          <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+             <HookScriptSelector
+              analysisResult={analysisResult}
+              onComplete={handleHookScriptComplete}
+              onBack={() => setStep(0)}
             />
-          )}
+          </div>
+        )}
 
-          {currentStep === 3 && selectedScriptId && analysisResult && (
+        {step === 2 && (
+          <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
             <ScriptEditor
-              projectId={analysisResult.projectId}
-              script={getScripts().find(s => s.id === selectedScriptId)?.text || ""}
-              scenes={analysisResult.scenes}
-              originalScript={analysisResult.originalScript}
-              aspectRatio={analysisResult.aspectRatio}
-              onConfirm={handleScenesComplete}
-              onBack={() => setCurrentStep(2)}
+              script={script}
+              scenes={scenes}
+              onConfirm={handleScriptUpdate}
+              onBack={() => setStep(1)}
+              originalScript={analysisResult?.originalScript}
+              aspectRatio={styleOptions.aspectRatio}
+              projectId={analysisResult?.projectId}
             />
-          )}
+          </div>
+        )}
 
-          {currentStep === 4 && editedScenes.length > 0 && (
+        {step === 3 && (
+          <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
             <StyleCustomizer
-              initialStyles={{
-                theme: "dark",
-                imageStyle: analysisResult?.imageStyle || "cinematic",
-                voiceId: "rachel",
-                voiceoverStyle: "professional",
-                music: "none",
-                transitionSpeed: 1,
-                musicVolume: 50,
-                captionStyle: "modern",
-                captionPosition: "bottom",
-                captionSize: "medium",
-                aspectRatio: analysisResult?.aspectRatio || "9:16",
-                stillMotion: "zoom-in",
-                transition: "fade",
-                captionSettings: {
-                  fontStyle: "clean-sans",
-                  fontSize: 24,
-                  fontWeight: "bold",
-                  fontColor: "#FFFFFF",
-                  position: "bottom",
-                  textShadow: { enabled: true, color: "#000000", blur: 4, offset: 2 },
-                  stroke: { enabled: true, color: "#000000", width: 2 }
-                }
-              }}
-              onConfirm={handleStylesComplete}
-              onBack={() => setCurrentStep(3)}
+              initialStyles={styleOptions}
+              onConfirm={handleStyleUpdate}
+              onBack={() => setStep(2)}
             />
-          )}
+          </div>
+        )}
 
-          {currentStep === 5 && finalStyles && editedScenes.length > 0 && (
+        {step === 4 && (
+          <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
             <VideoPreview
-              scenes={editedScenes}
-              styles={finalStyles}
-              aspectRatio={analysisResult?.aspectRatio || "9:16"}
-              onGenerateFinal={() => setCurrentStep(6)}
-              onEditScript={() => setCurrentStep(3)}
-              onEditVoiceMusic={() => setCurrentStep(4)}
-              onEditCaptions={() => setCurrentStep(4)}
-              onBack={() => setCurrentStep(4)}
+              scenes={scenes}
+              styles={styleOptions}
+              aspectRatio={styleOptions.aspectRatio || "9:16"}
+              onEditScript={() => setStep(2)}
+              onEditVoiceMusic={() => setStep(3)}
+              onEditCaptions={() => setStep(3)}
+              onGenerateFinal={() => setStep(5)}
+              onBack={() => setStep(3)}
             />
-          )}
+          </div>
+        )}
 
-          {currentStep === 6 && (
+        {step === 5 && analysisResult && (
+          <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
             <VideoGenerator
-              projectId={analysisResult?.projectId || ""}
-              onStartNew={() => {
-                setAnalysisResult(null);
-                setCurrentStep(1);
-              }}
+              projectId={analysisResult.projectId}
+              onStartNew={() => setStep(0)}
               onViewProjects={() => router.push("/projects")}
             />
-          )}
-        </main>
-
-        <footer className="fixed bottom-0 left-0 right-0 bg-neutral-900 backdrop-blur-sm border-t border-white/10 py-4 z-10">
-          <div className="container mx-auto px-4 text-center text-sm text-gray-400">
-            © 2025 Revidify. Transform videos with AI.
           </div>
-        </footer>
-      </div>
-    </ErrorBoundary>
+        )}
+      </main>
+    </div>
   );
 }

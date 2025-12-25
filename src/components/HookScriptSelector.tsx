@@ -1,285 +1,280 @@
 import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
-import { ChevronDown, ChevronUp, Clock, FileText } from "lucide-react";
-import type { Hook, ScriptVersion } from "@/types";
+import { Badge } from "@/components/ui/badge";
+import { Check, ChevronDown, ChevronUp, Sparkles, FileText, Eye } from "lucide-react";
+import type { VideoAnalysisResult, ScriptVersion } from "@/types";
 
 interface HookScriptSelectorProps {
-  originalScript: string;
-  hooks: Hook[];
-  scripts: ScriptVersion[];
-  selectedHook: string | null;
-  selectedScript: string | null;
-  onHookSelect: (hookId: string) => void;
-  onScriptSelect: (scriptId: string) => void;
-  onGenerate: () => void;
-  videoConfig: {
-    platform: string;
-    dimensions: string;
-    style: string;
-    type: string;
-    tone: string;
-    duration: number;
-  };
+  analysisResult: VideoAnalysisResult;
+  onComplete: (selectedHook: string, selectedScript: string) => void;
+  onBack: () => void;
 }
 
 export function HookScriptSelector({
-  originalScript,
-  hooks,
-  scripts,
-  selectedHook,
-  selectedScript,
-  onHookSelect,
-  onScriptSelect,
-  onGenerate,
-  videoConfig,
+  analysisResult,
+  onComplete,
+  onBack,
 }: HookScriptSelectorProps) {
-  const [showFullOriginal, setShowFullOriginal] = useState(false);
-  const [expandedScripts, setExpandedScripts] = useState<Set<string>>(new Set());
+  const [selectedHook, setSelectedHook] = useState<string>(analysisResult.hookOptions[0]);
+  const [selectedScript, setSelectedScript] = useState<string>(
+    analysisResult.scriptOptions[0].id
+  );
+  const [expandedOriginal, setExpandedOriginal] = useState(false);
+  const [expandedScripts, setExpandedScripts] = useState<Record<string, boolean>>({});
 
-  const toggleScriptExpansion = (scriptId: string) => {
-    const newExpanded = new Set(expandedScripts);
-    if (newExpanded.has(scriptId)) {
-      newExpanded.delete(scriptId);
-    } else {
-      newExpanded.add(scriptId);
-    }
-    setExpandedScripts(newExpanded);
+  const handleSubmit = () => {
+    const selectedScriptContent =
+      analysisResult.scriptOptions.find((s) => s.id === selectedScript)?.content || "";
+    onComplete(selectedHook, selectedScriptContent);
   };
 
-  const calculateReadTime = (text: string): string => {
-    const wordsPerMinute = 150;
-    const words = text.trim().split(/\s+/).length;
-    const minutes = words / wordsPerMinute;
-    if (minutes < 1) {
-      return `${Math.ceil(minutes * 60)}s`;
-    }
-    return `${Math.ceil(minutes)}m`;
+  const toggleScriptExpand = (scriptId: string) => {
+    setExpandedScripts((prev) => ({
+      ...prev,
+      [scriptId]: !prev[scriptId],
+    }));
   };
 
-  const getWordCount = (text: string): number => {
-    return text.trim().split(/\s+/).length;
-  };
-
-  const truncateText = (text: string, maxChars: number): string => {
-    if (text.length <= maxChars) return text;
-    return text.slice(0, maxChars) + "...";
-  };
+  const selectedScriptObj = analysisResult.scriptOptions.find(
+    (s) => s.id === selectedScript
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-950 via-blue-950 to-purple-900">
-      <div className="container mx-auto px-4 py-8 max-w-6xl">
-        {/* Header with Summary */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-4">Choose Your Hook & Script</h1>
-          <div className="flex flex-wrap gap-2 text-sm text-gray-300">
-            <span className="bg-white/10 px-3 py-1 rounded-full">Platform: {videoConfig.platform}</span>
-            <span className="bg-white/10 px-3 py-1 rounded-full">Dimensions: {videoConfig.dimensions}</span>
-            <span className="bg-white/10 px-3 py-1 rounded-full">Style: {videoConfig.style}</span>
-            <span className="bg-white/10 px-3 py-1 rounded-full">Type: {videoConfig.type}</span>
-            <span className="bg-white/10 px-3 py-1 rounded-full">Tone: {videoConfig.tone}</span>
-            <span className="bg-white/10 px-3 py-1 rounded-full">Duration: {videoConfig.duration}s</span>
+    <div className="space-y-8">
+      {/* Header Summary */}
+      <Card className="bg-white/10 backdrop-blur-md border-white/20">
+        <CardHeader>
+          <CardTitle className="text-white">Video Configuration</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-3 text-sm">
+            <Badge variant="outline" className="bg-white/10 text-white border-white/20">
+              Platform: {analysisResult.platform}
+            </Badge>
+            <Badge variant="outline" className="bg-white/10 text-white border-white/20">
+              Dimensions: {analysisResult.aspectRatio}
+            </Badge>
+            <Badge variant="outline" className="bg-white/10 text-white border-white/20">
+              Style: {analysisResult.imageStyle}
+            </Badge>
+            <Badge variant="outline" className="bg-white/10 text-white border-white/20">
+              Type: {analysisResult.videoType}
+            </Badge>
+            <Badge variant="outline" className="bg-white/10 text-white border-white/20">
+              Tone: {analysisResult.videoTone}
+            </Badge>
+            <Badge variant="outline" className="bg-white/10 text-white border-white/20">
+              Duration: {analysisResult.targetDuration}s
+            </Badge>
           </div>
-        </div>
+        </CardContent>
+      </Card>
 
-        {/* Tabs */}
-        <Tabs defaultValue="hook" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 bg-white/10">
-            <TabsTrigger value="original">Original</TabsTrigger>
-            <TabsTrigger value="hook">Hook</TabsTrigger>
-            <TabsTrigger value="script">New Script</TabsTrigger>
-          </TabsList>
+      {/* Tabs for Original, Hook, and Script */}
+      <Tabs defaultValue="hook" className="w-full">
+        <TabsList className="grid w-full grid-cols-3 bg-white/10 backdrop-blur-md border border-white/20">
+          <TabsTrigger
+            value="original"
+            className="data-[state=active]:bg-cyan-400/20 data-[state=active]:text-white"
+          >
+            <FileText className="w-4 h-4 mr-2" />
+            Original
+          </TabsTrigger>
+          <TabsTrigger
+            value="hook"
+            className="data-[state=active]:bg-cyan-400/20 data-[state=active]:text-white"
+          >
+            <Sparkles className="w-4 h-4 mr-2" />
+            Hook
+          </TabsTrigger>
+          <TabsTrigger
+            value="script"
+            className="data-[state=active]:bg-cyan-400/20 data-[state=active]:text-white"
+          >
+            <Eye className="w-4 h-4 mr-2" />
+            New Script
+          </TabsTrigger>
+        </TabsList>
 
-          {/* Original Script Tab */}
-          <TabsContent value="original" className="space-y-4">
-            <Card className="bg-white/5 border-white/10">
-              <CardHeader>
-                <CardTitle className="text-white">Original Script</CardTitle>
-                <CardDescription className="text-gray-300">
-                  The transcription from your source video
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="bg-black/20 rounded-lg p-4 text-white">
-                  {showFullOriginal ? (
-                    <div className="whitespace-pre-wrap max-h-96 overflow-y-auto">
-                      {originalScript}
-                    </div>
-                  ) : (
-                    <div>
-                      {truncateText(originalScript, 100)}
-                    </div>
-                  )}
-                  <Button
-                    variant="link"
-                    className="text-cyan-400 hover:text-cyan-300 mt-2 p-0"
-                    onClick={() => setShowFullOriginal(!showFullOriginal)}
+        {/* Original Script Tab */}
+        <TabsContent value="original" className="mt-6">
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white">Original Script</CardTitle>
+              <CardDescription className="text-white/70">
+                The transcription from your source video
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="bg-white/5 rounded-lg p-4 border border-white/10">
+                <p className="text-white/90 leading-relaxed">
+                  {expandedOriginal
+                    ? analysisResult.originalScript
+                    : `${analysisResult.originalScript.slice(0, 100)}...`}
+                </p>
+                {analysisResult.originalScript.length > 100 && (
+                  <button
+                    onClick={() => setExpandedOriginal(!expandedOriginal)}
+                    className="mt-3 text-cyan-400 hover:text-cyan-300 text-sm font-medium flex items-center gap-1"
                   >
-                    {showFullOriginal ? (
+                    {expandedOriginal ? (
                       <>
-                        <ChevronUp className="w-4 h-4 mr-1" />
-                        Show less
+                        Show less <ChevronUp className="w-4 h-4" />
                       </>
                     ) : (
                       <>
-                        <ChevronDown className="w-4 h-4 mr-1" />
-                        View full script
+                        View full script <ChevronDown className="w-4 h-4" />
                       </>
                     )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                  </button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-          {/* Hook Selection Tab */}
-          <TabsContent value="hook" className="space-y-4">
-            <Card className="bg-white/5 border-white/10">
-              <CardHeader>
-                <CardTitle className="text-white">Choose Your Hook</CardTitle>
-                <CardDescription className="text-gray-300">
-                  Select the opening hook for your video. Great hooks capture attention in the first 3 seconds.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RadioGroup value={selectedHook || ""} onValueChange={onHookSelect}>
-                  <div className="space-y-3">
-                    {hooks.map((hook) => (
-                      <div
-                        key={hook.id}
-                        className={`flex items-start space-x-3 p-4 rounded-lg border-2 transition-all cursor-pointer ${
-                          selectedHook === hook.id
-                            ? "border-cyan-400 bg-cyan-400/10"
-                            : "border-white/10 bg-black/20 hover:border-white/20"
-                        }`}
-                        onClick={() => onHookSelect(hook.id)}
+        {/* Hook Selection Tab */}
+        <TabsContent value="hook" className="mt-6">
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white">Choose Your Hook</CardTitle>
+              <CardDescription className="text-white/70">
+                Select the opening hook for your video. Great hooks capture attention in the
+                first 3 seconds.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4">
+                {analysisResult.hookOptions.map((hook, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedHook(hook)}
+                    className={`text-left p-4 rounded-lg border-2 transition-all ${
+                      selectedHook === hook
+                        ? "border-cyan-400 bg-cyan-400/20 ring-2 ring-cyan-400/50"
+                        : "border-white/20 bg-white/5 hover:border-white/40"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-white leading-relaxed flex-1">{hook}</p>
+                      {selectedHook === hook && (
+                        <div className="flex-shrink-0 w-6 h-6 bg-cyan-400 rounded-full flex items-center justify-center">
+                          <Check className="w-4 h-4 text-white" />
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Script Selection Tab */}
+        <TabsContent value="script" className="mt-6">
+          <Card className="bg-white/10 backdrop-blur-md border-white/20">
+            <CardHeader>
+              <CardTitle className="text-white">Choose Your Script</CardTitle>
+              <CardDescription className="text-white/70">
+                Select the full script for your video. Each version has a different approach.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid gap-4">
+                {analysisResult.scriptOptions.map((script) => {
+                  const isExpanded = expandedScripts[script.id];
+                  const isSelected = selectedScript === script.id;
+
+                  return (
+                    <div
+                      key={script.id}
+                      className={`rounded-lg border-2 transition-all ${
+                        isSelected
+                          ? "border-cyan-400 bg-cyan-400/20 ring-2 ring-cyan-400/50"
+                          : "border-white/20 bg-white/5"
+                      }`}
+                    >
+                      <button
+                        onClick={() => setSelectedScript(script.id)}
+                        className="w-full text-left p-4"
                       >
-                        <RadioGroupItem value={hook.id} id={hook.id} className="mt-1" />
-                        <Label
-                          htmlFor={hook.id}
-                          className="flex-1 text-white cursor-pointer leading-relaxed"
-                        >
-                          {hook.text}
-                        </Label>
-                      </div>
-                    ))}
-                  </div>
-                </RadioGroup>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          {/* Script Selection Tab */}
-          <TabsContent value="script" className="space-y-4">
-            <Card className="bg-white/5 border-white/10">
-              <CardHeader>
-                <CardTitle className="text-white">Choose Your Script</CardTitle>
-                <CardDescription className="text-gray-300">
-                  Select the full script for your video. Each version has a different approach.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RadioGroup value={selectedScript || ""} onValueChange={onScriptSelect}>
-                  <div className="space-y-3">
-                    {scripts.map((script) => {
-                      const isExpanded = expandedScripts.has(script.id);
-                      const wordCount = getWordCount(script.text);
-                      const readTime = calculateReadTime(script.text);
-
-                      return (
-                        <div
-                          key={script.id}
-                          className={`p-4 rounded-lg border-2 transition-all ${
-                            selectedScript === script.id
-                              ? "border-cyan-400 bg-cyan-400/10"
-                              : "border-white/10 bg-black/20 hover:border-white/20"
-                          }`}
-                        >
-                          <div className="flex items-start space-x-3">
-                            <RadioGroupItem
-                              value={script.id}
-                              id={script.id}
-                              className="mt-1"
-                              onClick={() => onScriptSelect(script.id)}
-                            />
-                            <div className="flex-1">
-                              <Label
-                                htmlFor={script.id}
-                                className="text-white cursor-pointer block mb-2 font-semibold"
-                                onClick={() => onScriptSelect(script.id)}
-                              >
-                                {script.title}
-                              </Label>
-                              <div className="flex items-center gap-4 text-sm text-gray-400 mb-3">
-                                <span className="flex items-center gap-1">
-                                  <FileText className="w-4 h-4" />
-                                  {wordCount} words
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <Clock className="w-4 h-4" />
-                                  {readTime} read
-                                </span>
-                              </div>
-                              <div className="text-white leading-relaxed">
-                                {isExpanded ? (
-                                  <div className="whitespace-pre-wrap">
-                                    {script.text}
-                                  </div>
-                                ) : (
-                                  <div>
-                                    {truncateText(script.text, 150)}
-                                  </div>
-                                )}
-                                <Button
-                                  variant="link"
-                                  className="text-cyan-400 hover:text-cyan-300 mt-2 p-0"
-                                  onClick={() => toggleScriptExpansion(script.id)}
-                                >
-                                  {isExpanded ? (
-                                    <>
-                                      <ChevronUp className="w-4 h-4 mr-1" />
-                                      Show less
-                                    </>
-                                  ) : (
-                                    <>
-                                      <ChevronDown className="w-4 h-4 mr-1" />
-                                      Read full script
-                                    </>
-                                  )}
-                                </Button>
+                        <div className="flex items-start justify-between gap-3 mb-2">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-3 mb-2">
+                              <h4 className="text-white font-semibold">
+                                Script Version {script.id.replace("opt", "")}
+                              </h4>
+                              <div className="flex gap-2 text-xs">
+                                <Badge variant="outline" className="bg-white/10 text-white/70 border-white/20">
+                                  {script.wordCount} words
+                                </Badge>
+                                <Badge variant="outline" className="bg-white/10 text-white/70 border-white/20">
+                                  ~{script.readTime}s read
+                                </Badge>
                               </div>
                             </div>
+                            <p className="text-white/90 leading-relaxed">
+                              {isExpanded
+                                ? script.content
+                                : `${script.content.slice(0, 150)}...`}
+                            </p>
                           </div>
+                          {isSelected && (
+                            <div className="flex-shrink-0 w-6 h-6 bg-cyan-400 rounded-full flex items-center justify-center">
+                              <Check className="w-4 h-4 text-white" />
+                            </div>
+                          )}
                         </div>
-                      );
-                    })}
-                  </div>
-                </RadioGroup>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+                      </button>
+                      {script.content.length > 150 && (
+                        <button
+                          onClick={() => toggleScriptExpand(script.id)}
+                          className="px-4 pb-4 text-cyan-400 hover:text-cyan-300 text-sm font-medium flex items-center gap-1"
+                        >
+                          {isExpanded ? (
+                            <>
+                              Show less <ChevronUp className="w-4 h-4" />
+                            </>
+                          ) : (
+                            <>
+                              Read full script <ChevronDown className="w-4 h-4" />
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
-        {/* Generate Button */}
-        <div className="mt-8 flex justify-center">
+      {/* Action Buttons */}
+      <div className="flex justify-between items-center">
+        <Button
+          variant="outline"
+          onClick={onBack}
+          className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+        >
+          Back to Configuration
+        </Button>
+        <div className="text-right">
+          <p className="text-sm text-white/70 mb-2">
+            Selected: Hook {analysisResult.hookOptions.indexOf(selectedHook) + 1} + Script{" "}
+            {selectedScriptObj?.id.replace("opt", "")}
+          </p>
           <Button
+            onClick={handleSubmit}
+            className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white font-semibold"
             size="lg"
-            className="bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white px-8 py-6 text-lg font-semibold"
-            onClick={onGenerate}
-            disabled={!selectedHook || !selectedScript}
           >
             Generate Script & Scenes
           </Button>
         </div>
-
-        {(!selectedHook || !selectedScript) && (
-          <p className="text-center text-gray-400 mt-4 text-sm">
-            Please select both a hook and a script to continue
-          </p>
-        )}
       </div>
     </div>
   );

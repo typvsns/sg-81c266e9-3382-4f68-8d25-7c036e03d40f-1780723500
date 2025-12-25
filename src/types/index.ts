@@ -56,13 +56,14 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
 
 export interface Hook {
   id: string;
-  text: string;
+  content: string;
 }
 
 export interface ScriptVersion {
   id: string;
-  title: string;
-  text: string;
+  content: string;
+  wordCount: number;
+  readTime: number;
 }
 
 export interface VideoMetadata {
@@ -263,20 +264,22 @@ export interface VideoAnalysisResult {
   projectId: string;
   platform: Platform;
   videoUrl: string;
-  transcript?: string;
-  originalScript?: string;
+  transcript: string;
+  originalScript: string;
   duration: number;
   generatedScript: string;
   scenes: Scene[];
-  aspectRatio: AspectRatio;
-  imageStyle?: ImageStyle;
-  videoType?: VideoType;
-  videoTone?: VideoTone;
-  tone?: VideoTone;
-  targetDuration?: number;
-  contentInstructions?: string;
-  hookOptions?: string[];
-  scriptOptions?: ScriptOption[];
+  aspectRatio: "16:9" | "9:16" | "1:1";
+  imageStyle: ImageStyle;
+  videoType: VideoType;
+  videoTone: VideoTone;
+  tone: string;
+  targetDuration: number;
+  contentInstructions: string;
+  hookOptions: string[];
+  scriptOptions: ScriptVersion[];
+  selectedHook?: string;
+  selectedScript?: string;
   metadata?: {
     title?: string;
     description?: string;
