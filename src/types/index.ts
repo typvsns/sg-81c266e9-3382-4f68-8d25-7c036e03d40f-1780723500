@@ -248,3 +248,38 @@ export interface VideoExportSpecs {
   fileSize?: string;
   duration?: string;
 }
+
+export interface TokenCost {
+  action: string;
+  cost: number;
+  type: "video" | "token";
+}
+
+export const TOKEN_COSTS = {
+  NEW_VIDEO: { action: "create_video", cost: 1, type: "video" as const },
+  IMAGE_REGEN_FREE: { action: "image_regen_first", cost: 0, type: "token" as const },
+  IMAGE_REGEN: { action: "image_regen", cost: 5, type: "token" as const },
+  ANIMATION_5S: { action: "animation_5s", cost: 30, type: "token" as const },
+  ANIMATION_10S: { action: "animation_10s", cost: 60, type: "token" as const },
+  VOICEOVER_REGEN: { action: "voiceover_regen", cost: 15, type: "token" as const },
+  TRANSLATE: { action: "translate", cost: 2, type: "token" as const },
+} as const;
+
+export interface UserBalance {
+  videos: number;
+  tokens: number;
+  videosRollover: number;
+  tokensRollover: number;
+}
+
+export interface TokenTransaction {
+  id: string;
+  userId: string;
+  action: string;
+  cost: number;
+  type: "video" | "token";
+  balanceBefore: number;
+  balanceAfter: number;
+  metadata?: Record<string, unknown>;
+  createdAt: string;
+}
