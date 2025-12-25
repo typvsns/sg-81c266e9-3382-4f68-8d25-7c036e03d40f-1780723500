@@ -44,47 +44,112 @@ function extractVideoId(url: string): string | null {
 
 async function fetchYouTubeTranscript(videoId: string): Promise<string | null> {
   try {
-    console.log("📝 Attempting to fetch YouTube captions...");
+    console.log("📝 Attempting to fetch YouTube captions via Transcript API...");
     
-    // Try to get captions using youtube-transcript library via external API
-    // Note: This requires the youtube-transcript npm package or a similar service
-    const response = await fetch(`https://www.youtube.com/watch?v=${videoId}`);
-    const html = await response.text();
+    // Use YouTube's internal timedtext API to fetch captions
+    // This is more reliable than HTML scraping
+    const languages = ['en', 'en-US', 'en-GB']; // Try English variants first
     
-    // Check if captions are available by looking for caption tracks in the page
-    const captionMatch = html.match(/"captionTracks":\[([^\]]+)\]/);
-    
-    if (captionMatch) {
-      console.log("✅ YouTube captions found");
-      // Extract caption URL
-      const captionData = captionMatch[0];
-      const urlMatch = captionData.match(/"baseUrl":"([^"]+)"/);
-      
-      if (urlMatch) {
-        const captionUrl = urlMatch[1].replace(/\\u0026/g, '&');
-        console.log("📥 Downloading caption file...");
+    for (const lang of languages) {
+      try {
+        const captionUrl = `https://www.youtube.com/api/timedtext?lang=${lang}&v=${videoId}`;
+        console.log(`🌐 Trying language: ${lang}`);
         
-        const captionResponse = await fetch(captionUrl);
-        const captionXml = await captionResponse.text();
+        const response = await fetch(captionUrl);
         
-        // Parse XML captions and extract text
-        const textMatches = captionXml.matchAll(/<text[^>]*>([^<]+)<\/text>/g);
-        const transcript = Array.from(textMatches)
-          .map(match => match[1])
-          .map(text => text.replace(/&amp;#39;/g, "'").replace(/&amp;quot;/g, '"').replace(/&amp;/g, '&'))
-          .join(' ');
-        
-        if (transcript && transcript.length > 0) {
-          console.log("✅ Transcript extracted successfully:", transcript.length, "characters");
-          return transcript;
+        if (response.ok) {
+          const xmlText = await response.text();
+          
+          // Check if we got valid XML content (not an error page)
+          if (xmlText && xmlText.includes('<transcript>')) {
+            console.log(`✅ Found captions in language: ${lang}`);
+            
+            // Parse XML and extract text content
+            const textMatches = xmlText.matchAll(/<text[^>]*>([^<]+)<\/text>/g);
+            const transcript = Array.from(textMatches)
+              .map(match => {
+                // Decode HTML entities
+                let text = match[1];
+                text = text.replace(/&amp;#39;/g, "'");
+                text = text.replace(/&amp;quot;/g, '"');
+                text = text.replace(/&amp;/g, '&');
+                text = text.replace(/&#39;/g, "'");
+                text = text.replace(/&quot;/g, '"');
+                text = text.replace(/&lt;/g, '<');
+                text = text.replace(/&gt;/g, '>');
+                return text;
+              })
+              .join(' ')
+              .trim();
+            
+            if (transcript && transcript.length > 100) {
+              console.log(`✅ Transcript extracted successfully: ${transcript.length} characters`);
+              return transcript;
+            }
+          }
         }
+      } catch (langError) {
+        console.log(`⚠️ Failed for language ${lang}, trying next...`);
+        continue;
       }
     }
     
-    console.log("⚠️ No captions available for this video");
+    // If English didn't work, try to get available caption tracks
+    console.log("🔍 Checking for any available caption languages...");
+    try {
+      const videoPageUrl = `https://www.youtube.com/watch?v=${videoId}`;
+      const pageResponse = await fetch(videoPageUrl);
+      const html = await pageResponse.text();
+      
+      // Extract available caption track languages
+      const captionTracksMatch = html.match(/"captionTracks":\[(.*?)\]/);
+      
+      if (captionTracksMatch) {
+        const captionTracks = captionTracksMatch[1];
+        const langCodeMatch = captionTracks.match(/"languageCode":"([^"]+)"/);
+        
+        if (langCodeMatch) {
+          const availableLang = langCodeMatch[1];
+          console.log(`🌍 Found available language: ${availableLang}`);
+          
+          const captionUrl = `https://www.youtube.com/api/timedtext?lang=${availableLang}&v=${videoId}`;
+          const response = await fetch(captionUrl);
+          
+          if (response.ok) {
+            const xmlText = await response.text();
+            
+            if (xmlText && xmlText.includes('<transcript>')) {
+              const textMatches = xmlText.matchAll(/<text[^>]*>([^<]+)<\/text>/g);
+              const transcript = Array.from(textMatches)
+                .map(match => {
+                  let text = match[1];
+                  text = text.replace(/&amp;#39;/g, "'");
+                  text = text.replace(/&amp;quot;/g, '"');
+                  text = text.replace(/&amp;/g, '&');
+                  text = text.replace(/&#39;/g, "'");
+                  text = text.replace(/&quot;/g, '"');
+                  return text;
+                })
+                .join(' ')
+                .trim();
+              
+              if (transcript && transcript.length > 100) {
+                console.log(`✅ Transcript extracted in ${availableLang}: ${transcript.length} characters`);
+                return transcript;
+              }
+            }
+          }
+        }
+      }
+    } catch (fallbackError) {
+      console.log("⚠️ Fallback caption detection also failed");
+    }
+    
+    console.log("❌ No captions/transcript available for this video");
+    console.log("ℹ️  This video may not have captions enabled or they're auto-generated and disabled");
     return null;
   } catch (error) {
-    console.warn("⚠️ Failed to fetch YouTube transcript:", error);
+    console.error("❌ Failed to fetch YouTube transcript:", error);
     return null;
   }
 }
