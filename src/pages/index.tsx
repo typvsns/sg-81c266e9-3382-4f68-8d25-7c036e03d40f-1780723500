@@ -3,9 +3,9 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import { Button } from "@/components/ui/button";
-import VideoUrlInput from "@/components/VideoUrlInput";
-import HookScriptSelector from "@/components/HookScriptSelector";
-import ScriptEditor from "@/components/ScriptEditor";
+import { VideoUrlInput } from "@/components/VideoUrlInput";
+import { HookScriptSelector } from "@/components/HookScriptSelector";
+import { ScriptEditor } from "@/components/ScriptEditor";
 import StyleCustomizer from "@/components/StyleCustomizer";
 import VideoPreview from "@/components/VideoPreview";
 import VideoGenerator from "@/components/VideoGenerator";
@@ -58,7 +58,7 @@ export default function Home() {
     setCurrentStep(3);
   };
 
-  const handleScenesComplete = (scenes: Scene[]) => {
+  const handleScenesComplete = (script: string, scenes: Scene[]) => {
     setEditedScenes(scenes);
     setCurrentStep(4);
   };
@@ -133,8 +133,15 @@ export default function Home() {
 
           {currentStep === 2 && analysisResult && (
             <HookScriptSelector
-              hooks={analysisResult.hookOptions || []}
-              scripts={analysisResult.scriptOptions || []}
+              platform={analysisResult.platform || "tiktok"}
+              aspectRatio={analysisResult.aspectRatio || "9:16"}
+              imageStyle={analysisResult.imageStyle || "cinematic"}
+              videoType={analysisResult.videoType || "explainer"}
+              videoTone={analysisResult.tone || "engaging"}
+              targetDuration={analysisResult.targetDuration || 60}
+              originalScript={analysisResult.originalScript || ""}
+              hookOptions={analysisResult.hookOptions || []}
+              scriptOptions={analysisResult.scriptOptions || []}
               onConfirm={handleHookScriptSelection}
               onBack={() => setCurrentStep(1)}
             />
@@ -143,9 +150,11 @@ export default function Home() {
           {currentStep === 3 && selectedHookScript && analysisResult && (
             <ScriptEditor
               projectId={analysisResult.projectId}
-              initialScript={selectedHookScript.script}
+              script={selectedHookScript.script}
               scenes={analysisResult.scenes}
-              onComplete={handleScenesComplete}
+              originalScript={analysisResult.originalScript}
+              aspectRatio={analysisResult.aspectRatio}
+              onConfirm={handleScenesComplete}
               onBack={() => setCurrentStep(2)}
             />
           )}
@@ -166,6 +175,15 @@ export default function Home() {
                 aspectRatio: analysisResult?.aspectRatio || "9:16",
                 stillMotion: "zoom-in",
                 transition: "fade",
+                captionSettings: {
+                  fontStyle: "clean-sans",
+                  fontSize: 24,
+                  fontWeight: "bold",
+                  fontColor: "#FFFFFF",
+                  position: "bottom",
+                  textShadow: { enabled: true, color: "#000000", blur: 4, offset: 2 },
+                  stroke: { enabled: true, color: "#000000", width: 2 }
+                }
               }}
               onConfirm={handleStylesComplete}
               onBack={() => setCurrentStep(3)}
@@ -176,20 +194,23 @@ export default function Home() {
             <VideoPreview
               scenes={editedScenes}
               styles={finalStyles}
-              onGenerate={handlePreviewComplete}
+              aspectRatio={analysisResult?.aspectRatio || "9:16"}
+              onGenerateFinal={() => setCurrentStep(6)}
               onEditScript={() => setCurrentStep(3)}
-              onEditStyles={() => setCurrentStep(4)}
+              onEditVoiceMusic={() => setCurrentStep(4)}
+              onEditCaptions={() => setCurrentStep(4)}
               onBack={() => setCurrentStep(4)}
             />
           )}
 
-          {currentStep === 6 && previewVideoUrl && (
+          {currentStep === 6 && (
             <VideoGenerator
-              previewUrl={previewVideoUrl}
               projectId={analysisResult?.projectId || ""}
-              onComplete={() => {
-                router.push("/projects");
+              onStartNew={() => {
+                setAnalysisResult(null);
+                setCurrentStep(1);
               }}
+              onViewProjects={() => router.push("/projects")}
             />
           )}
         </main>

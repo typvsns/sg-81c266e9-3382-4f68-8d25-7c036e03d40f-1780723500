@@ -23,7 +23,7 @@ export function getErrorMessage(
   errorType: keyof typeof ERROR_MESSAGES,
   params?: Record<string, string | number>
 ): string {
-  let message = ERROR_MESSAGES[errorType];
+  let message: string = ERROR_MESSAGES[errorType];
   
   if (params) {
     Object.entries(params).forEach(([key, value]) => {

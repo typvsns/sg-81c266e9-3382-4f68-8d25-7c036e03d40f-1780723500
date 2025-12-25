@@ -940,7 +940,11 @@ export function ScriptEditor({
           </Tabs>
 
           <div className="flex gap-3 pt-4 border-t">
-            <Button onClick={onBack} variant="outline" className="flex-1">
+            <Button
+              onClick={onBack}
+              variant="outline"
+              className="flex-1"
+            >
               ← Back to Script Selection
             </Button>
             <Button
@@ -956,7 +960,8 @@ export function ScriptEditor({
       <TokenApprovalDialog
         open={showTokenApproval}
         onOpenChange={setShowTokenApproval}
-        sceneCount={scenesWithoutImages.length}
+        tokenCost={scenesWithoutImages.length * 5}
+        actionDescription={`Generate images for ${scenesWithoutImages.length} scenes`}
         onApprove={handleTokenApproval}
         onCancel={() => setShowTokenApproval(false)}
       />
