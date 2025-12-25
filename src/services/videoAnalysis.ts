@@ -32,12 +32,14 @@ export async function analyzeVideo({
 
     const videoData = await fetchResponse.json();
     console.log("✅ Video data fetched successfully");
-    console.log("📊 Video metadata:", {
+    console.log("📊 FULL Video Data Response:", videoData);
+    console.log("📊 Video metadata summary:", {
       title: videoData.title,
       hasVideoUrl: !!videoData.videoUrl,
       hasTranscript: !!videoData.transcript,
       hasDescription: !!videoData.description,
-      durationSeconds: videoData.durationSeconds
+      durationSeconds: videoData.durationSeconds,
+      transcriptDebug: videoData.transcriptDebug || "NOT PROVIDED"
     });
 
     // Step 2: Try to get transcript from platform FIRST (PRIMARY METHOD)
