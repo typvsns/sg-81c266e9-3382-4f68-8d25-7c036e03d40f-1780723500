@@ -113,15 +113,15 @@ export async function updateProjectAnalysis(
 
   if (updateError) throw updateError;
 
-  // Fetch updated project separately
+  // Fetch updated project separately using maybeSingle to handle RLS gracefully
   const { data, error: selectError } = await supabase
     .from("video_projects")
     .select("*")
     .eq("id", projectId)
-    .single();
+    .maybeSingle();
 
   if (selectError) throw selectError;
-  if (!data) throw new Error("Project not found after update");
+  if (!data) throw new Error("Project not found after update - check RLS policies");
 
   return rowToProject(data);
 }
@@ -135,15 +135,15 @@ export async function updateProjectScript(projectId: string, script: string): Pr
 
   if (updateError) throw updateError;
 
-  // Fetch updated project separately
+  // Fetch updated project separately using maybeSingle to handle RLS gracefully
   const { data, error: selectError } = await supabase
     .from("video_projects")
     .select("*")
     .eq("id", projectId)
-    .single();
+    .maybeSingle();
 
   if (selectError) throw selectError;
-  if (!data) throw new Error("Project not found after update");
+  if (!data) throw new Error("Project not found after update - check RLS policies");
 
   return rowToProject(data);
 }
@@ -227,15 +227,16 @@ export async function updateProject(
       }
 
       // Now fetch the updated project in a completely separate query
+      // Use maybeSingle() instead of single() to handle RLS policies gracefully
       const { data, error: selectError } = await supabase
         .from("video_projects")
         .select("*")
         .eq("id", projectId)
-        .single();
+        .maybeSingle();
 
       if (selectError) throw selectError;
       if (!data) {
-        throw new Error("Project not found after update");
+        throw new Error("Project not found after update - this may be due to RLS policies blocking the SELECT");
       }
 
       return rowToProject(data);
@@ -258,7 +259,7 @@ export async function getProject(
       .from("video_projects")
       .select("*")
       .eq("id", projectId)
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
     if (!data) throw new Error("Project not found");
@@ -323,7 +324,7 @@ export async function duplicateProject(projectId: string): Promise<VideoProject>
       .from("video_projects")
       .select("*")
       .eq("id", projectId)
-      .single();
+      .maybeSingle();
 
     if (fetchError) throw fetchError;
     if (!originalProject) throw new Error("Project not found");
