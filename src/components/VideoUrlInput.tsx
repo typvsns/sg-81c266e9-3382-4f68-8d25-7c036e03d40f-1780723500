@@ -185,7 +185,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   const [canGenerate, setCanGenerate] = useState(true);
   const { toast } = useToast();
 
-  // Check user tier on mount
   useEffect(() => {
     async function checkTier() {
       const tier = await getUserTier();
@@ -197,7 +196,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   }, []);
 
   const detectPlatform = (url: string): Platform => {
-    if (url.includes("youtube.com/shorts") || url.includes("youtu.be")) return "youtube-shorts";
+    if (url.includes("youtube.com/shorts") || url.includes("youtu.be/shorts")) return "youtube-shorts";
     if (url.includes("youtube.com") || url.includes("youtu.be")) return "youtube";
     if (url.includes("instagram.com")) return "instagram";
     if (url.includes("tiktok.com")) return "tiktok";
@@ -213,7 +212,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   };
 
   const handleAnalyze = async () => {
-    // Check if user can generate video before starting analysis
     const canGen = await canGenerateVideo();
     if (!canGen) {
       setShowUpgradePrompt(true);
@@ -304,6 +302,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         platform,
         videoUrl: url.trim(),
         transcript: analysis.originalScript || "",
+        originalScript: analysis.originalScript || "",
         duration: Number(analysis.metadata?.duration || 0),
         generatedScript: analysis.generatedScript || "",
         scenes: [],
@@ -311,6 +310,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         imageStyle,
         videoType,
         videoTone,
+        tone: videoTone,
         targetDuration,
         contentInstructions,
         hookOptions,
@@ -433,7 +433,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         currentTier={userTier}
       />
 
-      {/* Show tier badge and limit warning if approaching limit */}
       {!canGenerate && (
         <Alert className="mb-6 border-yellow-500/50 bg-yellow-500/10">
           <Crown className="h-4 w-4 text-yellow-500" />
@@ -451,7 +450,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
       <div className="space-y-8">
         <form onSubmit={handleSubmit} className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
-          {/* Platform Selection */}
           <div className="mb-8">
             <label className="block text-sm font-medium text-white mb-3">
               Select Platform
@@ -483,7 +481,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             </div>
           </div>
 
-          {/* URL Input */}
           <div className="mb-8">
             <label className="block text-sm font-medium text-white mb-3">
               Video URL
@@ -496,11 +493,10 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
               className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
             />
             <p className="text-xs text-cyan-200 mt-2">
-              Videos longer than 5 minutes will be automatically summarized to fit within the 5-minute maximum output length.
+              💡 Videos longer than 5 minutes will be automatically summarized to fit within the 5-minute maximum output length.
             </p>
           </div>
 
-          {/* Aspect Ratio */}
           <div className="mb-8">
             <label className="block text-sm font-medium text-white mb-3">
               Video Dimensions
@@ -528,7 +524,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             </div>
           </div>
 
-          {/* Visual Aesthetic Selection */}
           <div className="mb-8">
             <label className="block text-sm font-medium text-white mb-3">
               Visual Aesthetic for Generated Scenes
@@ -573,7 +568,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             </div>
           </div>
 
-          {/* Video Type Selection */}
           <div className="mb-8">
             <label className="block text-sm font-medium text-white mb-3">
               Video Type
@@ -597,7 +591,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             </div>
           </div>
 
-          {/* Video Content Instructions */}
           <div className="mb-8">
             <label className="block text-sm font-medium text-white mb-3">
               Video Content Instructions
@@ -618,13 +611,11 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             </div>
           </div>
 
-          {/* Tone & Duration */}
           <div className="mb-8">
             <label className="block text-sm font-medium text-white mb-3">
               Tone & Duration
             </label>
             
-            {/* Tone Selector */}
             <div className="mb-4">
               <p className="text-sm text-white/80 mb-2">Select the tone of your new video:</p>
               <div className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3">
@@ -646,7 +637,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
               </div>
             </div>
 
-            {/* Duration Selector */}
             <div>
               <p className="text-sm text-white/80 mb-2">Target Duration:</p>
               <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
@@ -668,11 +658,10 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
             </div>
           </div>
 
-          {/* Analyze Button */}
           <Button
             type="submit"
             disabled={!url.trim() || isAnalyzing}
-            className="w-full bg-brand-primary hover:bg-brand-primary-hover text-white font-semibold"
+            className="w-full bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white font-semibold"
             size="lg"
           >
             {isAnalyzing ? (

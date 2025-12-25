@@ -14,7 +14,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { supabase } from "@/integrations/supabase/client";
 import { User, LogOut, Crown } from "lucide-react";
 import { signOut } from "@/services/authService";
-import type { VideoAnalysisResult, StyleOptions, HookScriptSelection, Scene } from "@/types";
+import type { VideoAnalysisResult, StyleOptions, HookScriptSelection, Scene, Hook, ScriptVersion } from "@/types";
 import { ERROR_MESSAGES } from "@/lib/errorMessages";
 import { TierBadge } from "@/components/TierBadge";
 import { getUserTier, isAdmin } from "@/services/tokenService";
@@ -29,7 +29,8 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   const [analysisResult, setAnalysisResult] = useState<VideoAnalysisResult | null>(null);
-  const [selectedHookScript, setSelectedHookScript] = useState<HookScriptSelection | null>(null);
+  const [selectedHookId, setSelectedHookId] = useState<string | null>(null);
+  const [selectedScriptId, setSelectedScriptId] = useState<string | null>(null);
   const [editedScenes, setEditedScenes] = useState<Scene[]>([]);
   const [finalStyles, setFinalStyles] = useState<StyleOptions | null>(null);
   const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
@@ -62,9 +63,20 @@ export default function Home() {
     setCurrentStep(2);
   };
 
-  const handleHookScriptSelection = (selection: HookScriptSelection) => {
-    setSelectedHookScript(selection);
-    setCurrentStep(3);
+  const handleHookSelect = (hookId: string) => {
+    setSelectedHookId(hookId);
+  };
+
+  const handleScriptSelect = (scriptId: string) => {
+    setSelectedScriptId(scriptId);
+  };
+
+  const handleScriptGeneration = () => {
+    if (selectedHookId && selectedScriptId && analysisResult) {
+      // In a real implementation, we would combine the hook and script here
+      // and update the scenes accordingly. For now, we'll proceed to the scene editor.
+      setCurrentStep(3);
+    }
   };
 
   const handleScenesComplete = (script: string, scenes: Scene[]) => {
@@ -80,6 +92,24 @@ export default function Home() {
   const handlePreviewComplete = (videoUrl: string) => {
     setPreviewVideoUrl(videoUrl);
     setCurrentStep(6);
+  };
+
+  // Helper to transform strings to Hooks/Scripts for the component
+  const getHooks = (): Hook[] => {
+    if (!analysisResult?.hookOptions) return [];
+    return analysisResult.hookOptions.map((text, index) => ({
+      id: `hook-${index}`,
+      text
+    }));
+  };
+
+  const getScripts = (): ScriptVersion[] => {
+    if (!analysisResult?.scriptOptions) return [];
+    return analysisResult.scriptOptions.map((opt) => ({
+      id: opt.id,
+      title: `Option ${opt.id.replace('opt', '')}`,
+      text: opt.content
+    }));
   };
 
   if (loading) {
@@ -167,24 +197,29 @@ export default function Home() {
 
           {currentStep === 2 && analysisResult && (
             <HookScriptSelector
-              platform={analysisResult.platform || "tiktok"}
-              aspectRatio={analysisResult.aspectRatio || "9:16"}
-              imageStyle={analysisResult.imageStyle || "cinematic"}
-              videoType={analysisResult.videoType || "explainer"}
-              videoTone={analysisResult.tone || "engaging"}
-              targetDuration={analysisResult.targetDuration || 60}
               originalScript={analysisResult.originalScript || ""}
-              hookOptions={analysisResult.hookOptions || []}
-              scriptOptions={analysisResult.scriptOptions || []}
-              onConfirm={handleHookScriptSelection}
-              onBack={() => setCurrentStep(1)}
+              hooks={getHooks()}
+              scripts={getScripts()}
+              selectedHook={selectedHookId}
+              selectedScript={selectedScriptId}
+              onHookSelect={handleHookSelect}
+              onScriptSelect={handleScriptSelect}
+              onGenerate={handleScriptGeneration}
+              videoConfig={{
+                platform: analysisResult.platform || "tiktok",
+                dimensions: analysisResult.aspectRatio || "9:16",
+                style: analysisResult.imageStyle || "cinematic",
+                type: analysisResult.videoType || "explainer",
+                tone: analysisResult.tone || "engaging",
+                duration: analysisResult.targetDuration || 60,
+              }}
             />
           )}
 
-          {currentStep === 3 && selectedHookScript && analysisResult && (
+          {currentStep === 3 && selectedScriptId && analysisResult && (
             <ScriptEditor
               projectId={analysisResult.projectId}
-              script={selectedHookScript.script}
+              script={getScripts().find(s => s.id === selectedScriptId)?.text || ""}
               scenes={analysisResult.scenes}
               originalScript={analysisResult.originalScript}
               aspectRatio={analysisResult.aspectRatio}

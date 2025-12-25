@@ -54,6 +54,17 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
   },
 };
 
+export interface Hook {
+  id: string;
+  text: string;
+}
+
+export interface ScriptVersion {
+  id: string;
+  title: string;
+  text: string;
+}
+
 export interface VideoMetadata {
   title: string;
   description: string;
