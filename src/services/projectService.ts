@@ -195,31 +195,37 @@ export async function updateProject(
         .from("video_projects")
         .select("id")
         .eq("id", projectId)
-        .maybeSingle();
+        .single();
 
       if (checkError) throw checkError;
       if (!existingProject) {
         throw new Error("Project not found");
       }
 
-      // Perform the update
-      const { data, error } = await supabase
+      // Perform the update WITHOUT selecting
+      const { error: updateError } = await supabase
         .from("video_projects")
         .update(updates)
-        .eq("id", projectId)
-        .select()
-        .maybeSingle();
+        .eq("id", projectId);
 
-      if (error) {
+      if (updateError) {
         // If it's a timeout and we have retries left, retry
-        if ((error.message.includes("timeout") || error.code === '57014') && attempt < maxRetries) {
+        if ((updateError.message.includes("timeout") || updateError.code === '57014') && attempt < maxRetries) {
           console.warn(`Attempt ${attempt} failed with timeout, retrying...`);
           await new Promise(resolve => setTimeout(resolve, retryDelay * attempt));
           continue;
         }
-        throw error;
+        throw updateError;
       }
 
+      // Now fetch the updated project in a separate query
+      const { data, error: selectError } = await supabase
+        .from("video_projects")
+        .select("*")
+        .eq("id", projectId)
+        .single();
+
+      if (selectError) throw selectError;
       if (!data) {
         throw new Error("Project not found after update");
       }
