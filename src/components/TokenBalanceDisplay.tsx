@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Coins, Video } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { getUserBalance } from "@/services/tokenService";
 import type { UserBalance } from "@/types";
 
 export function TokenBalanceDisplay() {
@@ -32,23 +33,8 @@ export function TokenBalanceDisplay() {
 
   async function loadBalance() {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      const { data } = await supabase
-        .from("user_tokens")
-        .select("video_tokens, image_tokens")
-        .eq("user_id", user.id)
-        .single();
-
-      if (data) {
-        setBalance({
-          videos: data.video_tokens || 0,
-          tokens: data.image_tokens || 0,
-          videosRollover: 0,
-          tokensRollover: 0,
-        });
-      }
+      const balance = await getUserBalance();
+      setBalance(balance);
     } catch (error) {
       console.error("Error loading balance:", error);
     } finally {
