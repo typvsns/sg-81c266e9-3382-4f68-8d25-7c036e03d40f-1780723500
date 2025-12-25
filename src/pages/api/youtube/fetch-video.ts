@@ -85,9 +85,8 @@ async function fetchYouTubeTranscriptViaRapidAPI(videoId: string): Promise<strin
       return null;
     }
 
-    // Use the dedicated subtitles endpoint (SRT format)
-    // The videoId parameter is required in the query string
-    const subtitlesUrl = `https://youtube-media-downloader.p.rapidapi.com/v2/video/subtitles?videoId=${videoId}&format=srt`;
+    // Use the dedicated subtitles endpoint
+    const subtitlesUrl = `https://youtube-media-downloader.p.rapidapi.com/v2/video/subtitles?videoId=${videoId}`;
     
     console.log("📡 Fetching subtitles from RapidAPI:", subtitlesUrl);
     console.log("🔑 Using API Key:", rapidApiKey.substring(0, 10) + "...");
@@ -220,14 +219,25 @@ export default async function handler(
     console.log("✅ YouTube video details fetched:", video.snippet.title);
 
     // Try to fetch transcript via RapidAPI (PRIMARY METHOD)
-    const transcript = await fetchYouTubeTranscriptViaRapidAPI(videoId);
+    let transcript: string | null = null;
+    let transcriptDebugInfo: string | null = null;
+    
+    try {
+      transcript = await fetchYouTubeTranscriptViaRapidAPI(videoId);
+      if (!transcript) {
+        transcriptDebugInfo = "RapidAPI returned null (no subtitles found or API error - check server logs)";
+      }
+    } catch (error) {
+      transcriptDebugInfo = `RapidAPI error: ${error instanceof Error ? error.message : String(error)}`;
+      console.error("❌ Exception in fetchYouTubeTranscriptViaRapidAPI:", error);
+    }
 
     // Parse duration from ISO 8601 format to seconds
     const durationSeconds = parseDuration(video.contentDetails.duration);
     console.log(`⏱️ Video duration: ${video.contentDetails.duration} = ${durationSeconds} seconds`);
 
     // Return video metadata with transcript if available
-    const details: YouTubeVideoDetails = {
+    const details: YouTubeVideoDetails & { transcriptDebug?: string } = {
       id: videoId,
       title: video.snippet.title,
       description: video.snippet.description,
@@ -240,10 +250,16 @@ export default async function handler(
       transcript: transcript || undefined,
     };
 
+    // Add debug info if transcript failed
+    if (transcriptDebugInfo) {
+      details.transcriptDebug = transcriptDebugInfo;
+    }
+
     if (transcript) {
       console.log("✅ Returning video with transcript (no audio extraction needed)");
     } else {
       console.log("⚠️ No transcript available - will need audio extraction fallback");
+      console.log("🔍 Debug info:", transcriptDebugInfo);
     }
 
     return res.status(200).json(details);
