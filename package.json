@@ -3,7 +3,8 @@
   "version": "2.4.4",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev --no-turbo",
+    "dev:clean": "rm -rf .next && next dev --no-turbo",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
