@@ -18,30 +18,54 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          billing_cycle: string | null
+          billing_period_end: string | null
+          billing_period_start: string | null
           bio: string | null
           created_at: string | null
           email: string | null
           full_name: string | null
           id: string
+          plan_id: string | null
+          tokens_remaining: number | null
+          tokens_rollover: number | null
           updated_at: string | null
+          videos_remaining: number | null
+          videos_rollover: number | null
         }
         Insert: {
           avatar_url?: string | null
+          billing_cycle?: string | null
+          billing_period_end?: string | null
+          billing_period_start?: string | null
           bio?: string | null
           created_at?: string | null
           email?: string | null
           full_name?: string | null
           id: string
+          plan_id?: string | null
+          tokens_remaining?: number | null
+          tokens_rollover?: number | null
           updated_at?: string | null
+          videos_remaining?: number | null
+          videos_rollover?: number | null
         }
         Update: {
           avatar_url?: string | null
+          billing_cycle?: string | null
+          billing_period_end?: string | null
+          billing_period_start?: string | null
           bio?: string | null
           created_at?: string | null
           email?: string | null
           full_name?: string | null
           id?: string
+          plan_id?: string | null
+          tokens_remaining?: number | null
+          tokens_rollover?: number | null
           updated_at?: string | null
+          videos_remaining?: number | null
+          videos_rollover?: number | null
         }
         Relationships: []
       }
@@ -244,6 +268,159 @@ export type Database = {
           updated_at?: string | null
           user_id?: string | null
           voiceover_style?: string | null
+        }
+        Relationships: []
+      }
+      video_projects_enhanced: {
+        Row: {
+          art_style: string | null
+          aspect_ratio: string | null
+          background_music_type: string | null
+          background_music_url: string | null
+          caption_settings: Json | null
+          caption_style: Json | null
+          content_instructions: string | null
+          created_at: string | null
+          custom_music_prompt: string | null
+          error_message: string | null
+          final_script: string | null
+          final_video_url: string | null
+          generated_script: string | null
+          generation_job_id: string | null
+          generation_status_message: string | null
+          hooks: Json | null
+          id: string
+          image_style: string | null
+          metadata: Json | null
+          music: string | null
+          original_script: string | null
+          output_url: string | null
+          platform: string | null
+          preview_video_url: string | null
+          progress: number | null
+          scene_transition: string | null
+          scenes: Json | null
+          scripts: Json | null
+          selected_hook_index: number | null
+          selected_script_index: number | null
+          source_transcript: string | null
+          source_url: string | null
+          status: string | null
+          still_image_motion: string | null
+          target_duration: number | null
+          tokens_used: number | null
+          tone: string | null
+          updated_at: string | null
+          user_id: string | null
+          video_description: string | null
+          video_dimensions: string | null
+          video_duration: string | null
+          video_thumbnail: string | null
+          video_title: string | null
+          video_type: string | null
+          voiceover_audio_url: string | null
+          voiceover_style: string | null
+          voiceover_voice: string | null
+        }
+        Insert: {
+          art_style?: string | null
+          aspect_ratio?: string | null
+          background_music_type?: string | null
+          background_music_url?: string | null
+          caption_settings?: Json | null
+          caption_style?: Json | null
+          content_instructions?: string | null
+          created_at?: string | null
+          custom_music_prompt?: string | null
+          error_message?: string | null
+          final_script?: string | null
+          final_video_url?: string | null
+          generated_script?: string | null
+          generation_job_id?: string | null
+          generation_status_message?: string | null
+          hooks?: Json | null
+          id?: string
+          image_style?: string | null
+          metadata?: Json | null
+          music?: string | null
+          original_script?: string | null
+          output_url?: string | null
+          platform?: string | null
+          preview_video_url?: string | null
+          progress?: number | null
+          scene_transition?: string | null
+          scenes?: Json | null
+          scripts?: Json | null
+          selected_hook_index?: number | null
+          selected_script_index?: number | null
+          source_transcript?: string | null
+          source_url?: string | null
+          status?: string | null
+          still_image_motion?: string | null
+          target_duration?: number | null
+          tokens_used?: number | null
+          tone?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          video_description?: string | null
+          video_dimensions?: string | null
+          video_duration?: string | null
+          video_thumbnail?: string | null
+          video_title?: string | null
+          video_type?: string | null
+          voiceover_audio_url?: string | null
+          voiceover_style?: string | null
+          voiceover_voice?: string | null
+        }
+        Update: {
+          art_style?: string | null
+          aspect_ratio?: string | null
+          background_music_type?: string | null
+          background_music_url?: string | null
+          caption_settings?: Json | null
+          caption_style?: Json | null
+          content_instructions?: string | null
+          created_at?: string | null
+          custom_music_prompt?: string | null
+          error_message?: string | null
+          final_script?: string | null
+          final_video_url?: string | null
+          generated_script?: string | null
+          generation_job_id?: string | null
+          generation_status_message?: string | null
+          hooks?: Json | null
+          id?: string
+          image_style?: string | null
+          metadata?: Json | null
+          music?: string | null
+          original_script?: string | null
+          output_url?: string | null
+          platform?: string | null
+          preview_video_url?: string | null
+          progress?: number | null
+          scene_transition?: string | null
+          scenes?: Json | null
+          scripts?: Json | null
+          selected_hook_index?: number | null
+          selected_script_index?: number | null
+          source_transcript?: string | null
+          source_url?: string | null
+          status?: string | null
+          still_image_motion?: string | null
+          target_duration?: number | null
+          tokens_used?: number | null
+          tone?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+          video_description?: string | null
+          video_dimensions?: string | null
+          video_duration?: string | null
+          video_thumbnail?: string | null
+          video_title?: string | null
+          video_type?: string | null
+          voiceover_audio_url?: string | null
+          voiceover_style?: string | null
+          voiceover_voice?: string | null
         }
         Relationships: []
       }

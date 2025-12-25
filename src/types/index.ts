@@ -92,11 +92,13 @@ export interface StyleOptions {
 export type VideoStyles = StyleOptions;
 
 // Flat structure matching Supabase DB row for easier frontend usage
+export type VideoProjectStatus = "draft" | "analyzing" | "analyzed" | "editing" | "generating" | "preview_ready" | "completed" | "failed" | "error" | "archived";
+
 export interface VideoProject {
   id: string;
   url: string;
   platform: Platform;
-  status: "draft" | "analyzing" | "analyzed" | "editing" | "generating" | "completed" | "failed" | "error";
+  status: VideoProjectStatus;
   
   // Analysis data
   original_script?: string;
@@ -104,13 +106,44 @@ export interface VideoProject {
   scenes?: Scene[];
   metadata?: Record<string, unknown>;
   
+  // Page 1 data
+  video_dimensions?: AspectRatio;
+  art_style?: ImageStyle;
+  video_type?: VideoType;
+  content_instructions?: string;
+  tone?: VideoTone;
+  target_duration?: number;
+  
+  // Page 2 data
+  hooks?: string[];
+  selected_hook_index?: number;
+  scripts?: ScriptOption[];
+  selected_script_index?: number;
+  final_script?: string;
+  
+  // Page 3 data (scenes with enhanced tracking)
+  
+  // Page 4 data
+  voiceover_voice?: string;
+  voiceover_audio_url?: string;
+  background_music_type?: string;
+  background_music_url?: string;
+  custom_music_prompt?: string;
+  still_image_motion?: StillMotionEffect;
+  scene_transition?: TransitionEffect;
+  caption_settings?: CaptionStyleSettings;
+  
+  // Pages 5-6 data
+  preview_video_url?: string;
+  final_video_url?: string;
+  
   // Video Metadata (from analysis)
   video_title?: string;
   video_description?: string;
   video_duration?: string;
   video_thumbnail?: string;
   
-  // Style settings
+  // Style settings (legacy - now in Page 4 data)
   image_style?: ImageStyle;
   voiceover_style?: VoiceoverStyle;
   music_style?: MusicStyle;
@@ -122,7 +155,11 @@ export interface VideoProject {
   // Generation status
   progress?: number;
   generation_job_id?: string;
+  generation_status_message?: string;
   output_url?: string;
+  
+  // Token tracking
+  tokens_used?: number;
   
   // Metadata
   user_id?: string;
@@ -132,12 +169,18 @@ export interface VideoProject {
 
 export interface Scene {
   id: string;
+  index: number;
   description: string;
   duration: number;
   movement: string;
   imageUrl?: string;
   videoUrl?: string;
   narration: string;
+  imageRegenerationCount?: number;
+  isAnimated?: boolean;
+  animationUrl?: string;
+  animationDuration?: number;
+  animationPrompt?: string;
 }
 
 export interface VideoGenerationRequest {
@@ -187,4 +230,21 @@ export interface ScriptOption {
 export interface HookScriptSelection {
   hook: string;
   script: string;
+}
+
+export interface VideoGenerationProgress {
+  status: "processing" | "completed" | "failed";
+  progress: number;
+  currentStep: string;
+  estimatedTimeRemaining?: number;
+  videoUrl?: string;
+  error?: string;
+}
+
+export interface VideoExportSpecs {
+  resolution: "1080p" | "720p" | "4K";
+  aspectRatio: AspectRatio;
+  format: "mp4" | "mov" | "webm";
+  fileSize?: string;
+  duration?: string;
 }
