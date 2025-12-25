@@ -1,4 +1,4 @@
-export type Platform = "youtube" | "instagram" | "tiktok" | "upload";
+export type Platform = "youtube" | "instagram" | "tiktok" | "upload" | "youtube-shorts";
 
 export interface VideoMetadata {
   title: string;
@@ -31,9 +31,13 @@ export type CaptionPosition = "top" | "center" | "bottom";
 export type CaptionSize = "small" | "medium" | "large";
 export type AspectRatio = "16:9" | "9:16" | "1:1" | "4:5" | "4:3";
 
-export type ImageStyle = "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic";
+export type ImageStyle = "cinematic" | "minimal" | "vibrant" | "documentary" | "animated" | "artistic" | "anime" | "scary" | "watercolor" | "pixel-art" | "tattoo-flash" | "classic-movie";
 export type VoiceoverStyle = "professional" | "energetic" | "calm" | "dramatic" | "casual" | "authoritative";
 export type MusicStyle = "upbeat" | "ambient" | "epic" | "chill" | "corporate" | "none";
+
+export type VideoType = "history" | "art" | "science" | "fun-facts" | "motivational" | "how-to" | "travel" | "life-hacks" | "fitness" | "fantasy" | "cooking";
+
+export type VideoTone = "friendly" | "interesting" | "formal" | "educational" | "funny" | "inspirational" | "scary";
 
 export interface StyleOptions {
   theme: "light" | "dark" | "system";
@@ -47,6 +51,10 @@ export interface StyleOptions {
   captionPosition: CaptionPosition;
   captionSize: CaptionSize;
   aspectRatio: AspectRatio;
+  videoType?: VideoType;
+  videoTone?: VideoTone;
+  targetDuration?: number;
+  contentInstructions?: string;
 }
 
 export type VideoStyles = StyleOptions;
@@ -112,7 +120,7 @@ export interface VideoGenerationRequest {
 
 export interface VideoAnalysisResult {
   projectId: string;
-  platform: "youtube" | "instagram" | "tiktok";
+  platform: "youtube" | "instagram" | "tiktok" | "youtube-shorts";
   videoUrl: string;
   transcript?: string;
   originalScript?: string;
@@ -121,6 +129,12 @@ export interface VideoAnalysisResult {
   scenes: Scene[];
   aspectRatio: "9:16" | "16:9" | "1:1";
   imageStyle?: string;
+  videoType?: VideoType;
+  videoTone?: VideoTone;
+  targetDuration?: number;
+  contentInstructions?: string;
+  hookOptions?: string[];
+  scriptOptions?: ScriptOption[];
   metadata?: {
     title?: string;
     description?: string;
@@ -128,4 +142,16 @@ export interface VideoAnalysisResult {
     thumbnail?: string;
     [key: string]: unknown;
   };
+}
+
+export interface ScriptOption {
+  id: string;
+  content: string;
+  wordCount: number;
+  readTime: number;
+}
+
+export interface HookScriptSelection {
+  hook: string;
+  script: string;
 }

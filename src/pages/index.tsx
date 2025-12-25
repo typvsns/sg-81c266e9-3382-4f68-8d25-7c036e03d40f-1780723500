@@ -2,21 +2,23 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
+import { HookScriptSelector } from "@/components/HookScriptSelector";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import StyleCustomizer from "@/components/StyleCustomizer";
 import { ReviewConfirmation } from "@/components/ReviewConfirmation";
 import { VideoGenerator } from "@/components/VideoGenerator";
-import type { VideoProject, StyleOptions, Scene, AspectRatio, VideoAnalysisResult } from "@/types";
+import type { VideoProject, StyleOptions, Scene, AspectRatio, VideoAnalysisResult, HookScriptSelection } from "@/types";
 import { updateProjectStyles, updateProjectScript } from "@/services/projectService";
 import Image from "next/image";
 
-type Step = "url" | "script" | "style" | "review" | "generate";
+type Step = "url" | "hook-script" | "script" | "style" | "review" | "generate";
 
-const STEPS: Step[] = ["url", "script", "style", "review", "generate"];
+const STEPS: Step[] = ["url", "hook-script", "script", "style", "review", "generate"];
 
 export default function Home() {
   const [currentStep, setCurrentStep] = useState<Step>("url");
   const [project, setProject] = useState<VideoProject | null>(null);
+  const [analysisResult, setAnalysisResult] = useState<VideoAnalysisResult | null>(null);
   const [editedScript, setEditedScript] = useState("");
   const [editedScenes, setEditedScenes] = useState<Scene[]>([]);
   const [selectedAspectRatio, setSelectedAspectRatio] = useState<AspectRatio>("9:16");
@@ -44,60 +46,50 @@ export default function Home() {
   const getCurrentStepIndex = () => STEPS.indexOf(currentStep);
 
   const handleAnalysisComplete = async (data: VideoAnalysisResult) => {
-    const { 
-      videoUrl, 
-      platform, 
-      aspectRatio, 
-      scenes, 
-      originalScript, 
-      generatedScript, 
-      metadata, 
-      projectId, 
-      imageStyle 
-    } = data;
+    setAnalysisResult(data);
+    setSelectedAspectRatio(data.aspectRatio);
+    setCurrentStep("hook-script");
+  };
 
-    console.log("🎯 INDEX.TSX - handleAnalysisComplete called");
-    console.log("📊 Received data keys:", Object.keys(data));
-    console.log("🎨 Received imageStyle:", imageStyle);
+  const handleHookScriptConfirm = async (selection: HookScriptSelection) => {
+    if (!analysisResult) return;
 
-    setSelectedAspectRatio(aspectRatio);
-    setSelectedStyles((prev) => ({
-      ...prev,
-      aspectRatio,
-      imageStyle: (imageStyle as any) || "cinematic"
-    }));
-
-    const mappedScenes: Scene[] = (scenes || []).map((scene, index) => ({
-      id: scene.id || `scene-${index + 1}-${Date.now()}`,
-      description: scene.description,
-      duration: scene.duration,
-      movement: scene.movement || "Smooth cinematic movement",
-      imageUrl: scene.imageUrl,
-      narration: scene.narration || ""
-    }));
-
-    setProject({
-      id: projectId,
-      url: videoUrl,
-      platform,
-      status: "analyzed",
-      original_script: originalScript || data.transcript,
-      generated_script: generatedScript,
-      scenes: mappedScenes,
-      metadata: {
-        ...metadata,
-        title: metadata?.title,
-        description: metadata?.description,
-        duration: metadata?.duration,
-        thumbnail: metadata?.thumbnail
+    const combinedScript = `${selection.hook}\n\n${selection.script}`;
+    
+    const mockScenes: Scene[] = [
+      {
+        id: "scene-1",
+        description: "Opening scene based on hook",
+        duration: 3,
+        movement: "Dynamic camera movement",
+        narration: selection.hook,
       },
-      aspect_ratio: aspectRatio,
+      {
+        id: "scene-2", 
+        description: "Main content scene",
+        duration: 5,
+        movement: "Smooth pan",
+        narration: selection.script.slice(0, 100),
+      },
+    ];
+
+    setEditedScript(combinedScript);
+    setEditedScenes(mockScenes);
+
+    const projectData: VideoProject = {
+      id: analysisResult.projectId,
+      url: analysisResult.videoUrl,
+      platform: analysisResult.platform,
+      status: "analyzed",
+      original_script: analysisResult.originalScript || analysisResult.transcript,
+      generated_script: combinedScript,
+      scenes: mockScenes,
+      aspect_ratio: analysisResult.aspectRatio,
+      image_style: analysisResult.imageStyle,
       created_at: new Date().toISOString()
-    } as VideoProject);
+    };
 
-    setEditedScript(generatedScript);
-    setEditedScenes(mappedScenes);
-
+    setProject(projectData);
     setCurrentStep("script");
   };
 
@@ -163,13 +155,30 @@ export default function Home() {
     switch (currentStep) {
       case "url":
         return <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />;
+      case "hook-script":
+        if (!analysisResult) return null;
+        return (
+          <HookScriptSelector
+            platform={analysisResult.platform}
+            aspectRatio={analysisResult.aspectRatio}
+            imageStyle={analysisResult.imageStyle as any}
+            videoType={analysisResult.videoType || "fun-facts"}
+            videoTone={analysisResult.videoTone || "friendly"}
+            targetDuration={analysisResult.targetDuration || 60}
+            originalScript={analysisResult.originalScript || analysisResult.transcript || ""}
+            hookOptions={analysisResult.hookOptions || []}
+            scriptOptions={analysisResult.scriptOptions || []}
+            onConfirm={handleHookScriptConfirm}
+            onBack={() => setCurrentStep("url")}
+          />
+        );
       case "script":
         return (
           <ScriptEditor
             script={editedScript}
             scenes={editedScenes}
             onConfirm={handleScriptConfirm}
-            onBack={() => setCurrentStep("url")}
+            onBack={() => setCurrentStep("hook-script")}
             originalScript={project?.original_script}
             aspectRatio={selectedAspectRatio}
             projectId={project?.id}
