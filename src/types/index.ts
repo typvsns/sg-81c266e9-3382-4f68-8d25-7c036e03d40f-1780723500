@@ -104,6 +104,7 @@ export interface Scene {
   duration: number;
   movement: string;
   imageUrl?: string;
+  videoUrl?: string;
   narration: string;
 }
 
