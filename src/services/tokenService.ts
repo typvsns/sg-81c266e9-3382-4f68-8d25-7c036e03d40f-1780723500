@@ -1,18 +1,45 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { UserBalance, TokenTransaction } from "@/types";
+import type { UserBalance, TokenTransaction } from "@types";
 
 export async function getUserBalance(): Promise<UserBalance | null> {
   try {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return null;
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("user_tokens")
       .select("video_tokens, image_tokens")
       .eq("user_id", user.id)
-      .single();
+      .maybeSingle();
 
-    if (!data) return null;
+    if (error) {
+      console.error("Error fetching user balance:", error);
+      return null;
+    }
+
+    if (!data) {
+      const { data: newData, error: insertError } = await supabase
+        .from("user_tokens")
+        .insert({
+          user_id: user.id,
+          video_tokens: 0,
+          image_tokens: 0,
+        })
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error("Error creating user tokens:", insertError);
+        return null;
+      }
+
+      return {
+        videos: newData.video_tokens || 0,
+        tokens: newData.image_tokens || 0,
+        videosRollover: 0,
+        tokensRollover: 0,
+      };
+    }
 
     return {
       videos: data.video_tokens || 0,
@@ -70,7 +97,7 @@ export async function deductTokens(
       user_id: user.id,
       operation_type: action,
       tokens_used: cost,
-      created_at: new Date().toISOString(),
+      metadata: metadata || null,
     });
 
     if (logError) {
@@ -104,8 +131,8 @@ export async function getTokenTransactions(limit = 10): Promise<TokenTransaction
       type: row.operation_type.includes("video") ? "video" : "token",
       balanceBefore: 0,
       balanceAfter: 0,
-      metadata: {},
-      createdAt: row.created_at,
+      metadata: (row.metadata as Record<string, unknown>) || {},
+      createdAt: row.created_at || new Date().toISOString(),
     }));
   } catch (error) {
     console.error("Error fetching token transactions:", error);
