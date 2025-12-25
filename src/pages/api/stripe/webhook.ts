@@ -2,9 +2,10 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import Stripe from "stripe";
 import { buffer } from "micro";
 import { supabase } from "@/integrations/supabase/client";
+import type { UserRole } from "@/types";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
-  apiVersion: "2024-12-18.acacia",
+  apiVersion: "2025-01-27.acacia",
 });
 
 export const config = {
@@ -43,7 +44,7 @@ export default async function handler(
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
         const userId = session.metadata?.userId;
-        const role = session.metadata?.role;
+        const role = session.metadata?.role as UserRole;
 
         if (userId && role) {
           // Update user profile with new role
