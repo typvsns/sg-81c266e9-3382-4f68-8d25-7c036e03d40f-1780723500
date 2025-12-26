@@ -47,7 +47,7 @@ export default function Home() {
               <span></span>
               AI-Powered Video Remixing
             </div>
-            <div className="pt-[20px] pb-[40px]">
+            <div className="pt-[20px] pb-[40px] flex justify-center">
               <Image
                 src="/revidifylogov2.png"
                 alt="Revidify"
@@ -60,7 +60,7 @@ export default function Home() {
             <h1>
               Turn any video into
               <br />
-              <span className="gradient-text">your own content</span>
+              <span className="text-[#0059FF]">your own content</span>
             </h1>
             <div className="hero-tagline">PASTE. REMIX. POST.</div>
             <p className="hero-description">
