@@ -18,7 +18,7 @@ export default function Home() {
         <nav className="landing-nav">
           <Link href="/" className="logo" aria-label="Revidify home">
             <Image
-              src="/revidifylogo2.png"
+              src="/revidifylogov2.png"
               alt="Revidify"
               width={140}
               height={32}
