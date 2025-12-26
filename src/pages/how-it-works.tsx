@@ -238,7 +238,7 @@ export default function HowItWorksPage() {
             <div className={styles.ctaBox}>
               <h2>Ready to create your first video?</h2>
               <p>Start with 1 free video and 60 tokens. No credit card required.</p>
-              <Link href="/create" className={styles.ctaButton}>
+              <Link href="/auth/signup" className={styles.ctaButton}>
                 Start Creating Free
               </Link>
               <p className={styles.ctaNote}>
