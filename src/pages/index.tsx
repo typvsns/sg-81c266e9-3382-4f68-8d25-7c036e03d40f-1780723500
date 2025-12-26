@@ -8,8 +8,8 @@ export default function Home() {
       <Head>
         <meta
           name="description"
-          content="Paste any TikTok, YouTube, Instagram, or YouTube Shorts link. Revidify rewrites the script and generates a brand new video ready to post or download."
-        />
+          content="Paste any TikTok, YouTube, Instagram, or YouTube Shorts link. Revidify rewrites the script and generates a brand new video ready to post or download." />
+
         <title>Revidify — Paste. Remix. Post.</title>
       </Head>
       <div className="landing-page">
@@ -22,8 +22,8 @@ export default function Home() {
               alt="Revidify"
               width={140}
               height={32}
-              priority
-            />
+              priority />
+
           </Link>
           <div className="nav-links">
             <Link href="/how-it-works">How It Works</Link>
@@ -54,8 +54,8 @@ export default function Home() {
                 width={450}
                 height={120}
                 className="h-auto w-[450px]"
-                priority
-              />
+                priority />
+
             </div>
             <h1>
               Turn any video into
@@ -83,17 +83,17 @@ export default function Home() {
             <div className="hero-visual">
               <div className="browser-mockup">
                 <div className="browser-header">
-                  <div className="browser-dot"></div>
-                  <div className="browser-dot"></div>
-                  <div className="browser-dot"></div>
+                  <div className="browser-dot" style={{ backgroundColor: "#ef4444" }}></div>
+                  <div className="browser-dot" style={{ backgroundColor: "#eab308" }}></div>
+                  <div className="browser-dot" style={{ backgroundColor: "#22c55e" }}></div>
                 </div>
                 <div className="browser-content">
                   <div className="url-input-demo">
                     <input
                       type="text"
                       placeholder="Paste a TikTok, YouTube, or Instagram link..."
-                      readOnly
-                    />
+                      readOnly />
+
                     <button className="input-btn">Remix</button>
                   </div>
                 </div>
@@ -292,85 +292,85 @@ export default function Home() {
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #1a1a2e, #16213e)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #1a1a2e, #16213e)" }}>
+                  </div>
                   <span>Cinematic</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #f5f5f5, #e0e0e0)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #f5f5f5, #e0e0e0)" }}>
+                  </div>
                   <span>Minimal</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #ff6b6b, #feca57)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #ff6b6b, #feca57)" }}>
+                  </div>
                   <span>Vibrant</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #2d3436, #636e72)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #2d3436, #636e72)" }}>
+                  </div>
                   <span>Documentary</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #a29bfe, #6c5ce7)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #a29bfe, #6c5ce7)" }}>
+                  </div>
                   <span>Animated</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #fd79a8, #e84393)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #fd79a8, #e84393)" }}>
+                  </div>
                   <span>Artistic</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #ff9ff3, #f368e0)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #ff9ff3, #f368e0)" }}>
+                  </div>
                   <span>Anime</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #2d3436, #000000)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #2d3436, #000000)" }}>
+                  </div>
                   <span>Scary</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #81ecec, #74b9ff)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #81ecec, #74b9ff)" }}>
+                  </div>
                   <span>Watercolor</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #00b894, #00cec9)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #00b894, #00cec9)" }}>
+                  </div>
                   <span>Pixel Art</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #e17055, #d63031)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #e17055, #d63031)" }}>
+                  </div>
                   <span>Tattoo Flash</span>
                 </div>
                 <div className="art-style">
                   <div
                     className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #b2bec3, #636e72)" }}
-                  ></div>
+                    style={{ background: "linear-gradient(135deg, #b2bec3, #636e72)" }}>
+                  </div>
                   <span>Classic Movie</span>
                 </div>
               </div>
@@ -444,6 +444,6 @@ export default function Home() {
           </section>
         </main>
       </div>
-    </>
-  );
+    </>);
+
 }
