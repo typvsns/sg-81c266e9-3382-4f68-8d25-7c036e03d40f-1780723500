@@ -1,0 +1,49 @@
+.main { min-height: 100vh; }
+.container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; }
+.hero { padding: 8rem 0 4rem; text-align: center; }
+.hero h1 { font-size: 3.5rem; font-weight: 700; margin-bottom: 1rem; }
+.gradientText { background: linear-gradient(135deg, #00d2d3, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.heroDescription { font-size: 1.25rem; color: rgba(255,255,255,0.7); max-width: 600px; margin: 0 auto; }
+.stepsSection { padding: 2rem 0 6rem; }
+.stepBlock { margin-bottom: 4rem; padding-bottom: 4rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.stepBlock:last-child { border-bottom: none; }
+.stepHeader { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 2rem; }
+.stepNumber { font-size: 3rem; font-weight: 700; color: #00d2d3; opacity: 0.5; font-family: 'Space Mono', monospace; }
+.stepHeader h2 { font-size: 2rem; font-weight: 600; }
+.stepContent { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start; }
+.stepDescription p { color: rgba(255,255,255,0.8); line-height: 1.7; margin-bottom: 1rem; }
+.stepDescription ul { list-style: none; padding: 0; margin: 1rem 0; }
+.stepDescription li { padding: 0.5rem 0 0.5rem 1.5rem; position: relative; color: rgba(255,255,255,0.8); }
+.stepDescription li::before { content: "→"; position: absolute; left: 0; color: #00d2d3; }
+.stepNote { background: rgba(0,210,211,0.1); padding: 1rem; border-radius: 8px; margin-top: 1rem; font-size: 0.9rem; }
+.stepVisual { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 1.5rem; }
+.configPreview, .customizationPreview { display: flex; flex-direction: column; gap: 0.75rem; }
+.configItem, .customRow { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.configItem span:last-child, .customRow span:last-child { color: #00d2d3; }
+.tabButtons { display: flex; gap: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.2); margin-bottom: 1rem; }
+.tabButtons span { opacity: 0.5; }
+.activeTab { opacity: 1 !important; color: #00d2d3; }
+.hookOptions { display: flex; flex-direction: column; gap: 0.5rem; }
+.hookOption { padding: 0.75rem; background: rgba(255,255,255,0.05); border-radius: 8px; font-size: 0.875rem; }
+.hookOption.selected { background: rgba(0,210,211,0.2); border: 1px solid #00d2d3; }
+.scenePreview { display: flex; gap: 1rem; }
+.sceneCard { flex: 1; text-align: center; }
+.sceneImage { background: rgba(255,255,255,0.1); padding: 2rem; border-radius: 8px; margin-bottom: 0.5rem; }
+.sceneImage.animated { background: rgba(0,210,211,0.2); }
+.sceneButtons { display: flex; gap: 0.5rem; justify-content: center; font-size: 0.75rem; }
+.previewPlayer { text-align: center; }
+.playerScreen { background: rgba(0,0,0,0.5); padding: 3rem; border-radius: 8px; font-size: 2rem; margin-bottom: 1rem; }
+.playerControls { display: flex; align-items: center; gap: 1rem; font-size: 0.875rem; }
+.playerBar { flex: 1; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; }
+.exportPreview { text-align: center; }
+.progressBar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-bottom: 1rem; }
+.progressFill { height: 100%; width: 100%; background: #00d2d3; }
+.exportComplete { font-size: 1.25rem; color: #4ade80; margin-bottom: 1rem; }
+.exportButton { background: #00d2d3; color: #000; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; }
+.ctaSection { padding: 4rem 0; }
+.ctaBox { background: linear-gradient(135deg, rgba(0,210,211,0.15), rgba(139,92,246,0.15)); border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 4rem; text-align: center; }
+.ctaBox h2 { font-size: 2.5rem; margin-bottom: 1rem; }
+.ctaBox > p { font-size: 1.25rem; color: rgba(255,255,255,0.7); margin-bottom: 2rem; }
+.ctaButton { background: #00d2d3; color: #000; padding: 1rem 2rem; border-radius: 8px; font-weight: 600; text-decoration: none; display: inline-block; }
+.ctaNote { margin-top: 1.5rem; font-size: 0.9rem; color: rgba(255,255,255,0.6); }
+@media (max-width: 768px) { .hero h1 { font-size: 2.5rem; } .stepContent { grid-template-columns: 1fr; } .ctaBox { padding: 2rem; } }

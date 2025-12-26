@@ -1,318 +1,253 @@
-import React from "react";
-import Head from "next/head";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Sparkles, ArrowRight } from "lucide-react";
+import Link from 'next/link'
+import styles from '@/styles/HowItWorks.module.css'
+import { SEO } from '@/components/SEO'
+import { LandingNavigation } from '@/components/LandingNavigation'
 
-export default function HowItWorks() {
+export default function HowItWorksPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-purple-900 to-violet-900 text-white">
-      <Head>
-        <title>How It Works - Revidify</title>
-        <meta name="description" content="Learn how Revidify transforms any video into viral content with AI" />
-      </Head>
-
-      {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-gray-900/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-purple-500 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">
-              Revidify
-            </span>
-          </Link>
-
-          <div className="flex items-center gap-4">
-            <Link href="/pricing">
-              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
-                Pricing
-              </Button>
-            </Link>
-            <Link href="/how-it-works">
-              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
-                How It Works
-              </Button>
-            </Link>
-            <Link href="/auth/signin">
-              <Button className="bg-cyan-500 hover:bg-cyan-600">
-                Get Started
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      <main className="container mx-auto px-4 pt-24 pb-12">
+    <>
+      <SEO 
+        title="How It Works — Revidify"
+        description="From paste to post in 6 simple steps. Full creative control at every stage."
+      />
+      <LandingNavigation />
+      <main className={styles.main}>
         {/* Hero Section */}
-        <div className="text-center mb-16">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">
-            How Revidify Works
-          </h1>
-          <p className="text-xl text-gray-300 max-w-3xl mx-auto">
-            From paste to post in 6 simple steps. Full creative control at every stage.
-          </p>
-        </div>
+        <section className={styles.hero}>
+          <div className={styles.container}>
+            <h1>
+              How <span className={styles.gradientText}>Revidify</span> works
+            </h1>
+            <p className={styles.heroDescription}>
+              From paste to post in 6 simple steps. Full creative control at every stage.
+            </p>
+          </div>
+        </section>
 
-        {/* Steps */}
-        <div className="max-w-5xl mx-auto space-y-16">
-          {/* Step 1 */}
-          <div className="border-b border-white/10 pb-16">
-            <div className="flex items-start gap-6 mb-6">
-              <div className="flex-shrink-0 text-5xl font-bold text-cyan-400/50 font-mono">
-                01
+        {/* Steps Section */}
+        <section className={styles.stepsSection}>
+          <div className={styles.container}>
+
+            {/* Step 1 */}
+            <div className={styles.stepBlock}>
+              <div className={styles.stepHeader}>
+                <span className={styles.stepNumber}>01</span>
+                <h2>Paste & Configure</h2>
               </div>
-              <div>
-                <h2 className="text-3xl font-bold mb-4">Paste & Configure</h2>
-                <p className="text-gray-300 text-lg mb-4">
-                  Paste any video link from TikTok, YouTube, Instagram, or YouTube Shorts. Configure:
-                </p>
-                <ul className="space-y-3 text-gray-300">
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Platform:</strong> YouTube, Instagram, TikTok, YouTube Shorts</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Dimensions:</strong> Vertical (9:16), Horizontal (16:9), Square (1:1)</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Art Style:</strong> 12 styles (Cinematic, Anime, Watercolor, Pixel Art...)</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Video Type:</strong> History, Science, Motivational, Travel, and 7 more</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Tone:</strong> Friendly, Formal, Funny, Scary, Educational, Inspirational, Interesting</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Duration:</strong> 30 seconds to 5 minutes max</span>
-                  </li>
-                </ul>
-                <div className="mt-4 bg-cyan-400/10 border border-cyan-400/20 rounded-lg p-4">
-                  <p className="text-cyan-400 text-sm">
-                    💡 Videos longer than 5 minutes are automatically summarized.
-                  </p>
+              <div className={styles.stepContent}>
+                <div className={styles.stepDescription}>
+                  <p>Start by pasting any video link from TikTok, YouTube, Instagram, or YouTube Shorts. Then configure your preferences:</p>
+                  <ul>
+                    <li><strong>Platform:</strong> YouTube, Instagram, TikTok, or YouTube Shorts</li>
+                    <li><strong>Dimensions:</strong> Vertical (9:16), Horizontal (16:9), or Square (1:1)</li>
+                    <li><strong>Art Style:</strong> Choose from 12 styles (Cinematic, Anime, Watercolor, Pixel Art, and more)</li>
+                    <li><strong>Video Type:</strong> History, Science, Motivational, Travel, Fitness, Cooking, Art, Fun Facts, How To, Life Hacks, or Fantasy</li>
+                    <li><strong>Tone:</strong> Friendly, Formal, Funny, Scary, Interesting, Educational, or Inspirational</li>
+                    <li><strong>Duration:</strong> 30 seconds to 5 minutes max</li>
+                  </ul>
+                  <div className={styles.stepNote}>
+                    💡 Videos longer than 5 minutes are automatically summarized to fit.
+                  </div>
+                </div>
+                <div className={styles.stepVisual}>
+                  <div className={styles.configPreview}>
+                    <div className={styles.configItem}><span>🎨 Art Style:</span><span>Cinematic</span></div>
+                    <div className={styles.configItem}><span>📺 Type:</span><span>History</span></div>
+                    <div className={styles.configItem}><span>🎭 Tone:</span><span>Educational</span></div>
+                    <div className={styles.configItem}><span>⏱️ Duration:</span><span>1 min</span></div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Step 2 */}
-          <div className="border-b border-white/10 pb-16">
-            <div className="flex items-start gap-6 mb-6">
-              <div className="flex-shrink-0 text-5xl font-bold text-cyan-400/50 font-mono">
-                02
+            {/* Step 2 */}
+            <div className={styles.stepBlock}>
+              <div className={styles.stepHeader}>
+                <span className={styles.stepNumber}>02</span>
+                <h2>Choose Your Hook & Script</h2>
               </div>
-              <div>
-                <h2 className="text-3xl font-bold mb-4">Choose Your Hook & Script</h2>
-                <p className="text-gray-300 text-lg mb-4">
-                  AI analyzes your video and generates options:
-                </p>
-                <ul className="space-y-3 text-gray-300">
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>6 Hook Options:</strong> Opening lines powered by 500+ viral hooks library. Capture attention in the first 3 seconds.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>6 Script Versions:</strong> Complete rewrites with different approaches. Expand to read full scripts.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Original Script:</strong> View the transcription for reference anytime.</span>
-                  </li>
-                </ul>
-                <p className="text-gray-300 mt-4">
-                  Use tabs to switch between Original, Hooks, and New Script options.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Step 3 */}
-          <div className="border-b border-white/10 pb-16">
-            <div className="flex items-start gap-6 mb-6">
-              <div className="flex-shrink-0 text-5xl font-bold text-cyan-400/50 font-mono">
-                03
-              </div>
-              <div>
-                <h2 className="text-3xl font-bold mb-4">Edit Scenes & Add Animation</h2>
-                <p className="text-gray-300 text-lg mb-4">
-                  Your script is split into scenes with AI-generated images:
-                </p>
-                <ul className="space-y-3 text-gray-300">
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Edit Script:</strong> Modify anytime. Updating regenerates all images.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Regenerate Images:</strong> First regen per scene is FREE. Additional: 5 tokens.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Animate Scenes:</strong> 5-second (30 tokens) or 10-second (60 tokens) video clips.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Animation Prompts:</strong> AI suggests motion—edit to customize exactly how scenes animate.</span>
-                  </li>
-                </ul>
-                <p className="text-gray-300 mt-4">
-                  Use bulk buttons: "Generate All Images" or "Generate All Animations"
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Step 4 */}
-          <div className="border-b border-white/10 pb-16">
-            <div className="flex items-start gap-6 mb-6">
-              <div className="flex-shrink-0 text-5xl font-bold text-cyan-400/50 font-mono">
-                04
-              </div>
-              <div>
-                <h2 className="text-3xl font-bold mb-4">Customize Voice, Music & Style</h2>
-                <p className="text-gray-300 text-lg mb-4">
-                  Complete audio and visual customization:
-                </p>
-                <ul className="space-y-3 text-gray-300">
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>25 AI Voices:</strong> Premium ElevenLabs. Preview samples before selecting.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Background Music:</strong> 15 genres OR describe custom music for AI to generate.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Still Image Motion:</strong> Ken Burns effects (Zoom In, Pan, Cinematic) for non-animated scenes.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Transitions:</strong> Fade, Slide, Cube, Flip, or Wipe between scenes.</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Captions:</strong> 8 fonts, custom size/color, shadow, stroke. Live preview.</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          {/* Step 5 */}
-          <div className="border-b border-white/10 pb-16">
-            <div className="flex items-start gap-6 mb-6">
-              <div className="flex-shrink-0 text-5xl font-bold text-cyan-400/50 font-mono">
-                05
-              </div>
-              <div>
-                <h2 className="text-3xl font-bold mb-4">Preview Your Video</h2>
-                <p className="text-gray-300 text-lg mb-4">
-                  Watch your complete video with all elements:
-                </p>
-                <ul className="space-y-3 text-gray-300">
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span>Scene images with motion effects</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span>Animated video clips (if created)</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span>Transitions between scenes</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span>Voiceover narration</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span>Background music (mixed lower than voice)</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span>Styled captions with timing</span>
-                  </li>
-                </ul>
-                <p className="text-gray-300 mt-4">
-                  <strong>Not quite right?</strong> Jump back to edit Script & Scenes, Voice & Music, or Captions—then regenerate preview.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Step 6 */}
-          <div className="pb-16">
-            <div className="flex items-start gap-6 mb-6">
-              <div className="flex-shrink-0 text-5xl font-bold text-cyan-400/50 font-mono">
-                06
-              </div>
-              <div>
-                <h2 className="text-3xl font-bold mb-4">Export & Download</h2>
-                <p className="text-gray-300 text-lg mb-4">
-                  Generate your final video:
-                </p>
-                <ul className="space-y-3 text-gray-300">
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Resolution:</strong> 1080p HD</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Format:</strong> MP4 (H.264 video, AAC audio)</span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <ArrowRight className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
-                    <span><strong>Aspect Ratio:</strong> Your selected dimensions (9:16, 16:9, or 1:1)</span>
-                  </li>
-                </ul>
-                <p className="text-gray-300 mt-4">
-                  Watch progress as your video renders. Download instantly or start new project.
-                </p>
-                <div className="mt-4 bg-cyan-400/10 border border-cyan-400/20 rounded-lg p-4">
-                  <p className="text-cyan-400 text-sm">
-                    💾 Projects auto-save from Step 2. Resume anytime from "My Projects."
-                  </p>
+              <div className={styles.stepContent}>
+                <div className={styles.stepDescription}>
+                  <p>Our AI analyzes your video and generates options for you to choose from:</p>
+                  <ul>
+                    <li><strong>6 Hook Options:</strong> Opening lines powered by our 500+ viral hooks library. Each one designed to capture attention in the first 3 seconds.</li>
+                    <li><strong>6 Script Versions:</strong> Complete rewrites of your content, each with a different approach. Expand to read full scripts before deciding.</li>
+                    <li><strong>Original Script:</strong> View the original transcription for reference anytime.</li>
+                  </ul>
+                  <p>Use the tabbed interface to switch between Original, Hooks, and Scripts.</p>
+                </div>
+                <div className={styles.stepVisual}>
+                  <div className={styles.tabPreview}>
+                    <div className={styles.tabButtons}>
+                      <span>Original</span>
+                      <span className={styles.activeTab}>Hook</span>
+                      <span>New Script</span>
+                    </div>
+                    <div className={styles.hookOptions}>
+                      <div className={`${styles.hookOption} ${styles.selected}`}>
+                        ○ "You won't believe what scientists just discovered..."
+                      </div>
+                      <div className={styles.hookOption}>
+                        ○ "This changes everything we thought we knew..."
+                      </div>
+                      <div className={styles.hookOption}>
+                        ○ "I spent 30 days researching this..."
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+
+            {/* Step 3 */}
+            <div className={styles.stepBlock}>
+              <div className={styles.stepHeader}>
+                <span className={styles.stepNumber}>03</span>
+                <h2>Edit Scenes & Add Animation</h2>
+              </div>
+              <div className={styles.stepContent}>
+                <div className={styles.stepDescription}>
+                  <p>Your script is split into scenes, each with an AI-generated image in your chosen art style.</p>
+                  <ul>
+                    <li><strong>Edit Script:</strong> Modify the combined script anytime. Updating regenerates all scene images.</li>
+                    <li><strong>Regenerate Images:</strong> First regen per scene is FREE. Additional attempts cost 5 tokens.</li>
+                    <li><strong>Animate Scenes:</strong> Transform any scene into a 5-second (30 tokens) or 10-second (60 tokens) video clip.</li>
+                    <li><strong>Animation Prompts:</strong> AI suggests motion, but you can edit the prompt to customize exactly how the scene animates.</li>
+                  </ul>
+                  <p>Use "Generate All Images" or "Generate All Animations" buttons to batch process.</p>
+                </div>
+                <div className={styles.stepVisual}>
+                  <div className={styles.scenePreview}>
+                    <div className={styles.sceneCard}>
+                      <div className={styles.sceneImage}>Scene 1</div>
+                      <div className={styles.sceneButtons}>
+                        <span>🔄 Regen</span>
+                        <span>🎬 Animate</span>
+                      </div>
+                    </div>
+                    <div className={styles.sceneCard}>
+                      <div className={`${styles.sceneImage} ${styles.animated}`}>Scene 2 ▶</div>
+                      <div className={styles.sceneButtons}>
+                        <span>🔄 Regen</span>
+                        <span>✓ Animated</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Step 4 */}
+            <div className={styles.stepBlock}>
+              <div className={styles.stepHeader}>
+                <span className={styles.stepNumber}>04</span>
+                <h2>Customize Voice, Music & Style</h2>
+              </div>
+              <div className={styles.stepContent}>
+                <div className={styles.stepDescription}>
+                  <p>Make it yours with complete audio and visual customization:</p>
+                  <ul>
+                    <li><strong>25 AI Voices:</strong> Premium ElevenLabs voices. Preview each with sample audio before selecting.</li>
+                    <li><strong>Background Music:</strong> 15 genre tracks OR describe custom music for AI to generate.</li>
+                    <li><strong>Still Image Motion:</strong> Ken Burns effects (Zoom In, Pan, Cinematic, etc.) for non-animated scenes.</li>
+                    <li><strong>Transitions:</strong> Fade, Slide, Cube, Flip, or Wipe between scenes.</li>
+                    <li><strong>Captions:</strong> 8 fonts, custom size/color, shadow, stroke, and position. Live preview as you design.</li>
+                  </ul>
+                </div>
+                <div className={styles.stepVisual}>
+                  <div className={styles.customizationPreview}>
+                    <div className={styles.customRow}><span>🗣️ Voice:</span><span>Rachel</span></div>
+                    <div className={styles.customRow}><span>🎵 Music:</span><span>Cinematic Epic</span></div>
+                    <div className={styles.customRow}><span>📸 Motion:</span><span>Zoom In</span></div>
+                    <div className={styles.customRow}><span>🔀 Transition:</span><span>Fade</span></div>
+                    <div className={styles.customRow}><span>💬 Captions:</span><span>Bold, White, Bottom</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Step 5 */}
+            <div className={styles.stepBlock}>
+              <div className={styles.stepHeader}>
+                <span className={styles.stepNumber}>05</span>
+                <h2>Preview Your Video</h2>
+              </div>
+              <div className={styles.stepContent}>
+                <div className={styles.stepDescription}>
+                  <p>Watch your complete video with all elements combined:</p>
+                  <ul>
+                    <li>Scene images with motion effects</li>
+                    <li>Animated video clips (if created)</li>
+                    <li>Transitions between scenes</li>
+                    <li>Voiceover narration</li>
+                    <li>Background music (mixed lower than voice)</li>
+                    <li>Styled captions with timing</li>
+                  </ul>
+                  <p><strong>Not quite right?</strong> Jump back to edit Script & Scenes, Voice & Music, or Captions—then regenerate the preview.</p>
+                </div>
+                <div className={styles.stepVisual}>
+                  <div className={styles.previewPlayer}>
+                    <div className={styles.playerScreen}>▶ Preview</div>
+                    <div className={styles.playerControls}>
+                      <span>0:00</span>
+                      <div className={styles.playerBar}></div>
+                      <span>1:02</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Step 6 */}
+            <div className={styles.stepBlock}>
+              <div className={styles.stepHeader}>
+                <span className={styles.stepNumber}>06</span>
+                <h2>Export & Download</h2>
+              </div>
+              <div className={styles.stepContent}>
+                <div className={styles.stepDescription}>
+                  <p>Generate your final video in high quality:</p>
+                  <ul>
+                    <li><strong>Resolution:</strong> 1080p HD</li>
+                    <li><strong>Format:</strong> MP4 (H.264 video, AAC audio)</li>
+                    <li><strong>Aspect Ratio:</strong> Your selected dimensions (9:16, 16:9, or 1:1)</li>
+                  </ul>
+                  <p>Watch the progress bar as your video renders. Once complete, download instantly or start a new project.</p>
+                  <div className={styles.stepNote}>
+                    💾 All projects auto-save from Step 2 onwards. Resume anytime from "My Projects."
+                  </div>
+                </div>
+                <div className={styles.stepVisual}>
+                  <div className={styles.exportPreview}>
+                    <div className={styles.progressBar}>
+                      <div className={styles.progressFill}></div>
+                    </div>
+                    <div className={styles.exportComplete}>✓ Your video is ready!</div>
+                    <div className={styles.exportButton}>💾 Download Video (1080p)</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
           </div>
-        </div>
+        </section>
 
         {/* CTA Section */}
-        <div className="mt-20 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-white/10 rounded-3xl p-12 text-center">
-          <h2 className="text-4xl font-bold mb-4">Ready to create your first video?</h2>
-          <p className="text-xl text-gray-300 mb-8">
-            Start with 1 free video and 60 tokens. No credit card required.
-          </p>
-          <Link href="/auth/signup">
-            <Button size="lg" className="bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-600 hover:to-purple-700 text-white font-semibold px-8 py-6 text-lg">
-              Start Creating Free
-            </Button>
-          </Link>
-          <p className="text-sm text-gray-400 mt-6">
-            Credits roll over monthly • 5 min max videos • 25 AI voices
-          </p>
-        </div>
+        <section className={styles.ctaSection}>
+          <div className={styles.container}>
+            <div className={styles.ctaBox}>
+              <h2>Ready to create your first video?</h2>
+              <p>Start with 1 free video and 60 tokens. No credit card required.</p>
+              <Link href="/create" className={styles.ctaButton}>
+                Start Creating Free
+              </Link>
+              <p className={styles.ctaNote}>
+                Credits roll over monthly • 5 min max videos • 25 AI voices • 12 art styles
+              </p>
+            </div>
+          </div>
+        </section>
       </main>
-
-      {/* Footer */}
-      <footer className="border-t border-white/10 py-8 mt-20">
-        <div className="container mx-auto px-4 text-center text-gray-400">
-          <p>&copy; {new Date().getFullYear()} Revidify. All rights reserved.</p>
-        </div>
-      </footer>
-    </div>
-  );
+    </>
+  )
 }
