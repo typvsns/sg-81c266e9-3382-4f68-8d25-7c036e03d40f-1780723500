@@ -1,5 +1,6 @@
 import Head from "next/head";
 import Link from "next/link";
+import Image from "next/image";
 
 export default function Home() {
   return (
@@ -15,8 +16,14 @@ export default function Home() {
         <div className="bg-gradient"></div>
 
         <nav className="landing-nav">
-          <Link href="/" className="logo">
-            revidify
+          <Link href="/" className="logo" aria-label="Revidify home">
+            <Image
+              src="/revidifylogo2.png"
+              alt="Revidify"
+              width={140}
+              height={32}
+              priority
+            />
           </Link>
           <div className="nav-links">
             <Link href="/how-it-works">How It Works</Link>
@@ -39,6 +46,16 @@ export default function Home() {
             <div className="hero-badge">
               <span></span>
               AI-Powered Video Remixing
+            </div>
+            <div className="pt-[20px] pb-[40px]">
+              <Image
+                src="/revidifylogov2.png"
+                alt="Revidify"
+                width={450}
+                height={120}
+                className="h-auto w-[450px]"
+                priority
+              />
             </div>
             <h1>
               Turn any video into

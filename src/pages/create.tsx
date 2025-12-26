@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
@@ -154,7 +155,7 @@ export default function Create() {
       <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-gray-900/80 backdrop-blur-md">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
-            <img src="/revidifylogov2.png" alt="Revidify" className="h-8" />
+            <Image src="/revidifylogo2.png" alt="Revidify" width={140} height={32} />
           </Link>
 
           <div className="flex items-center gap-4">
