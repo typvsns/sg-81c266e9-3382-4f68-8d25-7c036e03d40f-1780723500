@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import styles from '@/styles/HowItWorks.module.css'
-import SEO from '@/components/SEO'
-import LandingNavigation from '@/components/LandingNavigation'
+import { SEO } from '@/components/SEO'
+import { LandingNavigation } from '@/components/LandingNavigation'
 
 export default function HowItWorksPage() {
   return (
     <>
-      <SEO 
+      <SEO
         title="How It Works — Revidify"
         description="From paste to post in 6 simple steps. Full creative control at every stage."
       />
@@ -238,7 +238,7 @@ export default function HowItWorksPage() {
             <div className={styles.ctaBox}>
               <h2>Ready to create your first video?</h2>
               <p>Start with 1 free video and 60 tokens. No credit card required.</p>
-              <Link href="/auth/signup" className={styles.ctaButton}>
+              <Link href="/signup" className={styles.ctaButton}>
                 Start Creating Free
               </Link>
               <p className={styles.ctaNote}>
