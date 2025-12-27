@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import styles from '@/styles/HowItWorks.module.css'
-import { SEO } from '@/components/SEO'
-import { LandingNavigation } from '@/components/LandingNavigation'
+import SEO from '@/components/SEO'
+import LandingNavigation from '@/components/LandingNavigation'
 
 export default function HowItWorksPage() {
   return (
