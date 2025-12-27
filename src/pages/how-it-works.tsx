@@ -1,14 +1,13 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import SEO from '@/components/SEO'
-import styles from '@/styles/HowItWorks.module.css'
 
 export default function HowItWorksPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const stepRefs = useRef<(HTMLDivElement | null)[]>([])
 
   useEffect(() => {
-    // Smooth reveal on scroll
+    // Scroll reveal animation for step cards
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
@@ -18,23 +17,15 @@ export default function HowItWorksPage() {
       });
     }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
 
-    stepRefs.current.forEach(el => {
-      if (el) {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(30px)';
-        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        observer.observe(el);
-      }
+    document.querySelectorAll('.step-card').forEach(el => {
+      (el as HTMLElement).style.opacity = '0';
+      (el as HTMLElement).style.transform = 'translateY(30px)';
+      (el as HTMLElement).style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+      observer.observe(el);
     });
 
     return () => observer.disconnect();
   }, []);
-
-  const addToRefs = (el: HTMLDivElement | null) => {
-    if (el && !stepRefs.current.includes(el)) {
-      stepRefs.current.push(el);
-    }
-  };
 
   return (
     <>
@@ -45,14 +36,22 @@ export default function HowItWorksPage() {
       
       <div className="bg-gradient"></div>
 
-      {/* Navigation */}
+      {/* Navigation - matches index.tsx exactly */}
       <nav className="landing-nav">
-        <Link href="/" className="logo">revidify</Link>
+        <Link href="/" className="logo" aria-label="Revidify home">
+          <Image
+            src="/revidifylogov2.png"
+            alt="Revidify"
+            width={140}
+            height={32}
+            priority
+          />
+        </Link>
         <div className={`nav-links ${mobileMenuOpen ? 'active' : ''}`}>
-          <Link href="/how-it-works" className="active" style={{ color: 'var(--accent)' }}>How It Works</Link>
+          <Link href="/how-it-works" className="active">How It Works</Link>
           <Link href="/features">Features</Link>
           <Link href="/pricing">Pricing</Link>
-          <Link href="/signup" className="btn btn-primary">Try Free</Link>
+          <Link href="/auth/signup" className="btn btn-primary">Try Free</Link>
         </div>
         <button 
           className={`mobile-menu-btn ${mobileMenuOpen ? 'active' : ''}`}
@@ -63,11 +62,11 @@ export default function HowItWorksPage() {
         </button>
       </nav>
 
-      {/* Hero Section */}
-      <section className={styles['page-hero']}>
+      {/* Page Hero */}
+      <section className="page-hero">
         <div className="container">
           <h1>How <span className="gradient-text">Revidify</span> works</h1>
-          <p className={styles['page-hero-description']}>From paste to post in 6 simple steps. Full creative control at every stage.</p>
+          <p className="page-hero-description">From paste to post in 6 simple steps. Full creative control at every stage.</p>
         </div>
       </section>
 
@@ -76,62 +75,64 @@ export default function HowItWorksPage() {
         <div className="container">
 
           {/* Step 1 */}
-          <div className={styles['step-block']} ref={addToRefs}>
-            <div className={styles['step-block-header']}>
-              <span className={styles['step-number-large']}>01</span>
-              <h2>Paste & Configure</h2>
+          <div className="step-card">
+            <div className="step-card-header">
+              <span className="step-number">01</span>
+              <span className="step-icon">📋</span>
+              <h3>Paste & Configure</h3>
             </div>
-            <div className={styles['step-block-content']}>
-              <div className={styles['step-block-text']}>
+            <div className="step-card-body">
+              <div className="step-text">
                 <p>Start by pasting any video link from TikTok, YouTube, Instagram, or YouTube Shorts. Then configure:</p>
-                <ul className={styles['step-list']}>
+                <ul className="step-list">
                   <li><strong>Platform:</strong> YouTube, Instagram, TikTok, or YouTube Shorts</li>
                   <li><strong>Dimensions:</strong> Vertical (9:16), Horizontal (16:9), or Square (1:1)</li>
                   <li><strong>Art Style:</strong> 12 styles — Cinematic, Anime, Watercolor, Pixel Art, and more</li>
-                  <li><strong>Video Type:</strong> History, Science, Motivational, Travel, Fitness, Cooking, Art, Fun Facts, How To, Life Hacks, or Fantasy</li>
-                  <li><strong>Tone:</strong> Friendly, Formal, Funny, Scary, Interesting, Educational, or Inspirational</li>
+                  <li><strong>Video Type:</strong> History, Science, Motivational, Travel, and 7 more</li>
+                  <li><strong>Tone:</strong> Friendly, Formal, Funny, Scary, Educational, and more</li>
                   <li><strong>Duration:</strong> 30 seconds to 5 minutes max</li>
                 </ul>
-                <div className={styles['step-note']}>💡 Videos longer than 5 minutes are automatically summarized to fit.</div>
+                <div className="step-note">💡 Videos longer than 5 minutes are automatically summarized.</div>
               </div>
-              <div className={styles['step-block-visual']}>
-                <div className={styles['config-preview']}>
-                  <div className={styles['config-row']}><span>🎨 Art Style</span><span>Cinematic</span></div>
-                  <div className={styles['config-row']}><span>📺 Video Type</span><span>History</span></div>
-                  <div className={styles['config-row']}><span>🎭 Tone</span><span>Educational</span></div>
-                  <div className={styles['config-row']}><span>⏱️ Duration</span><span>1:00</span></div>
+              <div className="step-visual">
+                <div className="config-preview">
+                  <div className="config-row"><span>🎨 Art Style</span><span>Cinematic</span></div>
+                  <div className="config-row"><span>📺 Video Type</span><span>History</span></div>
+                  <div className="config-row"><span>🎭 Tone</span><span>Educational</span></div>
+                  <div className="config-row"><span>⏱️ Duration</span><span>1:00</span></div>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Step 2 */}
-          <div className={styles['step-block']} ref={addToRefs}>
-            <div className={styles['step-block-header']}>
-              <span className={styles['step-number-large']}>02</span>
-              <h2>Choose Your Hook & Script</h2>
+          <div className="step-card">
+            <div className="step-card-header">
+              <span className="step-number">02</span>
+              <span className="step-icon">✨</span>
+              <h3>Choose Your Hook & Script</h3>
             </div>
-            <div className={styles['step-block-content']}>
-              <div className={styles['step-block-text']}>
+            <div className="step-card-body">
+              <div className="step-text">
                 <p>Our AI analyzes your video and generates options:</p>
-                <ul className={styles['step-list']}>
-                  <li><strong>6 Hook Options:</strong> Opening lines from our 500+ viral hooks library. Designed to capture attention in the first 3 seconds.</li>
-                  <li><strong>6 Script Versions:</strong> Complete rewrites, each with a different approach. Expand to read full scripts before deciding.</li>
+                <ul className="step-list">
+                  <li><strong>6 Hook Options:</strong> Opening lines from our 500+ viral hooks library.</li>
+                  <li><strong>6 Script Versions:</strong> Complete rewrites, each with a different approach.</li>
                   <li><strong>Original Script:</strong> View the original transcription for reference.</li>
                 </ul>
                 <p>Use the tabbed interface to switch between Original, Hooks, and Scripts.</p>
               </div>
-              <div className={styles['step-block-visual']}>
-                <div className={styles['tab-preview']}>
-                  <div className={styles['tab-buttons']}>
+              <div className="step-visual">
+                <div className="tab-preview">
+                  <div className="tab-buttons">
                     <span>Original</span>
-                    <span className={styles.active}>Hook</span>
+                    <span className="active">Hook</span>
                     <span>New Script</span>
                   </div>
-                  <div className={styles['hook-options']}>
-                    <div className={`${styles['hook-option']} ${styles.selected}`}>○ "You won't believe what scientists just discovered..."</div>
-                    <div className={styles['hook-option']}>○ "This changes everything we thought we knew..."</div>
-                    <div className={styles['hook-option']}>○ "I spent 30 days researching this..."</div>
+                  <div className="hook-options">
+                    <div className="hook-option selected">○ &quot;You won&apos;t believe what scientists just discovered...&quot;</div>
+                    <div className="hook-option">○ &quot;This changes everything we thought we knew...&quot;</div>
+                    <div className="hook-option">○ &quot;I spent 30 days researching this...&quot;</div>
                   </div>
                 </div>
               </div>
@@ -139,37 +140,31 @@ export default function HowItWorksPage() {
           </div>
 
           {/* Step 3 */}
-          <div className={styles['step-block']} ref={addToRefs}>
-            <div className={styles['step-block-header']}>
-              <span className={styles['step-number-large']}>03</span>
-              <h2>Edit Scenes & Add Animation</h2>
+          <div className="step-card">
+            <div className="step-card-header">
+              <span className="step-number">03</span>
+              <span className="step-icon">🖼️</span>
+              <h3>Edit Scenes & Add Animation</h3>
             </div>
-            <div className={styles['step-block-content']}>
-              <div className={styles['step-block-text']}>
+            <div className="step-card-body">
+              <div className="step-text">
                 <p>Your script is split into scenes, each with an AI-generated image in your chosen art style.</p>
-                <ul className={styles['step-list']}>
-                  <li><strong>Edit Script:</strong> Modify the combined script anytime. Updating regenerates all scene images.</li>
+                <ul className="step-list">
                   <li><strong>Regenerate Images:</strong> First regen per scene is FREE. Additional attempts cost 5 tokens.</li>
                   <li><strong>Animate Scenes:</strong> Transform any scene into a 5-second (30 tokens) or 10-second (60 tokens) video clip.</li>
-                  <li><strong>Animation Prompts:</strong> AI suggests motion, but you can edit the prompt to customize exactly how the scene animates.</li>
+                  <li><strong>Animation Prompts:</strong> AI suggests motion, but you can edit the prompt to customize.</li>
                 </ul>
-                <p>Use "Generate All Images" or "Generate All Animations" buttons to batch process.</p>
+                <p>Use &quot;Generate All&quot; buttons to batch process images or animations.</p>
               </div>
-              <div className={styles['step-block-visual']}>
-                <div className={styles['scene-preview']}>
-                  <div className={styles['scene-card']}>
-                    <div className={styles['scene-image']}>Scene 1</div>
-                    <div className={styles['scene-buttons']}>
-                      <span>🔄 Regen</span>
-                      <span>🎬 Animate</span>
-                    </div>
+              <div className="step-visual">
+                <div className="scene-preview">
+                  <div className="scene-card-mini">
+                    <div className="scene-image">Scene 1</div>
+                    <div className="scene-buttons"><span>🔄 Regen</span><span>🎬 Animate</span></div>
                   </div>
-                  <div className={styles['scene-card']}>
-                    <div className={`${styles['scene-image']} ${styles.animated}`}>Scene 2 ▶</div>
-                    <div className={styles['scene-buttons']}>
-                      <span>🔄 Regen</span>
-                      <span className={styles.done}>✓ Animated</span>
-                    </div>
+                  <div className="scene-card-mini">
+                    <div className="scene-image animated">Scene 2 ▶</div>
+                    <div className="scene-buttons"><span>🔄 Regen</span><span className="done">✓ Animated</span></div>
                   </div>
                 </div>
               </div>
@@ -177,44 +172,46 @@ export default function HowItWorksPage() {
           </div>
 
           {/* Step 4 */}
-          <div className={styles['step-block']} ref={addToRefs}>
-            <div className={styles['step-block-header']}>
-              <span className={styles['step-number-large']}>04</span>
-              <h2>Customize Voice, Music & Style</h2>
+          <div className="step-card">
+            <div className="step-card-header">
+              <span className="step-number">04</span>
+              <span className="step-icon">🎨</span>
+              <h3>Customize Voice, Music & Style</h3>
             </div>
-            <div className={styles['step-block-content']}>
-              <div className={styles['step-block-text']}>
+            <div className="step-card-body">
+              <div className="step-text">
                 <p>Make it yours with complete audio and visual customization:</p>
-                <ul className={styles['step-list']}>
-                  <li><strong>25 AI Voices:</strong> Premium ElevenLabs voices. Preview each with sample audio before selecting.</li>
+                <ul className="step-list">
+                  <li><strong>25 AI Voices:</strong> Premium ElevenLabs voices with preview.</li>
                   <li><strong>Background Music:</strong> 15 genre tracks OR describe custom music for AI to generate.</li>
-                  <li><strong>Still Image Motion:</strong> Ken Burns effects (Zoom In, Pan Left/Right, Cinematic) for non-animated scenes. No extra tokens.</li>
+                  <li><strong>Still Image Motion:</strong> Ken Burns effects (Zoom In, Pan, Cinematic) — no extra tokens.</li>
                   <li><strong>Transitions:</strong> Fade, Slide, Cube, Flip, or Wipe between scenes.</li>
-                  <li><strong>Captions:</strong> 8 fonts, custom size/color, shadow, stroke, and position. Live preview.</li>
+                  <li><strong>Captions:</strong> 8 fonts, custom size/color, shadow, stroke. Live preview.</li>
                 </ul>
               </div>
-              <div className={styles['step-block-visual']}>
-                <div className={styles['config-preview']}>
-                  <div className={styles['config-row']}><span>🗣️ Voice</span><span>Rachel</span></div>
-                  <div className={styles['config-row']}><span>🎵 Music</span><span>Cinematic Epic</span></div>
-                  <div className={styles['config-row']}><span>📸 Motion</span><span>Zoom In</span></div>
-                  <div className={styles['config-row']}><span>🔀 Transition</span><span>Fade</span></div>
-                  <div className={styles['config-row']}><span>💬 Captions</span><span>Bold / White / Bottom</span></div>
+              <div className="step-visual">
+                <div className="config-preview">
+                  <div className="config-row"><span>🗣️ Voice</span><span>Rachel</span></div>
+                  <div className="config-row"><span>🎵 Music</span><span>Cinematic Epic</span></div>
+                  <div className="config-row"><span>📸 Motion</span><span>Zoom In</span></div>
+                  <div className="config-row"><span>🔀 Transition</span><span>Fade</span></div>
+                  <div className="config-row"><span>💬 Captions</span><span>Bold / White</span></div>
                 </div>
               </div>
             </div>
           </div>
 
           {/* Step 5 */}
-          <div className={styles['step-block']} ref={addToRefs}>
-            <div className={styles['step-block-header']}>
-              <span className={styles['step-number-large']}>05</span>
-              <h2>Preview Your Video</h2>
+          <div className="step-card">
+            <div className="step-card-header">
+              <span className="step-number">05</span>
+              <span className="step-icon">▶️</span>
+              <h3>Preview Your Video</h3>
             </div>
-            <div className={styles['step-block-content']}>
-              <div className={styles['step-block-text']}>
+            <div className="step-card-body">
+              <div className="step-text">
                 <p>Watch your complete video with all elements combined:</p>
-                <ul className={styles['step-list']}>
+                <ul className="step-list">
                   <li>Scene images with Ken Burns motion effects</li>
                   <li>Animated video clips (if created)</li>
                   <li>Smooth transitions between scenes</li>
@@ -222,14 +219,14 @@ export default function HowItWorksPage() {
                   <li>Background music (auto-mixed lower than voice)</li>
                   <li>Styled captions with timing</li>
                 </ul>
-                <p><strong>Not quite right?</strong> Jump back to edit any step, then regenerate the preview.</p>
+                <p><strong>Not quite right?</strong> Jump back to edit any step, then regenerate.</p>
               </div>
-              <div className={styles['step-block-visual']}>
-                <div className={styles['preview-player']}>
-                  <div className={styles['player-screen']}>▶ Preview</div>
-                  <div className={styles['player-controls']}>
+              <div className="step-visual">
+                <div className="preview-player">
+                  <div className="player-screen">▶ Preview</div>
+                  <div className="player-controls">
                     <span>0:00</span>
-                    <div className={styles['player-bar']}><div className={styles['player-progress']}></div></div>
+                    <div className="player-bar"><div className="player-progress"></div></div>
                     <span>1:02</span>
                   </div>
                 </div>
@@ -238,27 +235,28 @@ export default function HowItWorksPage() {
           </div>
 
           {/* Step 6 */}
-          <div className={styles['step-block']} ref={addToRefs}>
-            <div className={styles['step-block-header']}>
-              <span className={styles['step-number-large']}>06</span>
-              <h2>Export & Download</h2>
+          <div className="step-card">
+            <div className="step-card-header">
+              <span className="step-number">06</span>
+              <span className="step-icon">🚀</span>
+              <h3>Export & Download</h3>
             </div>
-            <div className={styles['step-block-content']}>
-              <div className={styles['step-block-text']}>
+            <div className="step-card-body">
+              <div className="step-text">
                 <p>Generate your final video in high quality:</p>
-                <ul className={styles['step-list']}>
+                <ul className="step-list">
                   <li><strong>Resolution:</strong> 1080p HD</li>
                   <li><strong>Format:</strong> MP4 (H.264 video, AAC audio)</li>
                   <li><strong>Aspect Ratio:</strong> Your selected dimensions (9:16, 16:9, or 1:1)</li>
                 </ul>
-                <p>Watch the progress bar as your video renders. Once complete, download instantly.</p>
-                <div className={styles['step-note']}>💾 Projects auto-save from Step 2. Resume anytime from "My Projects."</div>
+                <p>Download instantly or start a new project.</p>
+                <div className="step-note">💾 Projects auto-save from Step 2. Resume anytime from &quot;My Projects.&quot;</div>
               </div>
-              <div className={styles['step-block-visual']}>
-                <div className={styles['export-preview']}>
-                  <div className={styles['export-progress']}><div className={styles['export-progress-fill']}></div></div>
-                  <div className={styles['export-complete']}>✓ Your video is ready!</div>
-                  <div className={styles['export-button']}>💾 Download Video (1080p)</div>
+              <div className="step-visual">
+                <div className="export-preview">
+                  <div className="export-progress"><div className="export-progress-fill"></div></div>
+                  <div className="export-complete">✓ Your video is ready!</div>
+                  <div className="export-button">💾 Download Video (1080p)</div>
                 </div>
               </div>
             </div>
@@ -272,12 +270,12 @@ export default function HowItWorksPage() {
         <div className="container">
           <h2>Ready to create your first video?</h2>
           <p>Start with 1 free video and 60 tokens. No credit card required.</p>
-          <Link href="/signup" className="btn btn-primary btn-lg">Start Creating Free →</Link>
-          <p className={styles['cta-note']}>Credits roll over • 5 min max • 25 AI voices • 12 art styles</p>
+          <Link href="/auth/signup" className="btn btn-primary btn-lg">Start Creating Free →</Link>
+          <p className="cta-note">Credits roll over • 5 min max • 25 AI voices • 12 art styles</p>
         </div>
       </section>
 
-      {/* Footer */}
+      {/* Footer - matches index.tsx exactly */}
       <footer className="landing-footer">
         <div className="footer-content">
           <div className="footer-brand">
