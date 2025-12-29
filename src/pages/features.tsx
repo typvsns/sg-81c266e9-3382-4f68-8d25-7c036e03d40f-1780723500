@@ -1,6 +1,7 @@
 import React from "react";
 import Head from "next/head";
 import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Sparkles, ArrowLeft, Zap, Edit, Palette, Music, Video, Clock, Globe, Shield, Layers, FileText, Users, BarChart } from "lucide-react";
 
@@ -89,40 +90,28 @@ export default function Features() {
       </Head>
 
       {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 border-b border-white/10 bg-gray-900/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-purple-500 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-white" />
-            </div>
-            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">
-              Revidify
-            </span>
+      <nav className="landing-nav">
+        <Link href="/" className="logo" aria-label="Revidify home">
+          <Image
+            src="/revidifylogov2.png"
+            alt="Revidify"
+            width={140}
+            height={32}
+            priority />
+        </Link>
+        <div className="nav-links">
+          <Link href="/how-it-works">How It Works</Link>
+          <Link href="/features">Features</Link>
+          <Link href="/pricing">Pricing</Link>
+          <Link href="/auth/signup" className="btn btn-primary">
+            Try Free
           </Link>
-
-          <div className="flex items-center gap-4">
-            <Link href="/pricing">
-              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
-                Pricing
-              </Button>
-            </Link>
-            <Link href="/how-it-works">
-              <Button variant="ghost" className="text-white hover:text-cyan-400 hover:bg-white/5">
-                How It Works
-              </Button>
-            </Link>
-            <Link href="/features">
-              <Button variant="ghost" className="text-cyan-400 hover:text-cyan-300 hover:bg-white/5">
-                Features
-              </Button>
-            </Link>
-            <Link href="/auth/signin">
-              <Button variant="default" className="bg-cyan-500 hover:bg-cyan-600">
-                Sign In
-              </Button>
-            </Link>
-          </div>
         </div>
+        <button className="mobile-menu-btn" aria-label="Menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
       </nav>
 
       <main className="container mx-auto px-4 pt-24 pb-12">

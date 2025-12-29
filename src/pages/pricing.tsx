@@ -1,6 +1,8 @@
 import { useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
+import Link from "next/link";
+import Image from "next/image";
 import { Check, Sparkles, Crown, Zap, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -120,7 +122,34 @@ export default function PricingPage() {
         />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 py-16 px-4">
+      <div className="min-h-screen py-16 px-4">
+        <div className="bg-gradient"></div>
+
+        {/* Navigation */}
+        <nav className="landing-nav">
+          <Link href="/" className="logo" aria-label="Revidify home">
+            <Image
+              src="/revidifylogov2.png"
+              alt="Revidify"
+              width={140}
+              height={32}
+              priority />
+          </Link>
+          <div className="nav-links">
+            <Link href="/how-it-works">How It Works</Link>
+            <Link href="/features">Features</Link>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/auth/signup" className="btn btn-primary">
+              Try Free
+            </Link>
+          </div>
+          <button className="mobile-menu-btn" aria-label="Menu">
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </nav>
+
         <div className="max-w-7xl mx-auto">
           {/* Header */}
           <div className="text-center mb-16">
