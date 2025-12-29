@@ -70,13 +70,13 @@ export default function HowItWorksPage() {
             <Image
               src="/revidifylogov2.png"
               alt="Revidify"
-              width={200}
-              height={46}
+              width={350}
+              height={102}
               style={{ display: 'inline-block', verticalAlign: 'middle', marginTop: '-8px' }}
             />{' '}
             works
           </h1>
-          <p className="page-hero-description">From paste to post in 6 simple steps. Full creative control at every stage.</p>
+          <p className="page-hero-description">From paste to post in 6 simple steps. <br>Full creative control at every stage.</p>
         </div>
       </section>
 
