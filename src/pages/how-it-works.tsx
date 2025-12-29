@@ -278,7 +278,7 @@ export default function HowItWorksPage() {
       {/* CTA Section */}
       <section className="cta-section">
         <div className="container">
-          <h2>Ready to create your first video?</h2>
+          <h2 style={{ color: "#ffffff" }}>Ready to create your first video?</h2>
           <p>Start with 1 free video and 60 tokens. No credit card required.</p>
           <Link href="/auth/signup" className="btn btn-primary btn-lg">Start Creating Free →</Link>
           <p className="cta-note">Credits roll over • 5 min max • 25 AI voices • 12 art styles</p>
