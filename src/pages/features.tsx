@@ -82,7 +82,7 @@ export default function Features() {
   ];
 
   return (
-    <div className="min-h-screen text-white">
+    <div className="landing-page">
       <div className="bg-gradient"></div>
       <Head>
         <title>Features - Revidify</title>
