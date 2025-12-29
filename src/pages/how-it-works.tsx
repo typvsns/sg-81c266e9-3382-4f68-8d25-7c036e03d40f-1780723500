@@ -76,7 +76,7 @@ export default function HowItWorksPage() {
             />{' '}
             works
           </h1>
-          <p className="page-hero-description">From paste to post in 6 simple steps. </p><p>Full creative control at every stage.</p>
+                  <p className="page-hero-description">From paste to post in 6 simple steps. </p><p className="page-hero-description">Full creative control at every stage.</p>
         </div>
       </section>
 
