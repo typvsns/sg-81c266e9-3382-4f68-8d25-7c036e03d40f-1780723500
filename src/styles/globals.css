@@ -922,10 +922,14 @@ select:focus {
 }
 
 .page-hero h1 { 
-  font-size: 3.5rem; 
+  font-size: 4.55rem; /* Increased by 30% from 3.5rem */
   font-weight: 700; 
   margin-bottom: 1rem;
   color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
 }
 
 .page-hero-description { 
