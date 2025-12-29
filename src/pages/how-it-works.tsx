@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react'
-import Link from 'next/link'
-import Image from 'next/image'
-import SEO from '@/components/SEO'
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import SEO from '@/components/SEO';
 
 export default function HowItWorksPage() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     // Scroll reveal animation for step cards
     const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
+      entries.forEach((entry) => {
         if (entry.isIntersecting) {
           (entry.target as HTMLElement).style.opacity = '1';
           (entry.target as HTMLElement).style.transform = 'translateY(0)';
@@ -17,7 +17,7 @@ export default function HowItWorksPage() {
       });
     }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
 
-    document.querySelectorAll('.step-card').forEach(el => {
+    document.querySelectorAll('.step-card').forEach((el) => {
       (el as HTMLElement).style.opacity = '0';
       (el as HTMLElement).style.transform = 'translateY(30px)';
       (el as HTMLElement).style.transition = 'opacity 0.6s ease, transform 0.6s ease';
@@ -31,8 +31,8 @@ export default function HowItWorksPage() {
     <>
       <SEO
         title="How It Works — Revidify"
-        description="From paste to post in 6 simple steps. Learn how Revidify transforms any video into original content."
-      />
+        description="From paste to post in 6 simple steps. Learn how Revidify transforms any video into original content." />
+
       
       <div className="bg-gradient"></div>
 
@@ -44,8 +44,8 @@ export default function HowItWorksPage() {
             alt="Revidify"
             width={140}
             height={32}
-            priority
-          />
+            priority />
+
         </Link>
         <div className={`nav-links ${mobileMenuOpen ? 'active' : ''}`}>
           <Link href="/how-it-works" className="active">How It Works</Link>
@@ -53,11 +53,11 @@ export default function HowItWorksPage() {
           <Link href="/pricing">Pricing</Link>
           <Link href="/auth/signup" className="btn btn-primary">Try Free</Link>
         </div>
-        <button 
+        <button
           className={`mobile-menu-btn ${mobileMenuOpen ? 'active' : ''}`}
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Menu"
-        >
+          aria-label="Menu">
+
           <span></span><span></span><span></span>
         </button>
       </nav>
@@ -72,8 +72,8 @@ export default function HowItWorksPage() {
               alt="Revidify"
               width={350}
               height={102}
-              style={{ display: 'inline-block', verticalAlign: 'middle', marginTop: '-2px' }}
-            />{' '}
+              style={{ display: 'inline-block', verticalAlign: 'middle', marginTop: '-2px' }} />
+            {' '}
             works
           </h1>
                   <p className="page-hero-description">From paste to post in 6 simple steps. </p><p className="page-hero-description">Full creative control at every stage.</p>
@@ -87,7 +87,7 @@ export default function HowItWorksPage() {
           {/* Step 1 */}
           <div className="step-card">
             <div className="step-card-header">
-              <span className="step-number">01</span>
+              <span className="step-number" style={{ fontSize: "40px" }}>01</span>
               <span className="step-icon">📋</span>
               <h3>Paste & Configure</h3>
             </div>
@@ -118,7 +118,7 @@ export default function HowItWorksPage() {
           {/* Step 2 */}
           <div className="step-card">
             <div className="step-card-header">
-              <span className="step-number">02</span>
+              <span className="step-number" style={{ fontSize: "40px" }}>02</span>
               <span className="step-icon">✨</span>
               <h3>Choose Your Hook & Script</h3>
             </div>
@@ -152,7 +152,7 @@ export default function HowItWorksPage() {
           {/* Step 3 */}
           <div className="step-card">
             <div className="step-card-header">
-              <span className="step-number">03</span>
+              <span className="step-number" style={{ fontSize: "40px" }}>03</span>
               <span className="step-icon">🖼️</span>
               <h3>Edit Scenes & Add Animation</h3>
             </div>
@@ -184,7 +184,7 @@ export default function HowItWorksPage() {
           {/* Step 4 */}
           <div className="step-card">
             <div className="step-card-header">
-              <span className="step-number">04</span>
+              <span className="step-number" style={{ fontSize: "40px" }}>04</span>
               <span className="step-icon">🎨</span>
               <h3>Customize Voice, Music & Style</h3>
             </div>
@@ -214,7 +214,7 @@ export default function HowItWorksPage() {
           {/* Step 5 */}
           <div className="step-card">
             <div className="step-card-header">
-              <span className="step-number">05</span>
+              <span className="step-number" style={{ fontSize: "40px" }}>05</span>
               <span className="step-icon">▶️</span>
               <h3>Preview Your Video</h3>
             </div>
@@ -247,7 +247,7 @@ export default function HowItWorksPage() {
           {/* Step 6 */}
           <div className="step-card">
             <div className="step-card-header">
-              <span className="step-number">06</span>
+              <span className="step-number" style={{ fontSize: "40px" }}>06</span>
               <span className="step-icon">🚀</span>
               <h3>Export & Download</h3>
             </div>
@@ -320,6 +320,6 @@ export default function HowItWorksPage() {
           <div className="footer-copyright">© 2025 Revidify. All rights reserved.</div>
         </div>
       </footer>
-    </>
-  )
+    </>);
+
 }
