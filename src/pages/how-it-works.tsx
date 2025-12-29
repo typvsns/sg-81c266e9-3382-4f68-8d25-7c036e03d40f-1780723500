@@ -65,7 +65,17 @@ export default function HowItWorksPage() {
       {/* Page Hero */}
       <section className="page-hero">
         <div className="container">
-          <h1>How <span className="gradient-text">Revidify</span> works</h1>
+          <h1>
+            How{' '}
+            <Image
+              src="/revidifylogov2.png"
+              alt="Revidify"
+              width={200}
+              height={46}
+              style={{ display: 'inline-block', verticalAlign: 'middle', marginTop: '-8px' }}
+            />{' '}
+            works
+          </h1>
           <p className="page-hero-description">From paste to post in 6 simple steps. Full creative control at every stage.</p>
         </div>
       </section>
