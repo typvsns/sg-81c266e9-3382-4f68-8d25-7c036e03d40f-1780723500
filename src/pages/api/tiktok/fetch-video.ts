@@ -24,7 +24,7 @@ export default async function handler(
     // Check if ttdl is available
     if (typeof ttdl !== 'function') {
       console.error("❌ ttdl function not found in import. Check scraper version.");
-      // dynamic import attempt for debugging
+      // Try dynamic import for debugging
       const pkg = await import("@bochilteam/scraper-tiktok");
       console.log("📦 Package exports:", Object.keys(pkg));
       
