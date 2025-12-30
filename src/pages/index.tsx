@@ -281,86 +281,74 @@ export default function Home() {
 
               <div className="art-styles-grid">
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #1a1a2e, #16213e)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-cinematic.png" alt="Cinematic" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Cinematic</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #f5f5f5, #e0e0e0)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-minimal.png" alt="Minimal" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Minimal</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #ff6b6b, #feca57)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-vibrant.png" alt="Vibrant" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Vibrant</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #2d3436, #636e72)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-documentary.png" alt="Documentary" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Documentary</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #a29bfe, #6c5ce7)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-animated.png" alt="Animated" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Animated</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #fd79a8, #e84393)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-artistic.png" alt="Artistic" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Artistic</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #ff9ff3, #f368e0)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-anime.png" alt="Anime" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Anime</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #2d3436, #000000)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-scary.png" alt="Scary" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Scary</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #81ecec, #74b9ff)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-watercolor.png" alt="Watercolor" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Watercolor</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #00b894, #00cec9)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-pixel-art.png" alt="Pixel Art" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Pixel Art</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #e17055, #d63031)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-tattoo-flash.png" alt="Tattoo Flash" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Tattoo Flash</span>
                 </div>
                 <div className="art-style">
-                  <div
-                    className="art-preview"
-                    style={{ background: "linear-gradient(135deg, #b2bec3, #636e72)" }}>
+                  <div className="art-preview">
+                    <Image src="/style-classic-movie.png" alt="Classic Movie" width={300} height={300} className="w-full h-full object-cover rounded-lg" />
                   </div>
                   <span>Classic Movie</span>
                 </div>
