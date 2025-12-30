@@ -14,13 +14,13 @@ export const config = {
   },
 };
 
-// Token allocations for each tier
-const TIER_ALLOCATIONS: Record<string, { videos: number; images: number }> = {
-  FREE: { videos: 3, images: 1000 },
-  STARTER: { videos: 15, images: 5000 },
-  CREATOR: { videos: 30, images: 12000 },
-  PRO: { videos: 75, images: 30000 },
-  AGENCY: { videos: 200, images: 100000 },
+// Token allocations for each tier (unified token system)
+const TIER_ALLOCATIONS: Record<string, { videos: number; tokens: number }> = {
+  FREE: { videos: 1, tokens: 60 },
+  STARTER: { videos: 15, tokens: 500 },
+  CREATOR: { videos: 40, tokens: 1500 },
+  PRO: { videos: 100, tokens: 5000 },
+  AGENCY: { videos: 300, tokens: 20000 },
 };
 
 export default async function handler(
@@ -86,30 +86,27 @@ export default async function handler(
 
         // Handle one-time token pack purchase
         if (session.mode === "payment") {
-          const videoTokens = parseInt(session.metadata?.videoTokens || "0");
-          const imageTokens = parseInt(session.metadata?.imageTokens || "0");
+          const tokens = parseInt(session.metadata?.tokens || "0");
 
-          if (videoTokens > 0 || imageTokens > 0) {
+          if (tokens > 0) {
             // Add tokens to user's existing balance
             const { data: currentTokens } = await supabase
               .from("user_tokens")
-              .select("video_tokens, image_tokens")
+              .select("tokens")
               .eq("user_id", userId)
               .single();
 
-            const newVideoTokens = (currentTokens?.video_tokens || 0) + videoTokens;
-            const newImageTokens = (currentTokens?.image_tokens || 0) + imageTokens;
+            const newTokens = (currentTokens?.tokens || 0) + tokens;
 
             await supabase
               .from("user_tokens")
               .upsert({
                 user_id: userId,
-                video_tokens: newVideoTokens,
-                image_tokens: newImageTokens,
+                tokens: newTokens,
                 updated_at: new Date().toISOString(),
               });
 
-            console.log(`Added ${videoTokens} video tokens and ${imageTokens} image tokens to user ${userId}`);
+            console.log(`Added ${tokens} tokens to user ${userId}`);
           }
         }
         break;
@@ -187,12 +184,12 @@ async function allocateTokensForTier(userId: string, tier: string) {
     .from("user_tokens")
     .upsert({
       user_id: userId,
-      video_tokens: allocation.videos,
-      image_tokens: allocation.images,
-      video_tokens_rollover: 0,
-      image_tokens_rollover: 0,
+      videos: allocation.videos,
+      tokens: allocation.tokens,
+      videos_rollover: 0,
+      tokens_rollover: 0,
       updated_at: new Date().toISOString(),
     });
 
-  console.log(`Allocated ${allocation.videos} video tokens and ${allocation.images} image tokens to user ${userId} (${tier} tier)`);
+  console.log(`Allocated ${allocation.videos} videos and ${allocation.tokens} tokens to user ${userId} (${tier} tier)`);
 }
