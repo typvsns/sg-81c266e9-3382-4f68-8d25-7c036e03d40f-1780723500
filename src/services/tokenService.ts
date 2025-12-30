@@ -100,7 +100,7 @@ async function ensureProfile(userId: string): Promise<void> {
   if (!existingProfile) {
     const { data: { user } } = await supabase.auth.getUser();
     
-    if (user) {
+    if (user && user.id === userId) {
       await supabase.from("profiles").upsert({
         id: userId,
         email: user.email,
@@ -114,22 +114,32 @@ async function ensureProfile(userId: string): Promise<void> {
 
 /**
  * Get user's current token balance
+ * @param userId Optional user ID. If not provided, uses current session user.
  */
-export async function getUserBalance(): Promise<UserBalance> {
-  const { data: { user } } = await supabase.auth.getUser();
-  
-  if (!user) {
-    return {
-      videos: 0,
-      tokens: 0,
-      videosRollover: 0,
-      tokensRollover: 0
-    };
+export async function getUserBalance(userId?: string): Promise<UserBalance> {
+  let targetUserId = userId;
+
+  if (!targetUserId) {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      return {
+        videos: 0,
+        tokens: 0,
+        videosRollover: 0,
+        tokensRollover: 0
+      };
+    }
+    targetUserId = user.id;
   }
 
   // Check if user is admin (unlimited tokens)
-  const admin = await isAdmin();
-  if (admin) {
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("user_role")
+    .eq("id", targetUserId)
+    .maybeSingle();
+    
+  if (profile?.user_role === "ADMIN") {
     return {
       videos: -1, // -1 indicates unlimited
       tokens: -1, // -1 indicates unlimited
@@ -138,12 +148,12 @@ export async function getUserBalance(): Promise<UserBalance> {
     };
   }
 
-  await ensureProfile(user.id);
+  await ensureProfile(targetUserId);
 
   const { data, error } = await supabase
     .from("user_tokens")
-    .select("video_tokens, image_tokens")
-    .eq("user_id", user.id)
+    .select("video_tokens, tokens")
+    .eq("user_id", targetUserId)
     .maybeSingle();
 
   if (error && error.code !== "PGRST116") {
@@ -154,26 +164,27 @@ export async function getUserBalance(): Promise<UserBalance> {
     const { error: createError } = await supabase
       .from("user_tokens")
       .insert({
-        user_id: user.id,
+        user_id: targetUserId,
         video_tokens: 0,
-        image_tokens: 0,
+        tokens: 0,
         total_videos_generated: 0,
         total_images_generated: 0,
       })
-      .select("*")
+      .select("video_tokens, tokens")
       .single();
 
     if (createError) {
+      // Retry fetch in case of race condition
       const { data: retryData } = await supabase
         .from("user_tokens")
-        .select("video_tokens, image_tokens")
-        .eq("user_id", user.id)
+        .select("video_tokens, tokens")
+        .eq("user_id", targetUserId)
         .maybeSingle();
         
       if (retryData) {
         return {
           videos: retryData.video_tokens,
-          tokens: retryData.image_tokens,
+          tokens: retryData.tokens ?? 0,
           videosRollover: 0,
           tokensRollover: 0
         };
@@ -193,7 +204,7 @@ export async function getUserBalance(): Promise<UserBalance> {
 
   return {
     videos: data.video_tokens,
-    tokens: data.image_tokens,
+    tokens: data.tokens ?? 0,
     videosRollover: 0,
     tokensRollover: 0
   };
@@ -230,7 +241,7 @@ export async function deductTokens(
       return { success: true, newBalance: -1 }; // -1 indicates unlimited
     }
 
-    const balance = await getUserBalance();
+    const balance = await getUserBalance(user.id);
     const currentBalance = type === "video" ? balance.videos : balance.tokens;
     
     if (currentBalance < cost) {
@@ -242,7 +253,7 @@ export async function deductTokens(
     }
 
     const newBalance = currentBalance - cost;
-    const columnToUpdate = type === "video" ? "video_tokens" : "image_tokens";
+    const columnToUpdate = type === "video" ? "video_tokens" : "tokens";
 
     const { error: updateError } = await supabase
       .from("user_tokens")
@@ -353,11 +364,12 @@ export async function allocateMonthlyTokens(userId: string): Promise<boolean> {
 
     const plan = SUBSCRIPTION_PLANS[data.user_role as UserRole];
     
+    // Note: This updates the unified tokens column now
     const { error } = await supabase
       .from("user_tokens")
       .update({
         video_tokens: plan.monthlyVideos,
-        image_tokens: plan.monthlyTokens,
+        tokens: plan.monthlyTokens,
       })
       .eq("user_id", userId);
 
