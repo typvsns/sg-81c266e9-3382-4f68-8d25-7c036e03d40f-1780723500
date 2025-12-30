@@ -1,5 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-// @ts-ignore - Package lacks type definitions
+// @ts-expect-error - Package lacks type definitions
 import { ttdl } from "@bochilteam/scraper-tiktok";
 
 export default async function handler(
