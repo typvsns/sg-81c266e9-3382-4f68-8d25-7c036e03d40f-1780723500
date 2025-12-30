@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import Stripe from "stripe";
 import { buffer } from "micro";
 import { supabase } from "@/integrations/supabase/client";
+import type { UserRole } from "@/types";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
   apiVersion: "2025-01-27.acacia",
@@ -60,7 +61,7 @@ export default async function handler(
 
         // Handle subscription purchase
         if (session.mode === "subscription") {
-          const tier = session.metadata?.tier;
+          const tier = session.metadata?.tier as UserRole;
           
           if (tier) {
             // Update user profile with new tier
