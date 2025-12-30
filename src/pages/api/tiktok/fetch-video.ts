@@ -76,6 +76,20 @@ export default async function handler(
     console.log("📡 API Response Status:", apiResponse.status);
     console.log("📡 API Response OK:", apiResponse.ok);
 
+    const contentType = apiResponse.headers.get("content-type");
+    console.log("📦 Content-Type:", contentType);
+
+    // Check if the response is JSON
+    if (!contentType || !contentType.includes("application/json")) {
+      const textResponse = await apiResponse.text();
+      console.error("❌ API returned non-JSON response:", textResponse.substring(0, 500));
+      return res.status(500).json({
+        error: "TikTok API returned invalid response",
+        message: "The API did not return JSON data. This usually means the API key is invalid, the service is down, or rate limits were exceeded.",
+        responsePreview: textResponse.substring(0, 200)
+      });
+    }
+
     const data = await apiResponse.json();
     console.log("📦 API Response Data:", JSON.stringify(data, null, 2));
 
