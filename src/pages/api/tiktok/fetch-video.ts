@@ -33,45 +33,51 @@ export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
+  console.log("🔧 TikTok API Handler Called");
+  console.log("🔑 API Key present:", !!process.env.RAPIDAPI_KEY);
+  console.log("🔑 API Key first 10 chars:", process.env.RAPIDAPI_KEY?.substring(0, 10));
+  
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { url } = req.body;
+  const apiKey = process.env.RAPIDAPI_KEY;
 
-  if (!url) {
-    return res.status(400).json({ error: "TikTok URL is required" });
-  }
-
-  const rapidApiKey = process.env.RAPID_API_KEY;
-
-  if (!rapidApiKey) {
-    console.error("❌ RAPID_API_KEY is not configured");
+  if (!apiKey) {
+    console.error("❌ RAPIDAPI_KEY not found in environment");
     return res.status(500).json({
-      error: "TikTok API is not configured",
-      message: "Please add RAPID_API_KEY to your environment variables",
+      error: "RapidAPI key not configured",
+      message: "Please add RAPIDAPI_KEY to your .env.local file",
     });
   }
 
   try {
-    console.log("🎵 Fetching TikTok video:", url);
+    const { url } = req.body;
 
-    // Use the new TikTok API23 endpoint
+    if (!url) {
+      return res.status(400).json({ error: "Video URL is required" });
+    }
+
+    console.log("📹 Fetching TikTok video:", url);
+
+    // TikTok API endpoint
     const apiUrl = `https://tiktok-api23.p.rapidapi.com/api/download/video?url=${encodeURIComponent(url)}`;
+    
+    console.log("🌐 Making request to:", apiUrl);
 
     const apiResponse = await fetch(apiUrl, {
       method: "GET",
       headers: {
         "x-rapidapi-host": "tiktok-api23.p.rapidapi.com",
-        "x-rapidapi-key": rapidApiKey,
+        "x-rapidapi-key": apiKey,
       },
     });
 
-    console.log("📡 TikTok API Response Status:", apiResponse.status);
+    console.log("📡 API Response Status:", apiResponse.status);
+    console.log("📡 API Response OK:", apiResponse.ok);
 
     const data = await apiResponse.json();
-    console.log("📦 TikTok API Full Response:", JSON.stringify(data, null, 2));
-    console.log("🔍 Response structure:", Object.keys(data));
+    console.log("📦 API Response Data:", JSON.stringify(data, null, 2));
 
     // Check if API returned an error
     if (data.error || !data.play) {
