@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Sparkles, Layout, LogOut, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { TokenBalanceDisplay } from "@/components/TokenBalanceDisplay";
 import { getUserBalance, canGenerateVideo } from "@/services/tokenService";
 import type { UserBalance } from "@/types";
 import {
@@ -206,13 +205,6 @@ export default function Create() {
             />
           </Link>
           <div className="flex items-center gap-4">
-            {user && tokenBalance && (
-              <TokenBalanceDisplay
-                videos={tokenBalance.videos}
-                tokens={tokenBalance.tokens}
-                compact={true}
-              />
-            )}
             <LandingNavigation />
           </div>
         </nav>

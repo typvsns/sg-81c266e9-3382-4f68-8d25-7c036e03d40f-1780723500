@@ -19,7 +19,8 @@ export default async function handler(
   if (!rapidApiKey) {
     console.error("❌ RAPID_API_KEY is not configured");
     return res.status(500).json({ 
-      error: "TikTok API is not configured. Please add your RapidAPI key to continue." 
+      error: "TikTok video analysis is currently unavailable. Please contact support or try a different platform (YouTube, Instagram).",
+      code: "SERVICE_UNAVAILABLE"
     });
   }
 
@@ -42,15 +43,12 @@ export default async function handler(
       const errorData = await response.json().catch(() => ({}));
       console.error("❌ TikTok API error:", response.status, errorData);
       
-      if (response.status === 403 || errorData.message?.includes("not subscribed")) {
+      if (response.status === 403 || response.status === 429 || errorData.message?.includes("not subscribed") || errorData.message?.includes("subscription")) {
         return res.status(503).json({ 
-          error: "TikTok video analysis requires a RapidAPI subscription. Please subscribe to 'TikTok Data Scraper Fast & Reliable' at https://rapidapi.com/",
+          error: "TikTok video analysis is temporarily unavailable due to API subscription limits. Please try:\n\n• Using a YouTube, Instagram, or YouTube Shorts link instead\n• Waiting a few minutes and trying again\n• Contacting support if this persists",
           code: "SUBSCRIPTION_REQUIRED",
-          details: {
-            currentApi: "tiktok-data-scraper-fast-reliable.p.rapidapi.com",
-            subscriptionUrl: "https://rapidapi.com/hub",
-            instructions: "1. Log in to RapidAPI\n2. Subscribe to 'TikTok Data Scraper Fast & Reliable'\n3. Ensure your API key has access to this endpoint"
-          }
+          userFriendly: true,
+          alternatives: ["YouTube", "Instagram", "YouTube Shorts"]
         });
       }
       
