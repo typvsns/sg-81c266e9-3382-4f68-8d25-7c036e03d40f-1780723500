@@ -3,7 +3,7 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, Zap, Star, Sparkles, Crown, Building } from "lucide-react";
+import { Check, Zap, Star, Sparkles, Crown, Building, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import LandingNavigation from "@/components/LandingNavigation";
@@ -19,6 +19,7 @@ const pricingTiers = [
     price: { monthly: 0, yearly: 0 },
     description: "Perfect for testing the waters",
     popular: false,
+    badge: null,
     features: [
       "1 video",
       "60 tokens included",
@@ -37,6 +38,7 @@ const pricingTiers = [
     yearlyNote: "Save 17%",
     description: "For creators just getting started",
     popular: true,
+    badge: "Most Popular",
     features: [
       "15 videos per month",
       "500 tokens included",
@@ -56,6 +58,7 @@ const pricingTiers = [
     yearlyNote: "Save 19%",
     description: "For growing content creators",
     popular: false,
+    badge: null,
     features: [
       "40 videos per month",
       "1,500 tokens included",
@@ -76,6 +79,7 @@ const pricingTiers = [
     yearlyNote: "Save 20%",
     description: "For professional creators",
     popular: false,
+    badge: null,
     features: [
       "100 videos per month",
       "5,000 tokens included",
@@ -96,6 +100,7 @@ const pricingTiers = [
     yearlyNote: "Save 22%",
     description: "For agencies and teams",
     popular: false,
+    badge: null,
     features: [
       "300 videos per month",
       "20,000 tokens included",
@@ -115,6 +120,9 @@ export default function PricingPage() {
   const { toast } = useToast();
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
   const [loading, setLoading] = useState<string | null>(null);
+  
+  // TODO: Fetch current tier from subscription context or API
+  const currentTier = null; 
 
   const handleSelectPlan = async (tierId: string) => {
     if (tierId === "FREE") {
@@ -146,8 +154,9 @@ export default function PricingPage() {
         `${window.location.origin}/pricing?cancelled=true`
       );
 
-      // Redirect to Stripe checkout
-      window.location.href = url;
+      if (url) {
+        window.location.href = url;
+      }
     } catch (error) {
       console.error("Error creating checkout:", error);
       toast({
@@ -184,8 +193,9 @@ export default function PricingPage() {
         `${window.location.origin}/pricing?cancelled=true`
       );
 
-      // Redirect to Stripe checkout
-      window.location.href = url;
+      if (url) {
+        window.location.href = url;
+      }
     } catch (error) {
       console.error("Error creating checkout:", error);
       toast({
@@ -268,69 +278,58 @@ export default function PricingPage() {
             {pricingTiers.map((tier) => (
               <div
                 key={tier.id}
-                className={`relative bg-white/5 backdrop-blur-sm border rounded-2xl p-6 transition-all hover:scale-105 ${
-                  tier.popular
-                    ? "border-cyan-500 shadow-2xl shadow-cyan-500/20"
-                    : "border-white/10"
-                }`}
+                className="relative bg-gray-900/50 backdrop-blur-sm border border-gray-800 rounded-2xl p-8 hover:border-cyan-500/50 transition-all duration-300 flex flex-col"
               >
-                {tier.popular && (
-                  <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-cyan-500 text-white">
-                    Most Popular
-                  </Badge>
+                {tier.badge && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-xs font-bold px-4 py-1 rounded-full">
+                    {tier.badge}
+                  </div>
                 )}
 
-                <div className="flex items-center gap-3 mb-4">
-                  <div className={`p-3 rounded-lg ${
-                    tier.popular ? "bg-cyan-500/20" : "bg-white/10"
-                  }`}>
-                    {tier.icon}
+                <div className="text-center mb-6">
+                  <div className="text-4xl mb-4">{tier.icon}</div>
+                  <h3 className="text-2xl font-bold text-white mb-2">{tier.name}</h3>
+                  <p className="text-gray-400 text-sm mb-4">{tier.description}</p>
+                  <div className="text-4xl font-bold text-cyan-400">
+                    {tier.id === "FREE" ? "Free" : `$${tier.price[billingCycle]}`}
+                    {tier.id !== "FREE" && <span className="text-lg text-gray-400">/{billingCycle === "monthly" ? "month" : "year"}</span>}
                   </div>
+                  {billingCycle === "yearly" && tier.yearlyNote && (
+                    <div className="text-sm text-green-400 mt-1 font-medium">
+                      {tier.yearlyNote}
+                    </div>
+                  )}
                 </div>
 
-                <h3 className="text-xl font-bold text-white mb-2">{tier.name}</h3>
-                <p className="text-gray-400 text-sm mb-4">{tier.description}</p>
+                <div className="space-y-4 flex-grow">
+                  {tier.features.map((feature, index) => (
+                    <div key={index}>
+                      <div className="flex items-start gap-3">
+                        <Check className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
+                        <span className="text-gray-300">{feature}</span>
+                      </div>
 
-                <div className="mb-6">
-                  <div className="flex items-baseline gap-1">
-                    <span className="text-4xl font-bold text-white">
-                      ${tier.price[billingCycle]}
-                    </span>
-                    {tier.price.monthly > 0 && (
-                      <span className="text-gray-400 text-sm">
-                        /{billingCycle === "monthly" ? "mo" : "yr"}
-                      </span>
-                    )}
-                  </div>
-                  {billingCycle === "yearly" && tier.price.yearly > 0 && tier.yearlyNote && (
-                    <p className="text-sm text-green-400 mt-1 font-medium">
-                      {tier.yearlyNote}
-                    </p>
-                  )}
+                      {/* Show subtext only after first feature for paid tiers */}
+                      {index === 0 && tier.id !== "FREE" && (
+                        <div className="pl-8 mt-3 text-xs text-gray-500 italic">
+                          (Based on avg. token usage)
+                        </div>
+                      )}
+                    </div>
+                  ))}
                 </div>
 
                 <Button
                   onClick={() => handleSelectPlan(tier.id)}
-                  disabled={loading === tier.id}
-                  className={`w-full mb-6 ${
-                    tier.popular
-                      ? "bg-cyan-500 hover:bg-cyan-600 text-white"
-                      : tier.id === "FREE"
-                      ? "bg-white/10 hover:bg-white/20 text-white border border-white/20"
-                      : "bg-white/10 hover:bg-white/20 text-white border border-white/20"
-                  }`}
+                  disabled={tier.id === currentTier}
+                  className="w-full mt-8 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {loading === tier.id ? "Loading..." : tier.id === "FREE" ? "Get Started" : "Select Plan"}
+                  {tier.id === "FREE"
+                    ? "Current Plan"
+                    : tier.id === currentTier
+                    ? "Current Plan"
+                    : "Select Plan"}
                 </Button>
-
-                <div className="space-y-3">
-                  {tier.features.map((feature, index) => (
-                    <div key={index} className="flex items-start gap-3">
-                      <Check className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-                      <span className="text-gray-300 text-sm">{feature}</span>
-                    </div>
-                  ))}
-                </div>
               </div>
             ))}
           </div>
@@ -353,52 +352,33 @@ export default function PricingPage() {
               {TOKEN_PACKS.map((pack) => (
                 <div
                   key={pack.id}
-                  className={`bg-white/5 backdrop-blur-sm border rounded-xl p-6 transition-all ${
-                    pack.bestValue 
-                      ? "border-cyan-500 shadow-xl shadow-cyan-500/20 hover:border-cyan-400" 
-                      : "border-white/10 hover:border-cyan-500/50"
-                  }`}
+                  className="relative bg-gray-900/50 backdrop-blur-sm border border-gray-800 rounded-2xl p-8 hover:border-cyan-500/50 transition-all duration-300 flex flex-col"
                 >
                   {pack.badge && (
-                    <Badge className={`mb-3 ${
-                      pack.bestValue 
-                        ? "bg-cyan-500 text-white" 
-                        : "bg-green-500/20 text-green-400 border border-green-500/30"
-                    }`}>
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-xs font-bold px-4 py-1 rounded-full">
                       {pack.badge}
-                    </Badge>
+                    </div>
                   )}
-                  
-                  <h3 className="text-lg font-bold text-white mb-2">{pack.name}</h3>
-                  <div className="text-3xl font-bold text-cyan-400 mb-2">
-                    ${pack.price}
-                  </div>
-                  
-                  <div className="mb-3">
-                    <div className="text-2xl font-semibold text-white mb-1">
-                      {pack.tokens.toLocaleString()} tokens
-                    </div>
-                    <div className="text-xs text-gray-400 mb-2">
-                      {pack.equivalents}
-                    </div>
-                    <div className="text-xs text-yellow-400 font-medium">
-                      Approx. {Math.floor(pack.tokens / 100)} videos per month
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      (Based on avg. token usage)
+
+                  <div className="text-center space-y-4 flex-grow">
+                    <h4 className="text-xl font-semibold text-white">{pack.name}</h4>
+                    <div className="text-3xl font-bold text-cyan-400">${pack.price}</div>
+
+                    <div className="space-y-2 py-4">
+                      <p className="text-2xl font-semibold text-white">
+                        {pack.tokens.toLocaleString()} tokens
+                      </p>
+                      <p className="text-gray-400 text-sm">
+                        = {pack.tokens / 5} image regens or {Math.floor(pack.tokens / 30)} animations
+                      </p>
                     </div>
                   </div>
-                  
+
                   <Button
                     onClick={() => handleBuyTokenPack(pack.id)}
-                    disabled={loading === pack.id}
-                    className={`w-full ${
-                      pack.bestValue
-                        ? "bg-cyan-500 hover:bg-cyan-600 text-white"
-                        : "bg-white/10 hover:bg-white/20 text-white border border-white/20"
-                    }`}
+                    className="w-full mt-8 bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600"
                   >
-                    {loading === pack.id ? "Loading..." : "Buy Now"}
+                    Buy Now
                   </Button>
                 </div>
               ))}
@@ -411,33 +391,55 @@ export default function PricingPage() {
               Frequently Asked Questions
             </h2>
             <div className="space-y-4">
-              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
-                <h3 className="text-xl font-semibold text-white mb-2">
-                  Can I change plans later?
-                </h3>
-                <p className="text-gray-300">
-                  Yes! You can upgrade or downgrade your plan at any time. Changes take
-                  effect immediately, and we'll prorate the difference.
-                </p>
-              </div>
-              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
-                <h3 className="text-xl font-semibold text-white mb-2">
-                  What happens to unused videos and tokens?
-                </h3>
-                <p className="text-gray-300">
-                  Unused videos and tokens roll over to the next month for paid plans. Each month
-                  you get a fresh allocation that adds to your existing balance.
-                </p>
-              </div>
-              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
-                <h3 className="text-xl font-semibold text-white mb-2">
-                  Do you offer refunds?
-                </h3>
-                <p className="text-gray-300">
-                  Yes! If you're not satisfied within the first 14 days, we offer a full
-                  refund, no questions asked.
-                </p>
-              </div>
+              <details className="group">
+                <summary className="flex items-center justify-between cursor-pointer p-4 bg-white/5 rounded-lg border border-white/10 hover:border-cyan-400/30 transition-all">
+                  <span className="text-lg font-semibold">What payment methods do you accept?</span>
+                  <ChevronDown className="w-5 h-5 text-cyan-400 group-open:rotate-180 transition-transform" />
+                </summary>
+                <div className="p-4 text-gray-400 border-x border-b border-white/10 rounded-b-lg">
+                  We accept all major credit cards, debit cards, and various payment methods through Stripe.
+                </div>
+              </details>
+
+              <details className="group">
+                <summary className="flex items-center justify-between cursor-pointer p-4 bg-white/5 rounded-lg border border-white/10 hover:border-cyan-400/30 transition-all">
+                  <span className="text-lg font-semibold">Do unused tokens roll over?</span>
+                  <ChevronDown className="w-5 h-5 text-cyan-400 group-open:rotate-180 transition-transform" />
+                </summary>
+                <div className="p-4 text-gray-400 border-x border-b border-white/10 rounded-b-lg">
+                  Unused tokens roll over to the next month for paid plans. Each month you get a fresh allocation that adds to your existing balance.
+                </div>
+              </details>
+
+              <details className="group">
+                <summary className="flex items-center justify-between cursor-pointer p-4 bg-white/5 rounded-lg border border-white/10 hover:border-cyan-400/30 transition-all">
+                  <span className="text-lg font-semibold">What is your refund policy?</span>
+                  <ChevronDown className="w-5 h-5 text-cyan-400 group-open:rotate-180 transition-transform" />
+                </summary>
+                <div className="p-4 text-gray-400 border-x border-b border-white/10 rounded-b-lg">
+                  We offer a 7-day money-back guarantee for subscription plans. Token packs are non-refundable once purchased.
+                </div>
+              </details>
+
+              <details className="group">
+                <summary className="flex items-center justify-between cursor-pointer p-4 bg-white/5 rounded-lg border border-white/10 hover:border-cyan-400/30 transition-all">
+                  <span className="text-lg font-semibold">Can I change my plan at any time?</span>
+                  <ChevronDown className="w-5 h-5 text-cyan-400 group-open:rotate-180 transition-transform" />
+                </summary>
+                <div className="p-4 text-gray-400 border-x border-b border-white/10 rounded-b-lg">
+                  Yes! You can upgrade or downgrade your plan at any time. Changes take effect immediately, and we'll prorate the difference.
+                </div>
+              </details>
+
+              <details className="group">
+                <summary className="flex items-center justify-between cursor-pointer p-4 bg-white/5 rounded-lg border border-white/10 hover:border-cyan-400/30 transition-all">
+                  <span className="text-lg font-semibold">What happens if I run out of tokens?</span>
+                  <ChevronDown className="w-5 h-5 text-cyan-400 group-open:rotate-180 transition-transform" />
+                </summary>
+                <div className="p-4 text-gray-400 border-x border-b border-white/10 rounded-b-lg">
+                  You can purchase additional token packs at any time. Token packs never expire and can be used alongside your subscription tokens.
+                </div>
+              </details>
             </div>
           </div>
         </main>
