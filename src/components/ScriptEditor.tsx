@@ -55,6 +55,7 @@ export function ScriptEditor({
   const [generatingAnimations, setGeneratingAnimations] = useState<Set<string>>(new Set());
   const [tokenBalance, setTokenBalance] = useState(0);
   const [loadingBalance, setLoadingBalance] = useState(false);
+  const { toast } = useToast();
   const [animatingScenes, setAnimatingScenes] = useState<Record<string, boolean>>({});
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
   const [isGeneratingAllAnimations, setIsGeneratingAllAnimations] = useState(false);
@@ -658,6 +659,17 @@ export function ScriptEditor({
         return next;
       });
     }
+  };
+
+  const handleSceneUpdate = (sceneId: string, updates: Partial<Scene>) => {
+    setEditedScenes((prev) =>
+      prev.map((scene) =>
+        scene.id === sceneId ? { ...scene, ...updates } : scene
+      )
+    );
+  };
+
+  const loadTokenBalance = async () => {
   };
 
   return (
