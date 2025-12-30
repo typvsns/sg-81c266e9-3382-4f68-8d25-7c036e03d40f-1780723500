@@ -65,13 +65,16 @@ export default async function handler(
     
     console.log("🌐 Making request to:", apiUrl);
 
-    const apiResponse = await fetch(apiUrl, {
-      method: "GET",
-      headers: {
-        "x-rapidapi-host": "tiktok-api23.p.rapidapi.com",
-        "x-rapidapi-key": apiKey,
-      },
-    });
+    const apiResponse = await fetch(
+      `https://tiktok-video-no-watermark2.p.rapidapi.com/?url=${encodeURIComponent(url)}&hd=1`,
+      {
+        method: "GET",
+        headers: {
+          "x-rapidapi-key": rapidApiKey,
+          "x-rapidapi-host": "tiktok-video-no-watermark2.p.rapidapi.com",
+        },
+      }
+    );
 
     console.log("📡 API Response Status:", apiResponse.status);
     console.log("📡 API Response OK:", apiResponse.ok);
