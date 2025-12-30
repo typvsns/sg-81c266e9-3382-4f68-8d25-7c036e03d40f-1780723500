@@ -1,114 +1,120 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import { extractAudioFromVideo, cleanupAudioFile } from "@/lib/audioExtractionServer";
+import fs from "fs";
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  console.log("🎤 [Transcribe API] Request received");
-
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   const rapidApiKey = process.env.RAPIDAPI_KEY;
-  console.log("🔑 [Transcribe API] API key exists:", !!rapidApiKey);
 
   if (!rapidApiKey) {
-    console.error("❌ [Transcribe API] No RAPIDAPI_KEY found in environment");
     return res.status(500).json({
       error: "RapidAPI key not configured",
       message: "Please add RAPIDAPI_KEY to your .env.local file",
     });
   }
 
+  let audioPath: string | undefined;
+
   try {
-    const { videoUrl, platform } = req.body;
+    const { videoUrl } = req.body;
 
     if (!videoUrl) {
-      console.error("❌ [Transcribe API] No video URL provided");
       return res.status(400).json({ error: "Video URL is required" });
     }
 
-    console.log("📹 [Transcribe API] Video URL:", videoUrl.substring(0, 100) + "...");
-    console.log("🎬 [Transcribe API] Platform:", platform);
+    console.log("📝 Transcribing audio from URL:", videoUrl.substring(0, 100) + "...");
 
-    // Try direct URL approach first (simpler, faster)
-    console.log("🎤 [Transcribe API] Sending video URL directly to speech-to-text24 API...");
+    // Step 1: Download the video
+    console.log("⬇️ Downloading video...");
+    const videoResponse = await fetch(videoUrl);
     
-    const apiResponse = await fetch("https://speech-to-text24.p.rapidapi.com/text", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-rapidapi-host": "speech-to-text24.p.rapidapi.com",
-        "x-rapidapi-key": rapidApiKey,
-      },
-      body: JSON.stringify({
-        url: videoUrl,
-        file: "",
-        language: "en",
-      }),
-    });
-
-    console.log("📊 [Transcribe API] Response status:", apiResponse.status);
-    const contentType = apiResponse.headers.get("content-type") || "";
-    console.log("📦 [Transcribe API] Response Content-Type:", contentType);
-
-    if (!apiResponse.ok) {
-      const errorText = await apiResponse.text();
-      console.error("❌ [Transcribe API] API error:", errorText.substring(0, 500));
-      
-      return res.status(apiResponse.status).json({
-        error: "Transcription API error",
-        details: errorText.substring(0, 500),
-        message: "The speech-to-text service couldn't process the video. The video may not have clear audio or the URL may not be accessible.",
-      });
+    if (!videoResponse.ok) {
+      throw new Error(`Failed to download video: ${videoResponse.status} ${videoResponse.statusText}`);
     }
 
-    // Parse response
-    const responseText = await apiResponse.text();
-    console.log("📝 [Transcribe API] Response text preview:", responseText.substring(0, 200));
+    const videoBuffer = Buffer.from(await videoResponse.arrayBuffer());
+    console.log("✅ Video downloaded, size:", videoBuffer.length, "bytes");
 
-    let data;
-    try {
-      data = JSON.parse(responseText);
-    } catch (parseError) {
-      console.error("❌ [Transcribe API] Could not parse JSON:", responseText.substring(0, 500));
-      return res.status(500).json({
-        error: "Invalid API response",
-        message: "The transcription service returned an invalid response format",
-        details: responseText.substring(0, 500),
-      });
+    // Step 2: Extract audio to MP3
+    console.log("🎵 Extracting audio...");
+    const audioResult = await extractAudioFromVideo(videoBuffer);
+
+    if (!audioResult.success || !audioResult.audioPath) {
+      throw new Error(audioResult.error || "Failed to extract audio");
     }
 
-    console.log("✅ [Transcribe API] Success! Response data:", JSON.stringify(data).substring(0, 200));
+    audioPath = audioResult.audioPath;
+    console.log("✅ Audio extracted:", audioPath);
 
-    // Extract transcript and duration from response
-    const transcript = data.text || "";
-    const duration = data.transcription_info?.duration || 0;
+    // Step 3: Read the MP3 file
+    const audioBuffer = fs.readFileSync(audioPath);
+    console.log("✅ Audio file read, size:", audioBuffer.length, "bytes");
 
-    console.log("📝 [Transcribe API] Transcript length:", transcript.length);
-    console.log("⏱️ [Transcribe API] Duration:", duration, "seconds");
+    // Step 4: Send to transcription API with multipart/form-data
+    console.log("📡 Sending to transcription API...");
+    
+    const formData = new FormData();
+    const audioBlob = new Blob([audioBuffer], { type: "audio/mpeg" });
+    formData.append("audio_file", audioBlob, "audio.mp3");
 
-    if (!transcript || transcript.trim().length === 0) {
-      console.error("❌ [Transcribe API] No transcript text in response");
-      return res.status(500).json({
-        error: "No transcript generated",
-        message: "The transcription service returned an empty result. The video may not have clear audio.",
-      });
+    const response = await fetch(
+      "https://speech-to-text24.p.rapidapi.com/transcribe",
+      {
+        method: "POST",
+        headers: {
+          "x-rapidapi-key": rapidApiKey,
+          "x-rapidapi-host": "speech-to-text24.p.rapidapi.com",
+        },
+        body: formData,
+      }
+    );
+
+    console.log("📡 Transcription API Status:", response.status);
+    console.log("📡 Transcription API OK:", response.ok);
+
+    const contentType = response.headers.get("content-type");
+    console.log("📦 Transcription Response Content-Type:", contentType);
+
+    if (!contentType || !contentType.includes("application/json")) {
+      const responseText = await response.text();
+      console.error("❌ Transcription API returned non-JSON:", responseText);
+      throw new Error(`Transcription API error: ${responseText}`);
     }
 
-    // Return the transcript with proper structure
+    const data = await response.json();
+    console.log("📦 Transcription Response:", JSON.stringify(data, null, 2));
+
+    if (!response.ok || !data.text) {
+      throw new Error(data.message || "Transcription failed");
+    }
+
+    // Step 5: Clean up the audio file
+    await cleanupAudioFile(audioPath);
+    console.log("🧹 Audio file cleaned up");
+
     return res.status(200).json({
       success: true,
-      transcript: transcript,
-      duration: duration,
+      transcript: data.text || "",
+      duration: data.transcription_info?.duration || audioResult.duration || 0,
       fullResponse: data,
     });
   } catch (error) {
-    console.error("❌ [Transcribe API] Unexpected error:", error);
+    console.error("❌ Transcription error:", error);
+    
+    // Clean up audio file on error
+    if (audioPath) {
+      await cleanupAudioFile(audioPath);
+    }
+
     return res.status(500).json({
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error occurred",
+      error: "Transcription failed",
+      message: error instanceof Error ? error.message : "Unknown error",
       stack: process.env.NODE_ENV === "development" && error instanceof Error ? error.stack : undefined,
     });
   }
