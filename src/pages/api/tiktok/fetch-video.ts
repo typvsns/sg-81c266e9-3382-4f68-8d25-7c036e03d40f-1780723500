@@ -1,54 +1,14 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-
-interface TikTokApiResponse {
-  success: boolean;
-  data?: {
-    video?: {
-      play?: string;
-      download?: string;
-      cover?: string;
-    };
-    music?: {
-      play?: string;
-      title?: string;
-      author?: string;
-    };
-    author?: {
-      nickname?: string;
-      unique_id?: string;
-    };
-    statistics?: {
-      play_count?: number;
-      like_count?: number;
-      comment_count?: number;
-      share_count?: number;
-    };
-    title?: string;
-    description?: string;
-  };
-  message?: string;
-}
+import { ttdl } from "@bochilteam/scraper-tiktok";
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  console.log("🔧 TikTok API Handler Called");
-  console.log("🔑 API Key present:", !!process.env.RAPIDAPI_KEY);
-  console.log("🔑 API Key first 10 chars:", process.env.RAPIDAPI_KEY?.substring(0, 10));
+  console.log("🔧 TikTok API Handler Called (using @bochilteam/scraper-tiktok)");
   
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
-  }
-
-  const apiKey = process.env.RAPIDAPI_KEY;
-
-  if (!apiKey) {
-    console.error("❌ RAPIDAPI_KEY not found in environment");
-    return res.status(500).json({
-      error: "RapidAPI key not configured",
-      message: "Please add RAPIDAPI_KEY to your .env.local file",
-    });
   }
 
   try {
@@ -60,78 +20,50 @@ export default async function handler(
 
     console.log("📹 Fetching TikTok video:", url);
 
-    // TikTok API endpoint
-    const apiUrl = `https://tiktok-api23.p.rapidapi.com/api/download/video?url=${encodeURIComponent(url)}`;
-    
-    console.log("🌐 Making request to:", apiUrl);
+    // Use the ttdl (TikTok downloader) function from the scraper
+    const data = await ttdl(url);
 
-    const apiResponse = await fetch(
-      `https://tiktok-video-no-watermark2.p.rapidapi.com/?url=${encodeURIComponent(url)}&hd=1`,
-      {
-        method: "GET",
-        headers: {
-          "x-rapidapi-key": apiKey,
-          "x-rapidapi-host": "tiktok-video-no-watermark2.p.rapidapi.com",
-        },
-      }
-    );
+    console.log("📦 Scraper response received");
+    console.log("📦 Available keys:", Object.keys(data));
 
-    console.log("📡 API Response Status:", apiResponse.status);
-    console.log("📡 API Response OK:", apiResponse.ok);
-
-    const contentType = apiResponse.headers.get("content-type");
-    console.log("📦 Content-Type:", contentType);
-
-    // Check if the response is JSON
-    if (!contentType || !contentType.includes("application/json")) {
-      const textResponse = await apiResponse.text();
-      console.error("❌ API returned non-JSON response:", textResponse.substring(0, 500));
-      return res.status(500).json({
-        error: "TikTok API returned invalid response",
-        message: "The API did not return JSON data. This usually means the API key is invalid, the service is down, or rate limits were exceeded.",
-        responsePreview: textResponse.substring(0, 200)
-      });
-    }
-
-    const data = await apiResponse.json();
-    console.log("📦 API Response Data:", JSON.stringify(data, null, 2));
-    console.log("📦 Available keys in response:", Object.keys(data));
-    console.log("📦 data.play value:", data.play);
-    console.log("📦 data.play type:", typeof data.play);
-
-    // Check if API returned an error
-    if (data.error || !data.play) {
-      console.error("❌ TikTok API Error:", data);
+    // Check if scraping was successful
+    if (!data || data.status !== "success") {
+      console.error("❌ TikTok scraper failed:", data);
       return res.status(400).json({
         error: "Failed to fetch TikTok video",
-        details: data,
-        message: data.message || data.error || "No video URL found in response"
+        message: "Could not scrape video from TikTok"
       });
     }
 
-    // Extract video URL and metadata from the response
-    // TikTok API23 returns: { play: "url", play_watermark: "url" }
-    const videoUrl = data.play; // Use the no-watermark version
-    const videoUrlWithWatermark = data.play_watermark;
+    // Extract video data
+    const videoData = data.result;
     
-    console.log("✅ Video URL extracted:", videoUrl?.substring(0, 100) + "...");
+    console.log("📦 Video data keys:", Object.keys(videoData));
+    console.log("📦 Video URLs available:", {
+      hasVideo: !!videoData.video,
+      hasMusic: !!videoData.music
+    });
 
+    // Get the best quality video URL (no watermark if available)
+    const videoUrl = videoData.video?.[0] || videoData.video;
+    
     if (!videoUrl) {
       return res.status(500).json({
-        error: "No video URL found in API response",
-        details: "The API response did not contain a video download link",
-        responseStructure: Object.keys(data)
+        error: "No video URL found in scraper response",
+        details: "The scraper did not return a video download link"
       });
     }
+
+    console.log("✅ Video URL extracted:", typeof videoUrl === "string" ? videoUrl.substring(0, 100) + "..." : "URL array");
 
     // Return the video data
     return res.status(200).json({
       success: true,
-      videoUrl: videoUrl,
-      videoUrlWithWatermark: videoUrlWithWatermark,
-      thumbnailUrl: "", // TikTok API23 doesn't provide thumbnail directly
-      title: "", // TikTok API23 doesn't provide metadata in this response
-      author: "",
+      videoUrl: typeof videoUrl === "string" ? videoUrl : videoUrl,
+      thumbnailUrl: videoData.cover || "",
+      title: videoData.title || "",
+      author: videoData.author?.nickname || "",
+      duration: videoData.duration || 0,
       platform: "tiktok" as const,
     });
   } catch (error) {
