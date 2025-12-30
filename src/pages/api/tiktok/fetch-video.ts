@@ -70,7 +70,7 @@ export default async function handler(
       {
         method: "GET",
         headers: {
-          "x-rapidapi-key": rapidApiKey,
+          "x-rapidapi-key": apiKey,
           "x-rapidapi-host": "tiktok-video-no-watermark2.p.rapidapi.com",
         },
       }
