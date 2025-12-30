@@ -64,37 +64,37 @@ const imageStyles: Array<{
     id: "anime",
     name: "Anime",
     description: "Japanese animation style with bold lines and vibrant colors",
-    thumbnail: "https://images.unsplash.com/photo-1578632767115-351597cf2477?w=400&h=400&fit=crop",
+    thumbnail: "/style-anime.png",
   },
   {
     id: "scary",
     name: "Scary",
     description: "Dark, horror-inspired visuals with dramatic shadows",
-    thumbnail: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?w=400&h=400&fit=crop",
+    thumbnail: "/style-scary.png",
   },
   {
     id: "watercolor",
     name: "Watercolor",
     description: "Soft, painted watercolor artistic look",
-    thumbnail: "https://images.unsplash.com/photo-1547891654-e66ed7ebb968?w=400&h=400&fit=crop",
+    thumbnail: "/style-watercolor.png",
   },
   {
     id: "pixel-art",
     name: "Pixel Art",
     description: "Retro 8-bit/16-bit video game style",
-    thumbnail: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=400&h=400&fit=crop",
+    thumbnail: "/style-pixel-art.png",
   },
   {
     id: "tattoo-flash",
     name: "Tattoo Flash",
     description: "Bold traditional tattoo art with thick outlines",
-    thumbnail: "https://images.unsplash.com/photo-1590246814883-57c511e76d7e?w=400&h=400&fit=crop",
+    thumbnail: "/style-tattoo-flash.png",
   },
   {
     id: "classic-movie",
     name: "Classic Movie",
     description: "Vintage cinema aesthetic with film grain",
-    thumbnail: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400&h=400&fit=crop",
+    thumbnail: "/style-classic-movie.png",
   },
 ];
 
