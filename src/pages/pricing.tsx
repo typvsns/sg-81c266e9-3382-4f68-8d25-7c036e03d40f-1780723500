@@ -3,7 +3,7 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, X, Zap, Crown, Star, Building, Sparkles } from "lucide-react";
+import { Check, Zap, Star, Sparkles, Crown, Building } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import LandingNavigation from "@/components/LandingNavigation";
@@ -20,82 +20,92 @@ const pricingTiers = [
     description: "Perfect for testing the waters",
     popular: false,
     features: [
-      "3 video generations per month",
-      "1,000 image tokens",
-      "Basic video styles",
-      "Standard processing speed",
+      "1 video",
+      "60 tokens included",
+      "12 art styles",
+      "11 video types",
+      "25 AI voices",
+      "1080p HD export",
       "Community support",
     ]
   },
   {
     id: "STARTER",
-    name: "Revidify Starter",
-    icon: <Star className="w-6 h-6 text-blue-400" />,
+    name: "Starter",
+    icon: <Star className="w-6 h-6 text-yellow-400" />,
     price: { monthly: 24.95, yearly: 249 },
+    yearlyNote: "Save 17%",
     description: "For creators just getting started",
     popular: true,
     features: [
-      "15 video generations per month",
-      "5,000 image tokens",
-      "All video styles",
-      "Priority processing",
+      "15 videos per month",
+      "500 tokens included",
+      "All 12 art styles",
+      "All 11 video types",
+      "25 AI voices",
+      "Unused credits roll over",
+      "1080p HD export",
       "Email support",
-      "HD video exports",
     ]
   },
   {
     id: "CREATOR",
-    name: "Revidify Creator",
+    name: "Creator",
     icon: <Sparkles className="w-6 h-6 text-purple-400" />,
     price: { monthly: 49.95, yearly: 485 },
+    yearlyNote: "Save 19%",
     description: "For growing content creators",
     popular: false,
     features: [
-      "30 video generations per month",
-      "12,000 image tokens",
-      "All video styles",
-      "Fastest processing",
+      "40 videos per month",
+      "1,500 tokens included",
+      "All 12 art styles",
+      "All 11 video types",
+      "25 AI voices",
+      "Unused credits roll over",
+      "Priority processing",
+      "1080p HD export",
       "Priority email support",
-      "4K video exports",
-      "Custom watermark removal",
     ]
   },
   {
     id: "PRO",
-    name: "Revidify Pro",
+    name: "Pro",
     icon: <Crown className="w-6 h-6 text-yellow-400" />,
     price: { monthly: 99.95, yearly: 959 },
+    yearlyNote: "Save 20%",
     description: "For professional creators",
     popular: false,
     features: [
-      "75 video generations per month",
-      "30,000 image tokens",
-      "All video styles + Early access",
-      "Instant processing",
-      "Priority support + Dedicated account manager",
-      "4K video exports",
-      "API access",
-      "Team collaboration (up to 3)",
+      "100 videos per month",
+      "5,000 tokens included",
+      "All 12 art styles + Early access to new styles",
+      "All 11 video types",
+      "25 AI voices",
+      "Unused credits roll over",
+      "Fastest processing",
+      "1080p HD export",
+      "Priority support",
     ]
   },
   {
     id: "AGENCY",
-    name: "Revidify Agency",
+    name: "Agency",
     icon: <Building className="w-6 h-6 text-pink-400" />,
     price: { monthly: 199.95, yearly: 1871 },
-    description: "For agencies and large teams",
+    yearlyNote: "Save 22%",
+    description: "For agencies and teams",
     popular: false,
     features: [
-      "200 video generations per month",
-      "100,000 image tokens",
-      "All video styles + Beta features",
-      "Instant processing",
-      "24/7 Priority support + Dedicated success manager",
-      "4K video exports",
-      "Full API access",
-      "Unlimited team members",
-      "White-label options",
-      "Custom integrations",
+      "300 videos per month",
+      "20,000 tokens included",
+      "All 12 art styles + Beta features",
+      "All 11 video types",
+      "25 AI voices",
+      "Unused credits roll over",
+      "Fastest processing",
+      "1080p HD export",
+      "Dedicated account manager",
     ]
   }
 ];
@@ -247,7 +257,7 @@ export default function PricingPage() {
               >
                 Yearly
                 <Badge className="ml-2 bg-green-500 text-white text-xs">
-                  Save 17%
+                  Save up to 22%
                 </Badge>
               </button>
             </div>
@@ -292,9 +302,9 @@ export default function PricingPage() {
                       </span>
                     )}
                   </div>
-                  {billingCycle === "yearly" && tier.price.yearly > 0 && (
-                    <p className="text-sm text-gray-400 mt-1">
-                      ${(tier.price.yearly / 12).toFixed(2)}/month billed annually
+                  {billingCycle === "yearly" && tier.price.yearly > 0 && tier.yearlyNote && (
+                    <p className="text-sm text-green-400 mt-1 font-medium">
+                      {tier.yearlyNote}
                     </p>
                   )}
                 </div>
@@ -305,6 +315,8 @@ export default function PricingPage() {
                   className={`w-full mb-6 ${
                     tier.popular
                       ? "bg-cyan-500 hover:bg-cyan-600 text-white"
+                      : tier.id === "FREE"
+                      ? "bg-white/10 hover:bg-white/20 text-white border border-white/20"
                       : "bg-white/10 hover:bg-white/20 text-white border border-white/20"
                   }`}
                 >
@@ -329,8 +341,11 @@ export default function PricingPage() {
               <h2 className="text-3xl font-bold text-white mb-2">
                 One-Time Token Packs
               </h2>
-              <p className="text-gray-300">
-                Need extra tokens? Purchase additional video and image tokens anytime.
+              <p className="text-gray-300 mb-3">
+                Need extra tokens? Purchase additional tokens anytime. Never expire.
+              </p>
+              <p className="text-sm text-gray-400">
+                Token costs: <span className="text-cyan-400">Image regen = 5 tokens</span> | <span className="text-cyan-400">5-sec animation = 30 tokens</span> | <span className="text-cyan-400">10-sec animation = 60 tokens</span>
               </p>
             </div>
 
@@ -338,26 +353,44 @@ export default function PricingPage() {
               {TOKEN_PACKS.map((pack) => (
                 <div
                   key={pack.id}
-                  className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 hover:border-cyan-500/50 transition-all"
+                  className={`bg-white/5 backdrop-blur-sm border rounded-xl p-6 transition-all ${
+                    pack.bestValue 
+                      ? "border-cyan-500 shadow-xl shadow-cyan-500/20 hover:border-cyan-400" 
+                      : "border-white/10 hover:border-cyan-500/50"
+                  }`}
                 >
+                  {pack.badge && (
+                    <Badge className={`mb-3 ${
+                      pack.bestValue 
+                        ? "bg-cyan-500 text-white" 
+                        : "bg-green-500/20 text-green-400 border border-green-500/30"
+                    }`}>
+                      {pack.badge}
+                    </Badge>
+                  )}
+                  
                   <h3 className="text-lg font-bold text-white mb-2">{pack.name}</h3>
-                  <div className="text-3xl font-bold text-cyan-400 mb-4">
+                  <div className="text-3xl font-bold text-cyan-400 mb-2">
                     ${pack.price}
                   </div>
-                  <div className="space-y-2 mb-4 text-sm text-gray-300">
-                    <div className="flex justify-between">
-                      <span>Video Tokens:</span>
-                      <span className="font-semibold">{pack.videoTokens}</span>
+                  
+                  <div className="mb-3">
+                    <div className="text-2xl font-semibold text-white mb-1">
+                      {pack.tokens.toLocaleString()} tokens
                     </div>
-                    <div className="flex justify-between">
-                      <span>Image Tokens:</span>
-                      <span className="font-semibold">{pack.imageTokens.toLocaleString()}</span>
+                    <div className="text-xs text-gray-400">
+                      {pack.equivalents}
                     </div>
                   </div>
+                  
                   <Button
                     onClick={() => handleBuyTokenPack(pack.id)}
                     disabled={loading === pack.id}
-                    className="w-full bg-cyan-500 hover:bg-cyan-600 text-white"
+                    className={`w-full ${
+                      pack.bestValue
+                        ? "bg-cyan-500 hover:bg-cyan-600 text-white"
+                        : "bg-white/10 hover:bg-white/20 text-white border border-white/20"
+                    }`}
                   >
                     {loading === pack.id ? "Loading..." : "Buy Now"}
                   </Button>
@@ -386,8 +419,8 @@ export default function PricingPage() {
                   What happens to unused videos and tokens?
                 </h3>
                 <p className="text-gray-300">
-                  Unused videos and tokens don't roll over to the next month. Each month
-                  you get a fresh allocation based on your plan.
+                  Unused videos and tokens roll over to the next month for paid plans. Each month
+                  you get a fresh allocation that adds to your existing balance.
                 </p>
               </div>
               <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">

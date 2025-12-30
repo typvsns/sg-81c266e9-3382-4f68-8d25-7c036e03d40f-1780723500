@@ -10,8 +10,10 @@ export interface TokenPack {
   name: string;
   price: number;
   priceId: string;
-  videoTokens: number;
-  imageTokens: number;
+  tokens: number;
+  equivalents: string;
+  badge?: string;
+  bestValue?: boolean;
 }
 
 // Subscription Price IDs from environment variables
@@ -34,47 +36,52 @@ const STRIPE_SUBSCRIPTION_PRICES: Record<string, { monthly: string; yearly: stri
   },
 };
 
-// Token Pack configurations
+// Token Pack configurations with single token type
 export const TOKEN_PACKS: TokenPack[] = [
   {
     id: "boost",
-    name: "Boost Token Pack",
+    name: "Boost",
     price: 9.95,
     priceId: process.env.NEXT_PUBLIC_STRIPE_BOOST_PACK_PRICE_ID || process.env.STRIPE_BOOST_PACK_PRICE_ID || "",
-    videoTokens: 5,
-    imageTokens: 2000,
+    tokens: 200,
+    equivalents: "= 40 image regens or 6 animations",
   },
   {
     id: "power",
-    name: "Power Token Pack",
+    name: "Power",
     price: 19.95,
     priceId: process.env.NEXT_PUBLIC_STRIPE_POWER_PACK_PRICE_ID || process.env.STRIPE_POWER_PACK_PRICE_ID || "",
-    videoTokens: 12,
-    imageTokens: 5000,
+    tokens: 450,
+    equivalents: "= 90 image regens or 15 animations",
+    badge: "12% off",
   },
   {
     id: "ultra",
-    name: "Ultra Token Pack",
+    name: "Ultra",
     price: 39.95,
     priceId: process.env.NEXT_PUBLIC_STRIPE_ULTRA_PACK_PRICE_ID || process.env.STRIPE_ULTRA_PACK_PRICE_ID || "",
-    videoTokens: 25,
-    imageTokens: 12000,
+    tokens: 1000,
+    equivalents: "= 200 image regens or 33 animations",
+    badge: "20% off",
   },
   {
     id: "mega",
-    name: "Mega Token Pack",
+    name: "Mega",
     price: 69.95,
     priceId: process.env.NEXT_PUBLIC_STRIPE_MEGA_PACK_PRICE_ID || process.env.STRIPE_MEGA_PACK_PRICE_ID || "",
-    videoTokens: 50,
-    imageTokens: 25000,
+    tokens: 2000,
+    equivalents: "= 400 image regens or 66 animations",
+    badge: "Best Value",
+    bestValue: true,
   },
   {
     id: "studio",
-    name: "Studio Token Pack",
+    name: "Studio",
     price: 99.95,
     priceId: process.env.NEXT_PUBLIC_STRIPE_STUDIO_PACK_PRICE_ID || process.env.STRIPE_STUDIO_PACK_PRICE_ID || "",
-    videoTokens: 75,
-    imageTokens: 40000,
+    tokens: 4000,
+    equivalents: "= 800 image regens or 133 animations",
+    badge: "50% off",
   },
 ];
 
@@ -141,8 +148,7 @@ export async function createTokenPackCheckout(
         successUrl,
         cancelUrl,
         tokenPackId: packId,
-        videoTokens: tokenPack.videoTokens,
-        imageTokens: tokenPack.imageTokens,
+        tokens: tokenPack.tokens,
         mode: "payment",
       }),
     });
