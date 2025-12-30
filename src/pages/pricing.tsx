@@ -281,24 +281,34 @@ export default function PricingPage() {
                 className="relative bg-gray-900/50 backdrop-blur-sm border border-gray-800 rounded-2xl p-8 hover:border-cyan-500/50 transition-all duration-300 flex flex-col"
               >
                 {tier.badge && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-cyan-500 to-blue-500 text-white text-xs font-bold px-4 py-1 rounded-full">
-                    {tier.badge}
+                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 z-10">
+                    <span className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg text-center whitespace-nowrap">
+                      {tier.badge}
+                    </span>
                   </div>
                 )}
 
                 <div className="text-center mb-6">
-                  <div className="text-4xl mb-4">{tier.icon}</div>
+                  {/* Tier Icon */}
+                  <div className="flex justify-center text-6xl mb-4">{tier.icon}</div>
                   <h3 className="text-2xl font-bold text-white mb-2">{tier.name}</h3>
                   <p className="text-gray-400 text-sm mb-4">{tier.description}</p>
-                  <div className="text-4xl font-bold text-cyan-400">
-                    {tier.id === "FREE" ? "Free" : `$${tier.price[billingCycle]}`}
-                    {tier.id !== "FREE" && <span className="text-lg text-gray-400">/{billingCycle === "monthly" ? "month" : "year"}</span>}
-                  </div>
-                  {billingCycle === "yearly" && tier.yearlyNote && (
-                    <div className="text-sm text-green-400 mt-1 font-medium">
-                      {tier.yearlyNote}
+                  {/* Price */}
+                  <div className="mb-6 text-center">
+                    <div className="text-4xl font-bold text-white mb-1">
+                      {tier.id === "FREE" ? "Free" : `$${tier.price[billingCycle]}`}
                     </div>
-                  )}
+                    {tier.id !== "FREE" && (
+                      <div className="text-lg text-gray-400">
+                        /{billingCycle === "monthly" ? "month" : "year"}
+                      </div>
+                    )}
+                    {billingCycle === "yearly" && tier.yearlyNote && (
+                      <div className="text-sm text-green-400 mt-1 font-medium">
+                        {tier.yearlyNote}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="space-y-4 flex-grow">
