@@ -95,6 +95,9 @@ export default async function handler(
 
     const data = await apiResponse.json();
     console.log("📦 API Response Data:", JSON.stringify(data, null, 2));
+    console.log("📦 Available keys in response:", Object.keys(data));
+    console.log("📦 data.play value:", data.play);
+    console.log("📦 data.play type:", typeof data.play);
 
     // Check if API returned an error
     if (data.error || !data.play) {
