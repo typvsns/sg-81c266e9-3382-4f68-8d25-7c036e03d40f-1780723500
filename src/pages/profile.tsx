@@ -16,7 +16,7 @@ import { Loader2, Upload, Crown, Zap, CreditCard, History, Settings } from "luci
 import { supabase } from "@/integrations/supabase/client";
 import { updateProfile, uploadAvatar } from "@/services/profileService";
 import { getTokenTransactions, getUserTier, getUserBalance } from "@/services/tokenService";
-import { createCheckoutSession } from "@/services/stripeService";
+import { createSubscriptionCheckout } from "@/services/stripeService";
 import { TokenBalanceDisplay } from "@/components/TokenBalanceDisplay";
 import { TierBadge } from "@/components/TierBadge";
 import { useToast } from "@/hooks/use-toast";
@@ -146,7 +146,7 @@ export default function ProfilePage() {
   async function handleUpgrade(targetRole: UserRole) {
     try {
       // Default to monthly billing for now
-      const session = await createCheckoutSession(
+      const session = await createSubscriptionCheckout(
         targetRole, 
         "monthly", 
         window.location.href, // Success URL (return to profile)

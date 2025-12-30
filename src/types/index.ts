@@ -1,6 +1,6 @@
 export type Platform = "youtube" | "instagram" | "tiktok" | "upload" | "youtube-shorts";
 
-export type UserRole = "FREE" | "STARTER" | "PRO" | "ENTERPRISE" | "ADMIN";
+export type UserRole = "FREE" | "STARTER" | "CREATOR" | "PRO" | "AGENCY" | "ENTERPRISE" | "ADMIN";
 
 export interface SubscriptionPlan {
   role: UserRole;
@@ -15,26 +15,42 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
   FREE: {
     role: "FREE",
     name: "Free",
-    monthlyVideos: 1,
-    monthlyTokens: 50,
+    monthlyVideos: 3,
+    monthlyTokens: 1000,
     monthlyPrice: 0,
-    features: ["1 video per month", "50 tokens per month", "Basic styles", "Standard quality"],
+    features: ["3 video generations per month", "1,000 image tokens", "Basic video styles", "Standard processing speed", "Community support"],
   },
   STARTER: {
     role: "STARTER",
-    name: "Starter",
-    monthlyVideos: 10,
-    monthlyTokens: 500,
-    monthlyPrice: 29,
-    features: ["10 videos per month", "500 tokens per month", "All styles", "HD quality", "Priority support"],
+    name: "Revidify Starter",
+    monthlyVideos: 15,
+    monthlyTokens: 5000,
+    monthlyPrice: 24.95,
+    features: ["15 video generations per month", "5,000 image tokens", "All video styles", "Priority processing", "Email support", "HD video exports"],
+  },
+  CREATOR: {
+    role: "CREATOR",
+    name: "Revidify Creator",
+    monthlyVideos: 30,
+    monthlyTokens: 12000,
+    monthlyPrice: 49.95,
+    features: ["30 video generations per month", "12,000 image tokens", "All video styles", "Fastest processing", "Priority email support", "4K video exports", "Custom watermark removal"],
   },
   PRO: {
     role: "PRO",
-    name: "Pro",
-    monthlyVideos: 50,
-    monthlyTokens: 2500,
-    monthlyPrice: 99,
-    features: ["50 videos per month", "2500 tokens per month", "All styles", "4K quality", "Priority support", "Custom branding"],
+    name: "Revidify Pro",
+    monthlyVideos: 75,
+    monthlyTokens: 30000,
+    monthlyPrice: 99.95,
+    features: ["75 video generations per month", "30,000 image tokens", "All video styles + Early access", "Instant processing", "Priority support + Dedicated account manager", "4K video exports", "API access", "Team collaboration (up to 3)"],
+  },
+  AGENCY: {
+    role: "AGENCY",
+    name: "Revidify Agency",
+    monthlyVideos: 200,
+    monthlyTokens: 100000,
+    monthlyPrice: 199.95,
+    features: ["200 video generations per month", "100,000 image tokens", "All video styles + Beta features", "Instant processing", "24/7 Priority support + Dedicated success manager", "4K video exports", "Full API access", "Unlimited team members", "White-label options", "Custom integrations"],
   },
   ENTERPRISE: {
     role: "ENTERPRISE",
@@ -42,7 +58,7 @@ export const SUBSCRIPTION_PLANS: Record<UserRole, SubscriptionPlan> = {
     monthlyVideos: 200,
     monthlyTokens: 10000,
     monthlyPrice: 299,
-    features: ["200 videos per month", "10000 tokens per month", "All styles", "4K quality", "Dedicated support", "Custom branding", "API access"],
+    features: ["Custom volume", "Custom tokens", "All styles", "4K quality", "Dedicated support", "Custom branding", "API access"],
   },
   ADMIN: {
     role: "ADMIN",

@@ -27,6 +27,7 @@ export type Database = {
           full_name: string | null
           id: string
           plan_id: string | null
+          stripe_customer_id: string | null
           subscription_plan: string | null
           subscription_status: string | null
           tokens_remaining: number | null
@@ -47,6 +48,7 @@ export type Database = {
           full_name?: string | null
           id: string
           plan_id?: string | null
+          stripe_customer_id?: string | null
           subscription_plan?: string | null
           subscription_status?: string | null
           tokens_remaining?: number | null
@@ -67,6 +69,7 @@ export type Database = {
           full_name?: string | null
           id?: string
           plan_id?: string | null
+          stripe_customer_id?: string | null
           subscription_plan?: string | null
           subscription_status?: string | null
           tokens_remaining?: number | null
@@ -511,7 +514,14 @@ export type Database = {
       is_user_admin: { Args: { user_uuid: string }; Returns: boolean }
     }
     Enums: {
-      user_role: "FREE" | "STARTER" | "PRO" | "ENTERPRISE" | "ADMIN"
+      user_role:
+        | "FREE"
+        | "STARTER"
+        | "PRO"
+        | "ENTERPRISE"
+        | "ADMIN"
+        | "CREATOR"
+        | "AGENCY"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -639,7 +649,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      user_role: ["FREE", "STARTER", "PRO", "ENTERPRISE", "ADMIN"],
+      user_role: [
+        "FREE",
+        "STARTER",
+        "PRO",
+        "ENTERPRISE",
+        "ADMIN",
+        "CREATOR",
+        "AGENCY",
+      ],
     },
   },
 } as const

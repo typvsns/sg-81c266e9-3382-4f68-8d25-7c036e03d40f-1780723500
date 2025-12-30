@@ -14,7 +14,7 @@ import { Loader2, Upload, Crown, Zap, CreditCard, History, Settings, LogOut, Loc
 import { supabase } from "@/integrations/supabase/client";
 import { updateProfile, uploadAvatar } from "@/services/profileService";
 import { getTokenTransactions, getUserTier, getUserBalance } from "@/services/tokenService";
-import { createCheckoutSession } from "@/services/stripeService";
+import { createSubscriptionCheckout } from "@/services/stripeService";
 import { TokenBalanceDisplay } from "@/components/TokenBalanceDisplay";
 import { TierBadge } from "@/components/TierBadge";
 import { useToast } from "@/hooks/use-toast";
@@ -198,7 +198,7 @@ export default function DashboardPage() {
 
   async function handleUpgrade(targetRole: UserRole) {
     try {
-      const session = await createCheckoutSession(
+      const session = await createSubscriptionCheckout(
         targetRole, 
         "monthly", 
         window.location.href,
