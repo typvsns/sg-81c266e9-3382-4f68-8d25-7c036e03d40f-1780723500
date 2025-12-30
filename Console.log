@@ -1,4 +1,4 @@
-33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767090637284&ver=1.290.0&compression=gzip-js".
+33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767090887282&ver=1.290.0&compression=gzip-js".
 method @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 (anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 ci @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
@@ -12,6 +12,7 @@ ue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 enqueue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 capture @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 Dt @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+create?refresh=tgobe32u:1 Uncaught (in promise) Error: Could not establish connection. Receiving end does not exist.
 script.js:142 Fetch finished loading: GET "https://kzpmvivwwunogcqwwlyd.supabase.co/auth/v1/user".
 window.fetch @ script.js:142
 (anonymous) @ helpers.ts:109
@@ -24,16 +25,16 @@ _getUser @ GoTrueClient.ts:1739
 (anonymous) @ GoTrueClient.ts:1719
 (anonymous) @ GoTrueClient.ts:1517
 (anonymous) @ locks.ts:144
+script.js:594 🎬 Starting video analysis for tiktok: https://www.tiktok.com/@thefilipinostory/video/7393183500003806506
+script.js:594 📡 Fetching video from tiktok...
 script.js:142 Fetch finished loading: GET "https://kzpmvivwwunogcqwwlyd.supabase.co/rest/v1/profiles?select=user_role&id=eq.f47f5e9e-127c-4e79-bc5d-2020338e011d".
 window.fetch @ script.js:142
 (anonymous) @ fetch.ts:7
 (anonymous) @ fetch.ts:34
 await in (anonymous)
 then @ PostgrestBuilder.ts:122
-script.js:594 🎬 Starting video analysis for tiktok: https://www.tiktok.com/@thefilipinostory/video/7393183500003806506
-script.js:594 📡 Fetching video from tiktok...
 script.js:594 [Fast Refresh] rebuilding
-script.js:594 [Fast Refresh] done in 149ms
+script.js:594 [Fast Refresh] done in 124ms
 script.js:142  POST https://3000-81c266e9-3382-4f68-8d25-7c036e03d40f.softgen.dev/api/tiktok/fetch-video 400 (Bad Request)
 window.fetch @ script.js:142
 analyzeVideo @ videoAnalysis.ts:22
@@ -166,7 +167,7 @@ l_ @ react-dom-client.production.js:10081
 sO @ react-dom-client.production.js:11640
 (anonymous) @ react-dom-client.production.js:11375
 O @ scheduler.production.js:151
-33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767090642284&ver=1.290.0&compression=gzip-js".
+33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767090892282&ver=1.290.0&compression=gzip-js".
 method @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 (anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 ci @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
@@ -180,3 +181,4 @@ ue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 enqueue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 capture @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 Dt @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+8e82bc58-b77c-4de0-a9a2-82b015e765e7#112282:1 The resource https://softgen.ai/_next/static/media/4473ecc91f70f139-s.p.woff?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.
