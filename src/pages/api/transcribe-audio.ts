@@ -43,31 +43,48 @@ export default async function handler(
         "x-rapidapi-key": rapidApiKey,
       },
       body: JSON.stringify({
-        url: videoUrl,  // Send video URL directly
-        file: "",       // Empty file parameter
-        language: "en", // English language
+        url: videoUrl,
+        file: "",
+        language: "en",
       }),
     });
 
     console.log("📊 [Transcribe API] Response status:", apiResponse.status);
+    const contentType = apiResponse.headers.get("content-type") || "";
+    console.log("📦 [Transcribe API] Response Content-Type:", contentType);
 
     if (!apiResponse.ok) {
       const errorText = await apiResponse.text();
-      console.error("❌ [Transcribe API] API error:", errorText);
+      console.error("❌ [Transcribe API] API error:", errorText.substring(0, 500));
       
       return res.status(apiResponse.status).json({
         error: "Transcription API error",
-        details: errorText,
+        details: errorText.substring(0, 500),
         message: "The speech-to-text service couldn't process the video. The video may not have clear audio or the URL may not be accessible.",
       });
     }
 
-    const data = await apiResponse.json();
+    // Parse response
+    const responseText = await apiResponse.text();
+    console.log("📝 [Transcribe API] Response text preview:", responseText.substring(0, 200));
+
+    let data;
+    try {
+      data = JSON.parse(responseText);
+    } catch (parseError) {
+      console.error("❌ [Transcribe API] Could not parse JSON:", responseText.substring(0, 500));
+      return res.status(500).json({
+        error: "Invalid API response",
+        message: "The transcription service returned an invalid response format",
+        details: responseText.substring(0, 500),
+      });
+    }
+
     console.log("✅ [Transcribe API] Success! Response data:", JSON.stringify(data).substring(0, 200));
 
     // Extract transcript and duration from response
-    const transcript = data.text || data.transcription || data.transcript || "";
-    const duration = data.duration || data.duration_seconds || data.transcription_info?.duration || 0;
+    const transcript = data.text || "";
+    const duration = data.transcription_info?.duration || 0;
 
     console.log("📝 [Transcribe API] Transcript length:", transcript.length);
     console.log("⏱️ [Transcribe API] Duration:", duration, "seconds");
@@ -83,8 +100,8 @@ export default async function handler(
     // Return the transcript with proper structure
     return res.status(200).json({
       success: true,
-      transcript: data.text || "",
-      duration: data.transcription_info?.duration || 0, // Extract duration from nested object
+      transcript: transcript,
+      duration: duration,
       fullResponse: data,
     });
   } catch (error) {
