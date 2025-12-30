@@ -3,54 +3,189 @@ import Head from "next/head";
 import { useRouter } from "next/router";
 import Image from "next/image";
 import Link from "next/link";
-import { Check, X, Zap, Crown, Star, Building } from "lucide-react";
+import { Check, X, Zap, Crown, Star, Building, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import LandingNavigation from "@/components/LandingNavigation";
-import { SUBSCRIPTION_PLANS, type UserRole } from "@/types";
+import { createSubscriptionCheckout, createTokenPackCheckout, TOKEN_PACKS } from "@/services/stripeService";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 const pricingTiers = [
   {
-    ...SUBSCRIPTION_PLANS.FREE,
+    id: "FREE",
+    name: "Free",
     icon: <Zap className="w-6 h-6 text-cyan-400" />,
     price: { monthly: 0, yearly: 0 },
     description: "Perfect for testing the waters",
-    popular: false
+    popular: false,
+    features: [
+      "3 video generations per month",
+      "1,000 image tokens",
+      "Basic video styles",
+      "Standard processing speed",
+      "Community support",
+    ]
   },
   {
-    ...SUBSCRIPTION_PLANS.STARTER,
+    id: "STARTER",
+    name: "Revidify Starter",
     icon: <Star className="w-6 h-6 text-blue-400" />,
-    price: { monthly: 29, yearly: 290 },
+    price: { monthly: 24.95, yearly: 249 },
     description: "For creators just getting started",
-    popular: true
+    popular: true,
+    features: [
+      "15 video generations per month",
+      "5,000 image tokens",
+      "All video styles",
+      "Priority processing",
+      "Email support",
+      "HD video exports",
+    ]
   },
   {
-    ...SUBSCRIPTION_PLANS.PRO,
-    icon: <Crown className="w-6 h-6 text-purple-400" />,
-    price: { monthly: 99, yearly: 990 },
-    description: "For serious content creators",
-    popular: false
+    id: "CREATOR",
+    name: "Revidify Creator",
+    icon: <Sparkles className="w-6 h-6 text-purple-400" />,
+    price: { monthly: 49.95, yearly: 485 },
+    description: "For growing content creators",
+    popular: false,
+    features: [
+      "30 video generations per month",
+      "12,000 image tokens",
+      "All video styles",
+      "Fastest processing",
+      "Priority email support",
+      "4K video exports",
+      "Custom watermark removal",
+    ]
   },
   {
-    ...SUBSCRIPTION_PLANS.ENTERPRISE,
+    id: "PRO",
+    name: "Revidify Pro",
+    icon: <Crown className="w-6 h-6 text-yellow-400" />,
+    price: { monthly: 99.95, yearly: 959 },
+    description: "For professional creators",
+    popular: false,
+    features: [
+      "75 video generations per month",
+      "30,000 image tokens",
+      "All video styles + Early access",
+      "Instant processing",
+      "Priority support + Dedicated account manager",
+      "4K video exports",
+      "API access",
+      "Team collaboration (up to 3)",
+    ]
+  },
+  {
+    id: "AGENCY",
+    name: "Revidify Agency",
     icon: <Building className="w-6 h-6 text-pink-400" />,
-    price: { monthly: 299, yearly: 2990 },
+    price: { monthly: 199.95, yearly: 1871 },
     description: "For agencies and large teams",
-    popular: false
+    popular: false,
+    features: [
+      "200 video generations per month",
+      "100,000 image tokens",
+      "All video styles + Beta features",
+      "Instant processing",
+      "24/7 Priority support + Dedicated success manager",
+      "4K video exports",
+      "Full API access",
+      "Unlimited team members",
+      "White-label options",
+      "Custom integrations",
+    ]
   }
 ];
 
 export default function PricingPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [billingCycle, setBillingCycle] = useState<"monthly" | "yearly">("monthly");
+  const [loading, setLoading] = useState<string | null>(null);
 
-  const handleSelectPlan = async (role: UserRole) => {
-    if (role === "FREE") {
+  const handleSelectPlan = async (tierId: string) => {
+    if (tierId === "FREE") {
       router.push("/auth/signup");
       return;
     }
 
-    router.push(`/checkout?plan=${role.toLowerCase()}&billing=${billingCycle}`);
+    setLoading(tierId);
+
+    try {
+      // Check if user is authenticated
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast({
+          title: "Authentication Required",
+          description: "Please sign in to purchase a subscription.",
+          variant: "destructive",
+        });
+        router.push("/auth/signin");
+        return;
+      }
+
+      // Create Stripe checkout session
+      const { url } = await createSubscriptionCheckout(
+        tierId,
+        billingCycle,
+        `${window.location.origin}/dashboard?success=true`,
+        `${window.location.origin}/pricing?cancelled=true`
+      );
+
+      // Redirect to Stripe checkout
+      window.location.href = url;
+    } catch (error) {
+      console.error("Error creating checkout:", error);
+      toast({
+        title: "Error",
+        description: "Failed to start checkout. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  const handleBuyTokenPack = async (packId: string) => {
+    setLoading(packId);
+
+    try {
+      // Check if user is authenticated
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast({
+          title: "Authentication Required",
+          description: "Please sign in to purchase token packs.",
+          variant: "destructive",
+        });
+        router.push("/auth/signin");
+        return;
+      }
+
+      // Create Stripe checkout session
+      const { url } = await createTokenPackCheckout(
+        packId,
+        `${window.location.origin}/dashboard?token_success=true`,
+        `${window.location.origin}/pricing?cancelled=true`
+      );
+
+      // Redirect to Stripe checkout
+      window.location.href = url;
+    } catch (error) {
+      console.error("Error creating checkout:", error);
+      toast({
+        title: "Error",
+        description: "Failed to start checkout. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(null);
+    }
   };
 
   return (
@@ -119,11 +254,11 @@ export default function PricingPage() {
           </div>
 
           {/* Pricing Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 mb-16">
             {pricingTiers.map((tier) => (
               <div
-                key={tier.role}
-                className={`relative bg-white/5 backdrop-blur-sm border rounded-2xl p-8 transition-all hover:scale-105 ${
+                key={tier.id}
+                className={`relative bg-white/5 backdrop-blur-sm border rounded-2xl p-6 transition-all hover:scale-105 ${
                   tier.popular
                     ? "border-cyan-500 shadow-2xl shadow-cyan-500/20"
                     : "border-white/10"
@@ -141,52 +276,94 @@ export default function PricingPage() {
                   }`}>
                     {tier.icon}
                   </div>
-                  <div>
-                    <h3 className="text-2xl font-bold text-white">{tier.name}</h3>
-                  </div>
                 </div>
 
-                <p className="text-gray-400 mb-6">{tier.description}</p>
+                <h3 className="text-xl font-bold text-white mb-2">{tier.name}</h3>
+                <p className="text-gray-400 text-sm mb-4">{tier.description}</p>
 
                 <div className="mb-6">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-5xl font-bold text-white">
+                    <span className="text-4xl font-bold text-white">
                       ${tier.price[billingCycle]}
                     </span>
                     {tier.price.monthly > 0 && (
-                      <span className="text-gray-400">
+                      <span className="text-gray-400 text-sm">
                         /{billingCycle === "monthly" ? "mo" : "yr"}
                       </span>
                     )}
                   </div>
                   {billingCycle === "yearly" && tier.price.yearly > 0 && (
                     <p className="text-sm text-gray-400 mt-1">
-                      ${(tier.price.yearly / 12).toFixed(0)}/month billed annually
+                      ${(tier.price.yearly / 12).toFixed(2)}/month billed annually
                     </p>
                   )}
                 </div>
 
                 <Button
-                  onClick={() => handleSelectPlan(tier.role)}
+                  onClick={() => handleSelectPlan(tier.id)}
+                  disabled={loading === tier.id}
                   className={`w-full mb-6 ${
                     tier.popular
                       ? "bg-cyan-500 hover:bg-cyan-600 text-white"
                       : "bg-white/10 hover:bg-white/20 text-white border border-white/20"
                   }`}
                 >
-                  {tier.role === "FREE" ? "Get Started" : "Select Plan"}
+                  {loading === tier.id ? "Loading..." : tier.id === "FREE" ? "Get Started" : "Select Plan"}
                 </Button>
 
                 <div className="space-y-3">
                   {tier.features.map((feature, index) => (
                     <div key={index} className="flex items-start gap-3">
-                      <Check className="w-5 h-5 text-cyan-400 flex-shrink-0 mt-0.5" />
+                      <Check className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
                       <span className="text-gray-300 text-sm">{feature}</span>
                     </div>
                   ))}
                 </div>
               </div>
             ))}
+          </div>
+
+          {/* Token Packs Section */}
+          <div className="mb-16">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-bold text-white mb-2">
+                One-Time Token Packs
+              </h2>
+              <p className="text-gray-300">
+                Need extra tokens? Purchase additional video and image tokens anytime.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              {TOKEN_PACKS.map((pack) => (
+                <div
+                  key={pack.id}
+                  className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 hover:border-cyan-500/50 transition-all"
+                >
+                  <h3 className="text-lg font-bold text-white mb-2">{pack.name}</h3>
+                  <div className="text-3xl font-bold text-cyan-400 mb-4">
+                    ${pack.price}
+                  </div>
+                  <div className="space-y-2 mb-4 text-sm text-gray-300">
+                    <div className="flex justify-between">
+                      <span>Video Tokens:</span>
+                      <span className="font-semibold">{pack.videoTokens}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Image Tokens:</span>
+                      <span className="font-semibold">{pack.imageTokens.toLocaleString()}</span>
+                    </div>
+                  </div>
+                  <Button
+                    onClick={() => handleBuyTokenPack(pack.id)}
+                    disabled={loading === pack.id}
+                    className="w-full bg-cyan-500 hover:bg-cyan-600 text-white"
+                  >
+                    {loading === pack.id ? "Loading..." : "Buy Now"}
+                  </Button>
+                </div>
+              ))}
+            </div>
           </div>
 
           {/* FAQ Section */}

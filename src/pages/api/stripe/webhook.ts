@@ -2,7 +2,6 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import Stripe from "stripe";
 import { buffer } from "micro";
 import { supabase } from "@/integrations/supabase/client";
-import type { UserRole } from "@/types";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "", {
   apiVersion: "2025-01-27.acacia",
@@ -12,6 +11,15 @@ export const config = {
   api: {
     bodyParser: false,
   },
+};
+
+// Token allocations for each tier
+const TIER_ALLOCATIONS: Record<string, { videos: number; images: number }> = {
+  FREE: { videos: 3, images: 1000 },
+  STARTER: { videos: 15, images: 5000 },
+  CREATOR: { videos: 30, images: 12000 },
+  PRO: { videos: 75, images: 30000 },
+  AGENCY: { videos: 200, images: 100000 },
 };
 
 export default async function handler(
@@ -43,26 +51,65 @@ export default async function handler(
     switch (event.type) {
       case "checkout.session.completed": {
         const session = event.data.object as Stripe.Checkout.Session;
-        const userId = session.metadata?.userId;
-        const role = session.metadata?.role as UserRole;
+        const userId = session.metadata?.userId || session.client_reference_id;
 
-        if (userId && role) {
-          // Update user profile with new role
-          const { error } = await supabase
-            .from("profiles")
-            .update({
-              user_role: role,
-              subscription_status: "active",
-              subscription_plan: role,
-            })
-            .eq("id", userId);
+        if (!userId) {
+          console.error("No userId found in session metadata");
+          break;
+        }
 
-          if (error) {
-            console.error("Error updating user profile:", error);
+        // Handle subscription purchase
+        if (session.mode === "subscription") {
+          const tier = session.metadata?.tier;
+          
+          if (tier) {
+            // Update user profile with new tier
+            const { error: profileError } = await supabase
+              .from("profiles")
+              .update({
+                user_role: tier,
+                subscription_status: "active",
+                subscription_plan: tier,
+                stripe_customer_id: session.customer as string,
+              })
+              .eq("id", userId);
+
+            if (profileError) {
+              console.error("Error updating user profile:", profileError);
+            }
+
+            // Allocate tokens based on tier
+            await allocateTokensForTier(userId, tier);
           }
+        }
 
-          // Allocate tokens based on role
-          await allocateTokensForRole(userId, role);
+        // Handle one-time token pack purchase
+        if (session.mode === "payment") {
+          const videoTokens = parseInt(session.metadata?.videoTokens || "0");
+          const imageTokens = parseInt(session.metadata?.imageTokens || "0");
+
+          if (videoTokens > 0 || imageTokens > 0) {
+            // Add tokens to user's existing balance
+            const { data: currentTokens } = await supabase
+              .from("user_tokens")
+              .select("video_tokens, image_tokens")
+              .eq("user_id", userId)
+              .single();
+
+            const newVideoTokens = (currentTokens?.video_tokens || 0) + videoTokens;
+            const newImageTokens = (currentTokens?.image_tokens || 0) + imageTokens;
+
+            await supabase
+              .from("user_tokens")
+              .upsert({
+                user_id: userId,
+                video_tokens: newVideoTokens,
+                image_tokens: newImageTokens,
+                updated_at: new Date().toISOString(),
+              });
+
+            console.log(`Added ${videoTokens} video tokens and ${imageTokens} image tokens to user ${userId}`);
+          }
         }
         break;
       }
@@ -72,10 +119,16 @@ export default async function handler(
         const userId = subscription.metadata?.userId;
 
         if (userId) {
-          const status = subscription.status === "active" ? "active" : "inactive";
+          const status = subscription.status === "active" ? "active" : 
+                        subscription.status === "canceled" ? "cancelled" :
+                        subscription.status;
+
           await supabase
             .from("profiles")
-            .update({ subscription_status: status })
+            .update({ 
+              subscription_status: status,
+              stripe_customer_id: subscription.customer as string,
+            })
             .eq("id", userId);
         }
         break;
@@ -96,7 +149,21 @@ export default async function handler(
             })
             .eq("id", userId);
 
-          await allocateTokensForRole(userId, "FREE");
+          await allocateTokensForTier(userId, "FREE");
+        }
+        break;
+      }
+
+      case "invoice.payment_failed": {
+        const invoice = event.data.object as Stripe.Invoice;
+        const subscription = await stripe.subscriptions.retrieve(invoice.subscription as string);
+        const userId = subscription.metadata?.userId;
+
+        if (userId) {
+          await supabase
+            .from("profiles")
+            .update({ subscription_status: "past_due" })
+            .eq("id", userId);
         }
         break;
       }
@@ -112,24 +179,19 @@ export default async function handler(
   }
 }
 
-async function allocateTokensForRole(userId: string, role: string) {
-  const tokenAllocations: Record<string, { videos: number; tokens: number }> = {
-    FREE: { videos: 3, tokens: 1000 },
-    STARTER: { videos: 15, tokens: 5000 },
-    PRO: { videos: 50, tokens: 20000 },
-    ENTERPRISE: { videos: 200, tokens: 100000 },
-    ADMIN: { videos: -1, tokens: -1 },
-  };
-
-  const allocation = tokenAllocations[role] || tokenAllocations.FREE;
+async function allocateTokensForTier(userId: string, tier: string) {
+  const allocation = TIER_ALLOCATIONS[tier] || TIER_ALLOCATIONS.FREE;
 
   await supabase
     .from("user_tokens")
     .upsert({
       user_id: userId,
       video_tokens: allocation.videos,
-      image_tokens: allocation.tokens,
+      image_tokens: allocation.images,
       video_tokens_rollover: 0,
       image_tokens_rollover: 0,
+      updated_at: new Date().toISOString(),
     });
+
+  console.log(`Allocated ${allocation.videos} video tokens and ${allocation.images} image tokens to user ${userId} (${tier} tier)`);
 }

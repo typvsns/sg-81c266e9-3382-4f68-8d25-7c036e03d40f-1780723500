@@ -15,9 +15,19 @@ export default async function handler(
   }
 
   try {
-    const { priceId, successUrl, cancelUrl, role, billingCycle } = req.body;
+    const { 
+      priceId, 
+      successUrl, 
+      cancelUrl, 
+      tier, 
+      billingCycle, 
+      mode,
+      tokenPackId,
+      videoTokens,
+      imageTokens
+    } = req.body;
 
-    if (!priceId || !successUrl || !cancelUrl) {
+    if (!priceId || !successUrl || !cancelUrl || !mode) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
@@ -34,9 +44,35 @@ export default async function handler(
       return res.status(401).json({ error: "Unauthorized" });
     }
 
-    // Create Stripe checkout session
-    const session = await stripe.checkout.sessions.create({
-      mode: "subscription",
+    // Get or create Stripe customer
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("stripe_customer_id")
+      .eq("id", user.id)
+      .single();
+
+    let customerId = profile?.stripe_customer_id;
+
+    if (!customerId) {
+      // Create new Stripe customer
+      const customer = await stripe.customers.create({
+        email: user.email,
+        metadata: {
+          userId: user.id,
+        },
+      });
+      customerId = customer.id;
+
+      // Save customer ID to profile
+      await supabase
+        .from("profiles")
+        .update({ stripe_customer_id: customerId })
+        .eq("id", user.id);
+    }
+
+    // Create checkout session based on mode
+    const sessionConfig: Stripe.Checkout.SessionCreateParams = {
+      mode: mode as "subscription" | "payment",
       payment_method_types: ["card"],
       line_items: [
         {
@@ -46,19 +82,33 @@ export default async function handler(
       ],
       success_url: successUrl,
       cancel_url: cancelUrl,
-      customer_email: user.email,
-      metadata: {
+      customer: customerId,
+      client_reference_id: user.id,
+    };
+
+    // Add metadata based on purchase type
+    if (mode === "subscription") {
+      sessionConfig.metadata = {
         userId: user.id,
-        role,
-        billingCycle,
-      },
-      subscription_data: {
+        tier: tier || "",
+        billingCycle: billingCycle || "",
+      };
+      sessionConfig.subscription_data = {
         metadata: {
           userId: user.id,
-          role,
+          tier: tier || "",
         },
-      },
-    });
+      };
+    } else if (mode === "payment") {
+      sessionConfig.metadata = {
+        userId: user.id,
+        tokenPackId: tokenPackId || "",
+        videoTokens: videoTokens?.toString() || "0",
+        imageTokens: imageTokens?.toString() || "0",
+      };
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionConfig);
 
     return res.status(200).json({
       sessionId: session.id,
@@ -66,6 +116,9 @@ export default async function handler(
     });
   } catch (error) {
     console.error("Error creating checkout session:", error);
-    return res.status(500).json({ error: "Internal server error" });
+    return res.status(500).json({ 
+      error: "Internal server error",
+      details: error instanceof Error ? error.message : "Unknown error"
+    });
   }
 }
