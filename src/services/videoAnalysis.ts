@@ -51,91 +51,17 @@ export async function analyzeVideo({
       console.log("✅ Using platform transcript (no audio extraction needed)");
       console.log("📝 Transcript length:", transcript.length, "characters");
     } else {
-      // FALLBACK: No transcript available, try audio extraction + Whisper
-      console.log("⚠️ No platform transcript available");
-      console.log("🎤 Falling back to audio extraction + Whisper transcription...");
-      
-      if (videoData.videoUrl) {
-        try {
-          // 🎵 BROWSER-SIDE AUDIO EXTRACTION
-          console.log("🎵 Extracting audio in browser from video URL...");
-          const { extractAudioFromVideo, uploadAudioToSupabase } = await import("@/lib/audioExtraction");
-          
-          // Extract audio from video (browser-side using Web Audio API)
-          const audioBlob = await extractAudioFromVideo(videoData.videoUrl);
-          console.log("✅ Audio extracted successfully:", audioBlob.size, "bytes");
-          
-          // Upload audio to Supabase Storage
-          console.log("📤 Uploading audio to Supabase Storage...");
-          const audioFileName = `audio_${projectId}_${Date.now()}.wav`;
-          const audioUrl = await uploadAudioToSupabase(audioBlob, audioFileName);
-          console.log("✅ Audio uploaded to Supabase:", audioUrl);
-          
-          // Now send the audio URL to transcription API
-          console.log("📤 Sending audio URL to transcription API...");
-          const transcribeResponse = await fetch("/api/transcribe-audio", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ 
-              audioUrl: audioUrl,  // ✅ Send Supabase audio URL
-              platform 
-            }),
-          });
+      // FALLBACK: No transcript available, use transcription API
+      console.log("📝 Using transcription API for audio...");
 
-          if (transcribeResponse.ok) {
-            const transcribeData = await transcribeResponse.json();
-            
-            // 🔥 IMMEDIATE CLIENT-SIDE LOGGING - This will show in browser console
-            console.log("🔥🔥🔥 TRANSCRIBE RESPONSE DATA RECEIVED IN FRONTEND 🔥🔥🔥");
-            console.log("Full response object:", JSON.stringify(transcribeData, null, 2));
-            console.log("Duration field:", transcribeData.duration);
-            console.log("Duration type:", typeof transcribeData.duration);
-            console.log("Text length:", transcribeData.text?.length);
-            
-            // 🔥🔥🔥 CRITICAL DIAGNOSTIC SECTION 🔥🔥🔥
-            console.log("═══════════════════════════════════════════════════════");
-            console.log("🔍 TRANSCRIPTION API RESPONSE RECEIVED");
-            console.log("═══════════════════════════════════════════════════════");
-            console.log("📦 Full response object:", transcribeData);
-            console.log("📦 Response keys:", Object.keys(transcribeData));
-            console.log("═══════════════════════════════════════════════════════");
-            console.log("⏱️ DURATION FIELD ANALYSIS:");
-            console.log("   Raw value:", transcribeData.duration);
-            console.log("   Type:", typeof transcribeData.duration);
-            console.log("   Is undefined?", transcribeData.duration === undefined);
-            console.log("   Is null?", transcribeData.duration === null);
-            console.log("   Is number?", typeof transcribeData.duration === "number");
-            console.log("   Truthy?", !!transcribeData.duration);
-            console.log("   Number():", Number(transcribeData.duration));
-            console.log("═══════════════════════════════════════════════════════");
-            
-            transcript = transcribeData.text || "";
-            console.log("✅ Whisper transcription successful:", transcript.length, "characters");
-            
-            // 🔥 EXTRACT DURATION - Multiple strategies
-            if (transcribeData.duration !== undefined && transcribeData.duration !== null) {
-              videoDuration = Number(transcribeData.duration);
-              console.log("✅✅✅ DURATION CAPTURED:", videoDuration, "seconds");
-            } else {
-              console.error("❌❌❌ DURATION MISSING FROM API RESPONSE!");
-              console.error("This is a backend API bug - duration should be included");
-            }
-            
-            console.log("═══════════════════════════════════════════════════════");
-          } else {
-            const error = await transcribeResponse.json();
-            console.warn("⚠️ Whisper transcription failed:", error.error);
-            console.log("📝 Using video description/title as last resort");
-            transcript = videoData.description || videoData.title || "";
-          }
-        } catch (transcribeError) {
-          console.warn("⚠️ Transcription error:", transcribeError);
-          console.log("📝 Using video description/title as last resort");
-          transcript = videoData.description || videoData.title || "";
-        }
-      } else {
-        console.warn("⚠️ No video URL available for audio extraction");
-        transcript = videoData.description || videoData.title || "";
+      const transcribeResponse = await fetch("/api/transcribe-audio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ videoUrl: result.videoUrl }),
+      });
+
+      if (transcribeResponse.ok) {
+        const transcribeData = await transcribeResponse.json();
       }
     }
 

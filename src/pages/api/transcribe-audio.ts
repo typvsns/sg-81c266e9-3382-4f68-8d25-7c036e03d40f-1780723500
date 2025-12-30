@@ -8,80 +8,90 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const apiKey = process.env.RAPIDAPI_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ 
+  const rapidApiKey = process.env.RAPIDAPI_KEY;
+
+  if (!rapidApiKey) {
+    return res.status(500).json({
       error: "RapidAPI key not configured",
-      message: "Please add RAPIDAPI_KEY to your .env.local file"
+      message: "Please add RAPIDAPI_KEY to your .env.local file",
     });
   }
 
   try {
-    const { audioUrl } = req.body;
+    const { videoUrl } = req.body;
 
-    if (!audioUrl) {
-      return res.status(400).json({ error: "Audio URL is required" });
+    if (!videoUrl) {
+      return res.status(400).json({ error: "Video URL is required" });
     }
 
-    console.log("🎤 Transcribing audio from URL:", audioUrl);
-
-    // Download the audio file from Supabase
-    console.log("📥 Downloading audio file from Supabase...");
-    const audioResponse = await fetch(audioUrl);
-    if (!audioResponse.ok) {
-      throw new Error(`Failed to download audio from Supabase: ${audioResponse.statusText}`);
-    }
+    console.log("📥 Downloading video from URL...");
     
-    const audioArrayBuffer = await audioResponse.arrayBuffer();
-    const audioBlob = new Blob([audioArrayBuffer], { type: "audio/wav" });
-    console.log("✅ Audio downloaded:", audioBlob.size, "bytes");
+    // Download the video file
+    const videoResponse = await fetch(videoUrl);
+    if (!videoResponse.ok) {
+      throw new Error(`Failed to download video: ${videoResponse.statusText}`);
+    }
 
-    // Create FormData with the audio file
+    const videoBuffer = await videoResponse.arrayBuffer();
+    console.log("✅ Video downloaded, size:", videoBuffer.byteLength, "bytes");
+
+    // Create a Blob from the buffer
+    const videoBlob = new Blob([videoBuffer], { type: "video/mp4" });
+
+    // Create FormData and append the video file
     const formData = new FormData();
-    // API expects 'file' or 'audio' - usually 'audio' or 'file'. 
-    // Based on standard OpenAI Whisper compatible endpoints it's 'file', but for this specific API let's check.
-    // Previous code used "audio". Let's try "audio" first as per my previous attempt.
-    formData.append("audio", audioBlob, "audio.wav");
+    formData.append("audio_file", videoBlob, "video.mp4");
 
-    console.log("📤 Sending audio file to speech-to-text24 API...");
+    console.log("📤 Sending video file to speech-to-text24 API...");
+
+    // Send to transcription API
+    const transcriptionResponse = await fetch(
+      "https://speech-to-text24.p.rapidapi.com/api/v1/transcribe",
+      {
+        method: "POST",
+        headers: {
+          "X-RapidAPI-Key": rapidApiKey,
+          "X-RapidAPI-Host": "speech-to-text24.p.rapidapi.com",
+        },
+        body: formData,
+      }
+    );
+
+    console.log("📦 Transcription Response Status:", transcriptionResponse.status);
+    console.log("📦 Transcription Response Content-Type:", transcriptionResponse.headers.get("content-type"));
+
+    if (!transcriptionResponse.ok) {
+      const errorText = await transcriptionResponse.text();
+      console.error("❌ Transcription API error:", errorText);
+      throw new Error(`Transcription failed: ${transcriptionResponse.statusText}`);
+    }
+
+    const contentType = transcriptionResponse.headers.get("content-type");
     
-    const response = await fetch("https://speech-to-text24.p.rapidapi.com/speech_recognition/v1", {
-      method: "POST",
-      headers: {
-        "x-rapidapi-key": apiKey,
-        "x-rapidapi-host": "speech-to-text24.p.rapidapi.com",
-        // Content-Type is set automatically with boundary for FormData
-      },
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("❌ Transcription API error:", response.status, errorText);
-      throw new Error(`Transcription API failed: ${response.status} ${errorText}`);
+    let transcriptionData;
+    if (contentType?.includes("application/json")) {
+      transcriptionData = await transcriptionResponse.json();
+      console.log("✅ Transcription successful (JSON response)");
+    } else {
+      const responseText = await transcriptionResponse.text();
+      console.log("❌ Transcription API returned non-JSON:", responseText);
+      throw new Error(`Unexpected response format: ${responseText}`);
     }
 
-    // Check content type to ensure JSON
-    const contentType = response.headers.get("content-type");
-    if (!contentType || !contentType.includes("application/json")) {
-      const text = await response.text();
-      console.error("❌ Transcription API returned non-JSON:", text);
-      throw new Error("Transcription API returned non-JSON response");
-    }
+    // Extract transcript and duration
+    const transcript = transcriptionData.text || transcriptionData.transcript || "";
+    const duration = transcriptionData.duration || 0;
 
-    const data = await response.json();
-    console.log("✅ Transcription successful!");
+    console.log("✅ Transcript length:", transcript.length, "characters");
+    console.log("✅ Duration:", duration, "seconds");
 
     return res.status(200).json({
       success: true,
-      transcript: data.text || "",
-      duration: data.transcription_info?.duration || 0,
-      fullResponse: data,
+      transcript,
+      duration,
     });
-
   } catch (error) {
     console.error("❌ Transcription error:", error);
-    
     return res.status(500).json({
       error: "Transcription failed",
       message: error instanceof Error ? error.message : "Unknown error",
