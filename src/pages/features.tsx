@@ -3,7 +3,8 @@ import Head from "next/head";
 import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Sparkles, ArrowLeft, Zap, Edit, Palette, Music, Video, Clock, Globe, Shield, Layers, FileText, Users, BarChart } from "lucide-react";
+import { Sparkles, ArrowLeft, Zap, Edit, Palette, Music, Video, Clock, Globe, Shield, Layers, FileText, Users, BarChart, RefreshCw } from "lucide-react";
+import LandingNavigation from "@/components/LandingNavigation";
 
 export default function Features() {
   const features = [
@@ -97,16 +98,10 @@ export default function Features() {
             alt="Revidify"
             width={140}
             height={32}
-            priority />
+            priority
+          />
         </Link>
-        <div className="nav-links">
-          <Link href="/how-it-works">How It Works</Link>
-          <Link href="/features">Features</Link>
-          <Link href="/pricing">Pricing</Link>
-          <Link href="/auth/signup" className="btn btn-primary">
-            Try Free
-          </Link>
-        </div>
+        <LandingNavigation />
         <button className="mobile-menu-btn" aria-label="Menu">
           <span></span>
           <span></span>

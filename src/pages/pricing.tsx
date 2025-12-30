@@ -1,102 +1,43 @@
 import { useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
-import Link from "next/link";
 import Image from "next/image";
-import { Check, Sparkles, Crown, Zap, TrendingUp } from "lucide-react";
+import Link from "next/link";
+import { Check, X, Zap, Crown, Star, Building } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { UserRole } from "@/types";
+import LandingNavigation from "@/components/LandingNavigation";
+import { SUBSCRIPTION_PLANS, type UserRole } from "@/types";
 
-interface PricingTier {
-  role: UserRole;
-  name: string;
-  price: {
-    monthly: number;
-    yearly: number;
-  };
-  description: string;
-  features: string[];
-  videoLimit: number;
-  tokenLimit: number;
-  popular?: boolean;
-  icon: React.ReactNode;
-}
-
-const pricingTiers: PricingTier[] = [
+const pricingTiers = [
   {
-    role: "FREE",
-    name: "Free",
+    ...SUBSCRIPTION_PLANS.FREE,
+    icon: <Zap className="w-6 h-6 text-cyan-400" />,
     price: { monthly: 0, yearly: 0 },
-    description: "Perfect for trying out Revidify",
-    features: [
-      "3 videos per month",
-      "1,000 tokens per month",
-      "Basic video styles",
-      "Standard quality exports",
-      "Community support",
-    ],
-    videoLimit: 3,
-    tokenLimit: 1000,
-    icon: <Sparkles className="w-6 h-6" />,
+    description: "Perfect for testing the waters",
+    popular: false
   },
   {
-    role: "STARTER",
-    name: "Starter",
+    ...SUBSCRIPTION_PLANS.STARTER,
+    icon: <Star className="w-6 h-6 text-blue-400" />,
     price: { monthly: 29, yearly: 290 },
-    description: "For content creators getting started",
-    features: [
-      "15 videos per month",
-      "5,000 tokens per month",
-      "All video styles",
-      "HD quality exports",
-      "Priority email support",
-      "Custom branding",
-    ],
-    videoLimit: 15,
-    tokenLimit: 5000,
-    icon: <Zap className="w-6 h-6" />,
+    description: "For creators just getting started",
+    popular: true
   },
   {
-    role: "PRO",
-    name: "Pro",
-    price: { monthly: 79, yearly: 790 },
-    description: "For professional creators and agencies",
-    features: [
-      "50 videos per month",
-      "20,000 tokens per month",
-      "All premium styles",
-      "4K quality exports",
-      "Priority support",
-      "Advanced customization",
-      "Team collaboration",
-      "API access",
-    ],
-    videoLimit: 50,
-    tokenLimit: 20000,
-    popular: true,
-    icon: <TrendingUp className="w-6 h-6" />,
+    ...SUBSCRIPTION_PLANS.PRO,
+    icon: <Crown className="w-6 h-6 text-purple-400" />,
+    price: { monthly: 99, yearly: 990 },
+    description: "For serious content creators",
+    popular: false
   },
   {
-    role: "ENTERPRISE",
-    name: "Enterprise",
+    ...SUBSCRIPTION_PLANS.ENTERPRISE,
+    icon: <Building className="w-6 h-6 text-pink-400" />,
     price: { monthly: 299, yearly: 2990 },
-    description: "For large teams and enterprises",
-    features: [
-      "200 videos per month",
-      "100,000 tokens per month",
-      "Unlimited styles",
-      "8K quality exports",
-      "24/7 priority support",
-      "White-label solution",
-      "Dedicated account manager",
-      "Custom integrations",
-      "SLA guarantee",
-    ],
-    videoLimit: 200,
-    tokenLimit: 100000,
-    icon: <Crown className="w-6 h-6" />,
-  },
+    description: "For agencies and large teams",
+    popular: false
+  }
 ];
 
 export default function PricingPage() {
@@ -133,16 +74,10 @@ export default function PricingPage() {
               alt="Revidify"
               width={140}
               height={32}
-              priority />
+              priority
+            />
           </Link>
-          <div className="nav-links">
-            <Link href="/how-it-works">How It Works</Link>
-            <Link href="/features">Features</Link>
-            <Link href="/pricing">Pricing</Link>
-            <Link href="/auth/signup" className="btn btn-primary">
-              Try Free
-            </Link>
-          </div>
+          <LandingNavigation />
           <button className="mobile-menu-btn" aria-label="Menu">
             <span></span>
             <span></span>

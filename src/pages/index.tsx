@@ -1,6 +1,8 @@
 import Head from "next/head";
 import Link from "next/link";
 import Image from "next/image";
+import SEO from "@/components/SEO";
+import LandingNavigation from "@/components/LandingNavigation";
 
 export default function Home() {
   return (
@@ -15,6 +17,7 @@ export default function Home() {
       <div className="landing-page">
         <div className="bg-gradient"></div>
 
+        {/* Navigation */}
         <nav className="landing-nav">
           <Link href="/" className="logo" aria-label="Revidify home">
             <Image
@@ -25,14 +28,7 @@ export default function Home() {
               priority />
 
           </Link>
-          <div className="nav-links">
-            <Link href="/how-it-works">How It Works</Link>
-            <Link href="/features">Features</Link>
-            <Link href="/pricing">Pricing</Link>
-            <Link href="/auth/signup" className="btn btn-primary">
-              Try Free
-            </Link>
-          </div>
+          <LandingNavigation />
           <button className="mobile-menu-btn" aria-label="Menu">
             <span></span>
             <span></span>
