@@ -119,20 +119,23 @@ export default function DashboardPage() {
     }
   }
 
-  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    if (!user || !e.target.files || e.target.files.length === 0) return;
-
-    const file = e.target.files[0];
-    setUploadingAvatar(true);
-
+  const handleAvatarUpload = async (file: File) => {
+    if (!user) return;
+    
     try {
-      const avatarUrl = await uploadAvatar(file);
-      setProfile({ ...profile, avatar_url: avatarUrl });
+      setUploadingAvatar(true);
+      const { url, error } = await uploadAvatar(user.id, file);
       
-      toast({
-        title: "Success",
-        description: "Avatar updated successfully",
-      });
+      if (error) throw error;
+      
+      if (url) {
+        setProfile(prev => ({ ...prev, avatar_url: url }));
+        await updateProfile({ avatar_url: url });
+        toast({
+          title: "Success",
+          description: "Avatar updated successfully",
+        });
+      }
     } catch (error) {
       console.error("Error uploading avatar:", error);
       toast({
@@ -143,7 +146,7 @@ export default function DashboardPage() {
     } finally {
       setUploadingAvatar(false);
     }
-  }
+  };
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
@@ -344,7 +347,7 @@ export default function DashboardPage() {
                           type="file"
                           accept="image/*"
                           className="hidden"
-                          onChange={handleAvatarUpload}
+                          onChange={(e) => handleAvatarUpload(e.target.files![0])}
                           disabled={uploadingAvatar}
                         />
                         <p className="text-sm text-white/60 mt-2">

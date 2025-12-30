@@ -146,33 +146,38 @@ export async function updateProfile(updates: ProfileUpdate): Promise<Profile> {
 }
 
 /**
- * Upload user avatar to storage
+ * Upload user avatar to Supabase Storage
  */
-export async function uploadAvatar(file: File): Promise<string> {
+export async function uploadAvatar(
+  userId: string,
+  file: File
+): Promise<{ url: string | null; error: Error | null }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    
-    if (!user) {
-      throw new Error("User not authenticated");
+    const fileExt = file.name.split(".").pop();
+    const fileName = `${userId}-${Date.now()}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    const { data, error } = await supabase.storage
+      .from("general")
+      .upload(filePath, file, {
+        cacheControl: "3600",
+        upsert: true,
+      });
+
+    if (error) {
+      console.error("Error uploading avatar:", error);
+      return { url: null, error };
     }
 
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${user.id}-${Date.now()}.${fileExt}`;
-    
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(fileName, file, { upsert: true });
+    // Get public URL
+    const { data: publicUrlData } = supabase.storage
+      .from("general")
+      .getPublicUrl(data.path);
 
-    if (uploadError) throw uploadError;
-
-    const { data: { publicUrl } } = supabase.storage
-      .from("avatars")
-      .getPublicUrl(fileName);
-
-    return publicUrl;
+    return { url: publicUrlData.publicUrl, error: null };
   } catch (error) {
     console.error("Error uploading avatar:", error);
-    throw error;
+    return { url: null, error: error as Error };
   }
 }
 

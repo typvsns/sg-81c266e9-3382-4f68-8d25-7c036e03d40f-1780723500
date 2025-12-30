@@ -14,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, Upload, Crown, Zap, CreditCard, History, Settings } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { updateProfile, uploadAvatar } from "@/services/profileService";
+import { updateProfile, uploadAvatar, getProfileData } from "@/services/profileService";
 import { getTokenTransactions, getUserTier, getUserBalance } from "@/services/tokenService";
 import { createSubscriptionCheckout } from "@/services/stripeService";
 import { TokenBalanceDisplay } from "@/components/TokenBalanceDisplay";
@@ -117,20 +117,35 @@ export default function ProfilePage() {
     }
   }
 
-  async function handleAvatarUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    if (!user || !e.target.files || e.target.files.length === 0) return;
-
-    const file = e.target.files[0];
-    setUploadingAvatar(true);
-
+  const handleAvatarUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     try {
-      const avatarUrl = await uploadAvatar(file);
-      setProfile({ ...profile, avatar_url: avatarUrl });
+      if (!event.target.files || event.target.files.length === 0 || !user) {
+        return;
+      }
       
-      toast({
-        title: "Success",
-        description: "Avatar updated successfully",
-      });
+      const file = event.target.files[0];
+      setLoading(true);
+
+      const { url, error } = await uploadAvatar(user.id, file);
+
+      if (error) {
+        throw error;
+      }
+
+      if (url) {
+        await updateProfile({
+          avatar_url: url,
+        });
+        
+        toast({
+          title: "Success",
+          description: "Avatar updated successfully",
+        });
+        
+        // Refresh profile data
+        const { profile } = await getProfileData();
+        setProfile(profile);
+      }
     } catch (error) {
       console.error("Error uploading avatar:", error);
       toast({
@@ -139,9 +154,9 @@ export default function ProfilePage() {
         variant: "destructive",
       });
     } finally {
-      setUploadingAvatar(false);
+      setLoading(false);
     }
-  }
+  };
 
   async function handleUpgrade(targetRole: UserRole) {
     try {
