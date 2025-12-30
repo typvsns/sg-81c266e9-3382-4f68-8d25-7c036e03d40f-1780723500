@@ -1,10 +1,49 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import * as https from "https";
+import * as http from "http";
+import * as fs from "fs";
+import * as path from "path";
+import * as os from "os";
 
 interface SpeechToTextResponse {
   success: boolean;
   text?: string;
-  error?: string;
   duration?: number;
+  error?: string;
+}
+
+function downloadFile(url: string, destPath: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const protocol = url.startsWith("https") ? https : http;
+    
+    protocol.get(url, (response) => {
+      if (response.statusCode === 302 || response.statusCode === 301) {
+        const redirectUrl = response.headers.location;
+        if (redirectUrl) {
+          downloadFile(redirectUrl, destPath).then(resolve).catch(reject);
+          return;
+        }
+      }
+
+      if (response.statusCode !== 200) {
+        reject(new Error(`Failed to download: ${response.statusCode}`));
+        return;
+      }
+
+      const fileStream = fs.createWriteStream(destPath);
+      response.pipe(fileStream);
+
+      fileStream.on("finish", () => {
+        fileStream.close();
+        resolve();
+      });
+
+      fileStream.on("error", (err) => {
+        fs.unlink(destPath, () => {});
+        reject(err);
+      });
+    }).on("error", reject);
+  });
 }
 
 export default async function handler(
@@ -15,114 +54,102 @@ export default async function handler(
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { videoUrl, videoId, platform } = req.body;
+  const apiKey = process.env.RAPIDAPI_KEY;
 
-  if (!videoUrl) {
-    return res.status(400).json({ error: "Video URL is required" });
-  }
-
-  const rapidApiKey = process.env.RAPIDAPI_KEY;
-  if (!rapidApiKey) {
-    console.error("❌ RAPIDAPI_KEY not found in environment variables");
-    return res.status(500).json({ 
+  if (!apiKey) {
+    console.error("❌ RAPIDAPI_KEY not found in environment");
+    return res.status(500).json({
       error: "RapidAPI key not configured",
-      details: "Please add RAPIDAPI_KEY to your environment variables"
+      message: "Please add RAPIDAPI_KEY to your .env.local file",
     });
   }
 
-  console.log("\n" + "=".repeat(80));
-  console.log("🎤 TRANSCRIPTION API REQUEST - RapidAPI Speech-to-Text20");
-  console.log("=".repeat(80));
-  console.log("📥 Video URL:", videoUrl);
-  console.log("🎬 Video ID:", videoId || "N/A");
-  console.log("🌐 Platform:", platform || "Unknown");
-  console.log("=".repeat(80) + "\n");
+  const tempFile = path.join(os.tmpdir(), `video_${Date.now()}.mp4`);
 
   try {
-    console.log("📤 Sending video URL to Speech-to-Text20 API...");
+    const { videoUrl, platform } = req.body;
 
-    const apiResponse = await fetch(
-      "https://speech-to-text20.p.rapidapi.com/transcribe",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-rapidapi-host": "speech-to-text20.p.rapidapi.com",
-          "x-rapidapi-key": rapidApiKey,
-        },
-        body: JSON.stringify({
-          url: videoUrl,
-          language: "en",
-        }),
-      }
-    );
+    if (!videoUrl) {
+      return res.status(400).json({ error: "Video URL is required" });
+    }
 
-    console.log("📊 Speech-to-Text API response status:", apiResponse.status);
+    console.log("📥 Downloading video from:", videoUrl.substring(0, 100) + "...");
+    
+    // Download the video file
+    await downloadFile(videoUrl, tempFile);
+    
+    console.log("✅ Video downloaded to temp file");
+
+    // Read the video file and convert to base64
+    const videoBuffer = fs.readFileSync(tempFile);
+    const videoBase64 = videoBuffer.toString("base64");
+    
+    console.log("📦 Video file size:", (videoBuffer.length / 1024 / 1024).toFixed(2), "MB");
+    console.log("🎤 Sending to speech-to-text24 API...");
+
+    // Call speech-to-text24 API
+    const apiUrl = "https://speech-to-text24.p.rapidapi.com/text";
+    
+    const apiResponse = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-rapidapi-host": "speech-to-text24.p.rapidapi.com",
+        "x-rapidapi-key": apiKey,
+      },
+      body: JSON.stringify({
+        url: "", // Empty URL since we're sending base64
+        file: videoBase64,
+        language: "en",
+      }),
+    });
+
+    console.log("📡 API Response Status:", apiResponse.status);
 
     if (!apiResponse.ok) {
       const errorText = await apiResponse.text();
-      console.error("❌ Speech-to-Text API error:", errorText);
-      
-      let errorDetails = apiResponse.statusText;
-      try {
-        const errorJson = JSON.parse(errorText);
-        errorDetails = errorJson.message || errorJson.error || errorDetails;
-      } catch (e) {
-        // Error text is not JSON, use as-is
-      }
-
+      console.error("❌ Speech-to-text24 API Error:", errorText);
       return res.status(apiResponse.status).json({
         error: "Transcription failed",
-        details: errorDetails,
+        details: errorText,
       });
     }
 
     const data: SpeechToTextResponse = await apiResponse.json();
-    console.log("✅ Transcription response received");
+    console.log("📦 API Response Data:", data);
 
     if (!data.success || !data.text) {
-      console.error("❌ Transcription failed:", data.error || "No text returned");
       return res.status(500).json({
-        error: "Transcription failed",
-        details: data.error || "No text content returned from API",
+        error: "No transcription returned",
+        details: data.error || "Unknown error",
       });
     }
 
-    console.log(`✅ Transcript length: ${data.text.length} characters`);
-    if (data.duration) {
-      console.log(`⏱️ Audio duration: ${data.duration}s`);
-    }
+    console.log("✅ Transcription successful!");
+    console.log("📝 Transcript length:", data.text.length, "characters");
+    console.log("⏱️ Duration:", data.duration, "seconds");
 
-    console.log("\n" + "=".repeat(80));
-    console.log("🔥 TRANSCRIPTION API - SUCCESS (Speech-to-Text20)");
-    console.log("=".repeat(80));
-    
-    const responseData = {
+    return res.status(200).json({
+      success: true,
       text: data.text,
       duration: data.duration,
-      language: "en",
-      source: "speech-to-text20-rapidapi",
-    };
-    
-    console.log("📦 Response:", JSON.stringify(responseData, null, 2));
-    console.log("=".repeat(80) + "\n");
-
-    return res.status(200).json(responseData);
+    });
   } catch (error) {
     console.error("❌ Transcription error:", error);
-    
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    console.error("❌ FULL ERROR DETAILS:", {
-      message: errorMessage,
-      stack: error instanceof Error ? error.stack : undefined,
-      type: typeof error,
-    });
-    
     return res.status(500).json({
       error: "Transcription failed",
-      details: errorMessage,
-      errorType: error instanceof Error ? error.constructor.name : typeof error,
+      message: error instanceof Error ? error.message : "Unknown error",
       stack: process.env.NODE_ENV === "development" && error instanceof Error ? error.stack : undefined,
     });
+  } finally {
+    // Clean up temp file
+    if (fs.existsSync(tempFile)) {
+      try {
+        fs.unlinkSync(tempFile);
+        console.log("🧹 Cleaned up temp file");
+      } catch (err) {
+        console.error("⚠️ Failed to clean up temp file:", err);
+      }
+    }
   }
 }
