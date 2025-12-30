@@ -1,4 +1,41 @@
-33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767090887282&ver=1.290.0&compression=gzip-js".
+script.js:142 Fetch finished loading: GET "https://kzpmvivwwunogcqwwlyd.supabase.co/auth/v1/user".
+window.fetch @ script.js:142
+(anonymous) @ helpers.ts:109
+_handleRequest @ fetch.ts:184
+_request @ fetch.ts:157
+(anonymous) @ GoTrueClient.ts:1750
+_useSession @ GoTrueClient.ts:1587
+await in _useSession
+_getUser @ GoTrueClient.ts:1739
+(anonymous) @ GoTrueClient.ts:1719
+(anonymous) @ GoTrueClient.ts:1517
+(anonymous) @ locks.ts:144
+script.js:142 Fetch finished loading: GET "https://kzpmvivwwunogcqwwlyd.supabase.co/rest/v1/profiles?select=user_role&id=eq.f47f5e9e-127c-4e79-bc5d-2020338e011d".
+window.fetch @ script.js:142
+(anonymous) @ fetch.ts:7
+(anonymous) @ fetch.ts:34
+await in (anonymous)
+then @ PostgrestBuilder.ts:122
+script.js:594 🎬 Starting video analysis for tiktok: https://www.tiktok.com/@thefilipinostory/video/7393183500003806506
+script.js:594 📡 Fetching video from tiktok...
+270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 XHR finished loading: GET "https://api.softgen.ai/project/8e82bc58-b77c-4de0-a9a2-82b015e765e7".
+(anonymous) @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+xhr @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+t4 @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+Promise.then
+_request @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+request @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+en.<computed> @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+h @ 535-20af1a47547e32cb.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+queryFn @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+n @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+b @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+start @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767091267283&ver=1.290.0&compression=gzip-js".
 method @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 (anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 ci @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
@@ -12,29 +49,7 @@ ue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 enqueue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 capture @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 Dt @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-create?refresh=tgobe32u:1 Uncaught (in promise) Error: Could not establish connection. Receiving end does not exist.
-script.js:142 Fetch finished loading: GET "https://kzpmvivwwunogcqwwlyd.supabase.co/auth/v1/user".
-window.fetch @ script.js:142
-(anonymous) @ helpers.ts:109
-_handleRequest @ fetch.ts:184
-_request @ fetch.ts:157
-(anonymous) @ GoTrueClient.ts:1750
-_useSession @ GoTrueClient.ts:1587
-await in _useSession
-_getUser @ GoTrueClient.ts:1739
-(anonymous) @ GoTrueClient.ts:1719
-(anonymous) @ GoTrueClient.ts:1517
-(anonymous) @ locks.ts:144
-script.js:594 🎬 Starting video analysis for tiktok: https://www.tiktok.com/@thefilipinostory/video/7393183500003806506
-script.js:594 📡 Fetching video from tiktok...
-script.js:142 Fetch finished loading: GET "https://kzpmvivwwunogcqwwlyd.supabase.co/rest/v1/profiles?select=user_role&id=eq.f47f5e9e-127c-4e79-bc5d-2020338e011d".
-window.fetch @ script.js:142
-(anonymous) @ fetch.ts:7
-(anonymous) @ fetch.ts:34
-await in (anonymous)
-then @ PostgrestBuilder.ts:122
-script.js:594 [Fast Refresh] rebuilding
-script.js:594 [Fast Refresh] done in 124ms
+8e82bc58-b77c-4de0-a9a2-82b015e765e7#112282:1 The resource https://softgen.ai/_next/static/media/4473ecc91f70f139-s.p.woff?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.
 script.js:142  POST https://3000-81c266e9-3382-4f68-8d25-7c036e03d40f.softgen.dev/api/tiktok/fetch-video 400 (Bad Request)
 window.fetch @ script.js:142
 analyzeVideo @ videoAnalysis.ts:22
@@ -61,7 +76,7 @@ script.js:594 ❌ Video analysis error: Error: Failed to fetch TikTok video
     at async handleAnalyze (VideoUrlInput.tsx:243:24)
 console.<computed> @ script.js:594
 nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:88
-analyzeVideo @ videoAnalysis.ts:227
+analyzeVideo @ videoAnalysis.ts:242
 await in analyzeVideo
 handleAnalyze @ VideoUrlInput.tsx:243
 await in handleAnalyze
@@ -125,60 +140,4 @@ dispatchEventForPluginEventSystem @ react-dom.development.js:9287
 dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
 dispatchEvent @ react-dom.development.js:6457
 dispatchDiscreteEvent @ react-dom.development.js:6430
-script.js:142 Fetch finished loading: POST "https://3000-81c266e9-3382-4f68-8d25-7c036e03d40f.softgen.dev/__nextjs_original-stack-frames".
-window.fetch @ script.js:142
-(anonymous) @ stack-frame.ts:97
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:12757
-e_ @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:12670
-i @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:12683
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:12688
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:12680
-eS @ stack-frame.ts:126
-(anonymous) @ get-error-by-type.ts:59
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16694
-nz @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16578
-i @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16591
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16596
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16588
-i @ get-error-by-type.ts:64
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:18814
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16694
-nz @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16578
-i @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16591
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16596
-(anonymous) @ node_modules_next_dist_compiled_next-devtools_index_5277ebc8.js:16588
-r @ get-error-by-type.ts:79
-i1 @ react-dom-client.production.js:8539
-l_ @ react-dom-client.production.js:10070
-lC @ react-dom-client.production.js:10045
-l_ @ react-dom-client.production.js:10064
-lC @ react-dom-client.production.js:10045
-l_ @ react-dom-client.production.js:10073
-lC @ react-dom-client.production.js:10045
-l_ @ react-dom-client.production.js:10064
-lC @ react-dom-client.production.js:10045
-l_ @ react-dom-client.production.js:10064
-lC @ react-dom-client.production.js:10045
-l_ @ react-dom-client.production.js:10073
-lC @ react-dom-client.production.js:10045
-l_ @ react-dom-client.production.js:10064
-lC @ react-dom-client.production.js:10045
-l_ @ react-dom-client.production.js:10081
-sO @ react-dom-client.production.js:11640
-(anonymous) @ react-dom-client.production.js:11375
-O @ scheduler.production.js:151
-33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767090892282&ver=1.290.0&compression=gzip-js".
-method @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-ci @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-retriableRequest @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-Tr @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-setTimeout
-ue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-enqueue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-capture @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-Dt @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 8e82bc58-b77c-4de0-a9a2-82b015e765e7#112282:1 The resource https://softgen.ai/_next/static/media/4473ecc91f70f139-s.p.woff?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.
