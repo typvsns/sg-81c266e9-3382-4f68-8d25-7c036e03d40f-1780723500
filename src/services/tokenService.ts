@@ -372,3 +372,91 @@ export async function allocateMonthlyTokens(userId: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Token cost constants for operations
+ */
+export const TOKEN_COSTS = {
+  IMAGE_REGEN: 5,
+  ANIMATION_5SEC: 30,
+  ANIMATION_10SEC: 60,
+} as const;
+
+/**
+ * Calculate token cost for an operation
+ */
+export function calculateTokenCost(
+  operation: "image_regen" | "animation",
+  duration?: number
+): number {
+  if (operation === "image_regen") {
+    return TOKEN_COSTS.IMAGE_REGEN;
+  }
+  
+  if (operation === "animation") {
+    if (!duration) return TOKEN_COSTS.ANIMATION_5SEC;
+    return duration <= 5 ? TOKEN_COSTS.ANIMATION_5SEC : TOKEN_COSTS.ANIMATION_10SEC;
+  }
+  
+  return 0;
+}
+
+/**
+ * Check if user has enough tokens for an operation
+ */
+export async function canAffordOperation(
+  operation: "image_regen" | "animation",
+  duration?: number
+): Promise<{ canAfford: boolean; cost: number; currentBalance: number }> {
+  const cost = calculateTokenCost(operation, duration);
+  const balance = await getUserBalance();
+  
+  return {
+    canAfford: balance.tokens >= cost,
+    cost,
+    currentBalance: balance.tokens,
+  };
+}
+
+/**
+ * Deduct tokens for image regeneration
+ */
+export async function deductImageRegenTokens(
+  sceneId: string,
+  metadata?: Record<string, unknown>
+): Promise<{ success: boolean; newBalance: number; error?: string }> {
+  return deductTokens(
+    "image_regeneration",
+    TOKEN_COSTS.IMAGE_REGEN,
+    "token",
+    { sceneId, ...metadata }
+  );
+}
+
+/**
+ * Deduct tokens for animation
+ */
+export async function deductAnimationTokens(
+  sceneId: string,
+  duration: number,
+  metadata?: Record<string, unknown>
+): Promise<{ success: boolean; newBalance: number; error?: string }> {
+  const cost = calculateTokenCost("animation", duration);
+  return deductTokens(
+    "scene_animation",
+    cost,
+    "token",
+    { sceneId, duration, ...metadata }
+  );
+}
+
+/**
+ * Get formatted token cost display
+ */
+export function getTokenCostDisplay(
+  operation: "image_regen" | "animation",
+  duration?: number
+): string {
+  const cost = calculateTokenCost(operation, duration);
+  return `${cost} tokens`;
+}

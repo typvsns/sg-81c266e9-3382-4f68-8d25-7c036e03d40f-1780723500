@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Loader2, Copy, Check, Sparkles, Image as ImageIcon, RefreshCw, Languages, Film, Play } from "lucide-react";
+import { Loader2, Copy, Check, Sparkles, Image as ImageIcon, RefreshCw, Languages, Film, Play, Coins, Zap, Video } from "lucide-react";
 import { TokenApprovalDialog } from "@/components/TokenApprovalDialog";
 import {
   AlertDialog,
@@ -20,6 +20,10 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import type { Scene } from "@/types";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { useToast } from "@/hooks/use-toast";
+import { canAffordOperation, deductImageRegenTokens, deductAnimationTokens, TOKEN_COSTS, getUserBalance } from "@/services/tokenService";
 
 interface ScriptEditorProps {
   script: string;
@@ -47,7 +51,10 @@ export function ScriptEditor({
   const [editedScript, setEditedScript] = useState(script);
   const [editedScenes, setEditedScenes] = useState<Scene[]>(scenes);
   const [copied, setCopied] = useState(false);
-  const [generatingImages, setGeneratingImages] = useState<Record<string, boolean>>({});
+  const [generatingImages, setGeneratingImages] = useState<Set<string>>(new Set());
+  const [generatingAnimations, setGeneratingAnimations] = useState<Set<string>>(new Set());
+  const [tokenBalance, setTokenBalance] = useState(0);
+  const [loadingBalance, setLoadingBalance] = useState(false);
   const [animatingScenes, setAnimatingScenes] = useState<Record<string, boolean>>({});
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
   const [isGeneratingAllAnimations, setIsGeneratingAllAnimations] = useState(false);
@@ -296,23 +303,25 @@ export function ScriptEditor({
   };
 
   const handleRegenerateImage = async (sceneId: string) => {
-    const cost = getImageRegenerationCost(sceneId);
-    const count = regenerationCounts[sceneId] || 0;
-
-    if (cost > 0) {
-      const confirmed = window.confirm(
-        `This is regeneration #${count + 1}. It will cost ${cost} tokens. Continue?`
-      );
-      if (!confirmed) return;
+    // Check if user can afford image regeneration
+    const { canAfford, cost, currentBalance } = await canAffordOperation("image_regen");
+    
+    if (!canAfford) {
+      toast({
+        title: "Insufficient Tokens",
+        description: `Image regeneration costs ${cost} tokens. You have ${currentBalance} tokens. Please purchase more tokens.`,
+        variant: "destructive",
+      });
+      return;
     }
 
-    setGeneratingImages((prev) => ({ ...prev, [sceneId]: true }));
-
+    setGeneratingImages(prev => new Set(prev).add(sceneId));
+    
     try {
-      const scene = editedScenes.find((s) => s.id === sceneId);
+      const scene = editedScenes.find(s => s.id === sceneId);
       if (!scene) return;
 
-      const response = await fetch("/api/replicate/generate-image", {
+      const response = await fetch("/api/ideogram/generate-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -321,31 +330,46 @@ export function ScriptEditor({
         }),
       });
 
-      if (!response.ok) throw new Error("Failed to regenerate image");
-
       const data = await response.json();
 
-      const imageUrl = typeof data.imageUrl === "string" ? data.imageUrl : data.imageUrl?.url || data.url;
+      if (data.imageUrl) {
+        // Deduct tokens after successful generation
+        const result = await deductImageRegenTokens(sceneId, {
+          prompt: scene.description,
+          aspectRatio,
+        });
 
-      if (!imageUrl) {
-        throw new Error("Invalid image URL received");
+        if (result.success) {
+          setTokenBalance(result.newBalance);
+          toast({
+            title: "Image Regenerated",
+            description: `New image generated successfully! ${cost} tokens used. Balance: ${result.newBalance} tokens`,
+          });
+        } else {
+          console.error("Token deduction failed:", result.error);
+        }
+
+        handleSceneUpdate(sceneId, { imageUrl: data.imageUrl });
+      } else {
+        toast({
+          title: "Generation Failed",
+          description: "Failed to generate new image",
+          variant: "destructive",
+        });
       }
-
-      setEditedScenes((prev) =>
-        prev.map((s) =>
-          s.id === sceneId ? { ...s, imageUrl: imageUrl } : s
-        )
-      );
-
-      setRegenerationCounts((prev) => ({
-        ...prev,
-        [sceneId]: (prev[sceneId] || 0) + 1,
-      }));
     } catch (error) {
       console.error("Error regenerating image:", error);
-      alert("Failed to regenerate image. Please try again.");
+      toast({
+        title: "Error",
+        description: "Failed to regenerate image",
+        variant: "destructive",
+      });
     } finally {
-      setGeneratingImages((prev) => ({ ...prev, [sceneId]: false }));
+      setGeneratingImages(prev => {
+        const next = new Set(prev);
+        next.delete(sceneId);
+        return next;
+      });
     }
   };
 
@@ -525,437 +549,160 @@ export function ScriptEditor({
   const allImagesGenerated = editedScenes.every((s) => s.imageUrl);
   const scenesWithoutImages = editedScenes.filter((s) => !s.imageUrl);
 
+  const handleGenerateAnimation = async (sceneId: string) => {
+    const scene = editedScenes.find(s => s.id === sceneId);
+    if (!scene || !scene.imageUrl) {
+      toast({
+        title: "No Image",
+        description: "Generate an image first before creating animation",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Determine animation duration (default to 5 seconds)
+    const duration = scene.duration || 5;
+    
+    // Check if user can afford animation
+    const { canAfford, cost, currentBalance } = await canAffordOperation("animation", duration);
+    
+    if (!canAfford) {
+      toast({
+        title: "Insufficient Tokens",
+        description: `Animation (${duration}s) costs ${cost} tokens. You have ${currentBalance} tokens. Please purchase more tokens.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setGeneratingAnimations(prev => new Set(prev).add(sceneId));
+
+    try {
+      const response = await fetch("/api/runwayml/generate-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageUrl: scene.imageUrl,
+          prompt: scene.description,
+          duration: duration,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (data.taskId) {
+        // Poll for completion
+        const checkStatus = async (taskId: string) => {
+          const statusResponse = await fetch(`/api/runwayml/check-status?taskId=${taskId}`);
+          const statusData = await statusResponse.json();
+
+          if (statusData.status === "SUCCEEDED" && statusData.videoUrl) {
+            // Deduct tokens after successful generation
+            const result = await deductAnimationTokens(sceneId, duration, {
+              prompt: scene.description,
+              imageUrl: scene.imageUrl,
+            });
+
+            if (result.success) {
+              setTokenBalance(result.newBalance);
+              toast({
+                title: "Animation Complete",
+                description: `Animation generated successfully! ${cost} tokens used. Balance: ${result.newBalance} tokens`,
+              });
+            } else {
+              console.error("Token deduction failed:", result.error);
+            }
+
+            handleSceneUpdate(sceneId, { 
+              animationUrl: statusData.videoUrl,
+              movement: "animated"
+            });
+            setGeneratingAnimations(prev => {
+              const next = new Set(prev);
+              next.delete(sceneId);
+              return next;
+            });
+          } else if (statusData.status === "FAILED") {
+            toast({
+              title: "Animation Failed",
+              description: "Failed to generate animation",
+              variant: "destructive",
+            });
+            setGeneratingAnimations(prev => {
+              const next = new Set(prev);
+              next.delete(sceneId);
+              return next;
+            });
+          } else {
+            // Still processing, check again
+            setTimeout(() => checkStatus(taskId), 5000);
+          }
+        };
+
+        checkStatus(data.taskId);
+        toast({
+          title: "Animation Started",
+          description: `Generating ${duration}-second animation (costs ${cost} tokens)...`,
+        });
+      }
+    } catch (error) {
+      console.error("Error generating animation:", error);
+      toast({
+        title: "Error",
+        description: "Failed to generate animation",
+        variant: "destructive",
+      });
+      setGeneratingAnimations(prev => {
+        const next = new Set(prev);
+        next.delete(sceneId);
+        return next;
+      });
+    }
+  };
+
   return (
     <>
-      <Card className="border-2 border-purple-200 shadow-xl">
-        <CardHeader>
-          <CardTitle className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-cyan-600 bg-clip-text text-transparent">
-            Review & Edit Script
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <Tabs defaultValue="script" className="w-full">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="script">Your Script</TabsTrigger>
-              <TabsTrigger value="scenes">Scenes</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="script" className="space-y-4 mt-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Full Script
-                </label>
-                <div className="relative">
-                  <Textarea
-                    value={editedScript}
-                    onChange={(e) => setEditedScript(e.target.value)}
-                    className="min-h-[400px] font-mono text-sm resize-none"
-                    placeholder="Your enhanced script will appear here..."
-                  />
-                  <Button
-                    onClick={handleCopy}
-                    size="sm"
-                    variant="ghost"
-                    className="absolute top-2 right-2"
-                  >
-                    {copied ? (
-                      <Check className="h-4 w-4 text-green-500" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {scriptHasChanges && (
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                  <p className="text-sm text-amber-800 mb-3">
-                    <strong>Script changes detected.</strong> Click "Update Script" to regenerate scene breakdown based on your edits.
-                  </p>
-                  <Button
-                    onClick={handleUpdateScriptClick}
-                    disabled={isUpdatingScript}
-                    className="bg-gradient-to-r from-purple-500 to-cyan-500 text-white hover:from-purple-600 hover:to-cyan-600"
-                  >
-                    {isUpdatingScript ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Updating...
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="mr-2 h-4 w-4" />
-                        Update Script
-                      </>
-                    )}
-                  </Button>
-                </div>
-              )}
-
-              <div className="flex items-center gap-2 text-sm text-gray-600">
-                <Sparkles className="h-4 w-4 text-purple-500" />
-                <span>AI-enhanced script ready for your review</span>
-              </div>
-
-              <div className="border-t pt-4 space-y-3">
-                <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <Languages className="h-4 w-4 text-purple-500" />
-                  <span>Translate Script</span>
-                </div>
-                <div className="flex gap-3">
-                  <Select value={selectedLanguage} onValueChange={setSelectedLanguage}>
-                    <SelectTrigger className="flex-1">
-                      <SelectValue placeholder="Select language" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="English">English</SelectItem>
-                      <SelectItem value="Spanish">Spanish</SelectItem>
-                      <SelectItem value="French">French</SelectItem>
-                      <SelectItem value="German">German</SelectItem>
-                      <SelectItem value="Italian">Italian</SelectItem>
-                      <SelectItem value="Portuguese">Portuguese</SelectItem>
-                      <SelectItem value="Chinese">Chinese (Simplified)</SelectItem>
-                      <SelectItem value="Japanese">Japanese</SelectItem>
-                      <SelectItem value="Korean">Korean</SelectItem>
-                      <SelectItem value="Arabic">Arabic</SelectItem>
-                      <SelectItem value="Hindi">Hindi</SelectItem>
-                      <SelectItem value="Russian">Russian</SelectItem>
-                      <SelectItem value="Dutch">Dutch</SelectItem>
-                      <SelectItem value="Polish">Polish</SelectItem>
-                      <SelectItem value="Turkish">Turkish</SelectItem>
-                      <SelectItem value="Vietnamese">Vietnamese</SelectItem>
-                      <SelectItem value="Thai">Thai</SelectItem>
-                      <SelectItem value="Tagalog">Tagalog</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Button
-                    onClick={handleTranslateScript}
-                    disabled={isTranslating || !selectedLanguage}
-                    className="bg-gradient-to-r from-purple-500 to-cyan-500 text-white hover:from-purple-600 hover:to-cyan-600"
-                  >
-                    {isTranslating ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Translating...
-                      </>
-                    ) : (
-                      <>
-                        <Languages className="mr-2 h-4 w-4" />
-                        Translate
-                      </>
-                    )}
-                  </Button>
-                </div>
-                <p className="text-xs text-gray-500">
-                  Translate your script to reach a global audience while maintaining context and nuance
-                </p>
-              </div>
-
-              <div className="border-t pt-4">
-                <button
-                  onClick={() => setShowOriginalScript(!showOriginalScript)}
-                  className="text-sm text-purple-600 hover:text-purple-700 font-medium"
-                >
-                  {showOriginalScript ? "Hide" : "Show"} Original Script
-                </button>
-                {showOriginalScript && (
-                  <div className="mt-3">
-                    <textarea
-                      value={originalScript}
-                      readOnly
-                      className="w-full h-48 p-4 bg-gray-50 rounded-lg resize-none font-mono text-sm border border-gray-300"
-                    />
-                  </div>
-                )}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="scenes" className="space-y-4 mt-4">
-              <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <ImageIcon className="h-4 w-4 text-purple-500" />
-                  <span>
-                    {allImagesGenerated
-                      ? "All scene visuals generated"
-                      : hasAnyImages
-                      ? `${editedScenes.filter((s) => s.imageUrl).length}/${editedScenes.length} scenes have visuals`
-                      : "No visuals generated yet"}
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  {!allImagesGenerated ? (
-                    <Button
-                      onClick={handleGenerateAllImagesClick}
-                      disabled={isGeneratingAll}
-                      className="bg-gradient-to-r from-purple-500 to-cyan-500 text-white"
-                    >
-                      {isGeneratingAll ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Generating...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="mr-2 h-4 w-4" />
-                          Generate All Images
-                        </>
-                      )}
-                    </Button>
-                  ) : (
-                    <Button
-                      onClick={handleRegenerateAllImages}
-                      disabled={isGeneratingAll}
-                      variant="outline"
-                    >
-                      {isGeneratingAll ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Regenerating...
-                        </>
-                      ) : (
-                        <>
-                          <RefreshCw className="mr-2 h-4 w-4" />
-                          Regenerate All
-                        </>
-                      )}
-                    </Button>
-                  )}
-                  {hasAnyImages && (
-                    <Button
-                      onClick={handleGenerateAllAnimationsClick}
-                      disabled={isGeneratingAllAnimations}
-                      className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white"
-                    >
-                      {isGeneratingAllAnimations ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Animating...
-                        </>
-                      ) : (
-                        <>
-                          <Film className="mr-2 h-4 w-4" />
-                          Generate All Animations
-                        </>
-                      )}
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid gap-4">
-                {editedScenes.map((scene, index) => {
-                  const isAnimating = animatingScenes[scene.id];
-                  const hasVideo = !!scene.videoUrl;
-                  const cost = getImageRegenerationCost(scene.id);
-                  const animDuration = animationDurations[scene.id] || 5;
-                  const animCost = getAnimationCost(animDuration);
-
-                  return (
-                    <Card key={scene.id} className="border-purple-100">
-                      <CardHeader>
-                        <CardTitle className="text-lg flex items-center justify-between">
-                          <span>Scene {index + 1}</span>
-                          <span className="text-sm font-normal text-gray-500">{scene.duration}s</span>
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid gap-4 md:grid-cols-2">
-                          <div className="space-y-3">
-                            {hasVideo ? (
-                              <div className="space-y-2">
-                                <div className={`relative w-full ${
-                                  aspectRatio === "9:16" ? "aspect-[9/16]" :
-                                  aspectRatio === "1:1" ? "aspect-square" :
-                                  "aspect-video"
-                                }`}>
-                                  <video
-                                    src={scene.videoUrl}
-                                    className="rounded-lg shadow-md object-cover w-full h-full"
-                                    autoPlay
-                                    loop
-                                    muted
-                                    playsInline
-                                  />
-                                  <div className="absolute top-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
-                                    <Play className="h-3 w-3 inline mr-1" />
-                                    Animated
-                                  </div>
-                                </div>
-                                <Button
-                                  onClick={() => handleAnimateSceneClick(scene.id)}
-                                  disabled={isAnimating}
-                                  variant="outline"
-                                  className="w-full"
-                                >
-                                  {isAnimating ? (
-                                    <>
-                                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                      Regenerating...
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Film className="mr-2 h-4 w-4" />
-                                      Regenerate Animation ({animCost} tokens)
-                                    </>
-                                  )}
-                                </Button>
-                              </div>
-                            ) : scene.imageUrl ? (
-                              <div className="space-y-2">
-                                <div className={`relative w-full ${
-                                  aspectRatio === "9:16" ? "aspect-[9/16]" :
-                                  aspectRatio === "1:1" ? "aspect-square" :
-                                  "aspect-video"
-                                }`}>
-                                  <Image
-                                    src={scene.imageUrl}
-                                    alt={`Scene ${index + 1}`}
-                                    fill
-                                    className="rounded-lg shadow-md object-cover"
-                                    sizes="(max-width: 768px) 100vw, 50vw"
-                                  />
-                                </div>
-                                <div className="flex gap-2">
-                                  <Button
-                                    onClick={() => handleRegenerateImage(scene.id)}
-                                    disabled={generatingImages[scene.id]}
-                                    variant="outline"
-                                    className="flex-1"
-                                  >
-                                    {generatingImages[scene.id] ? (
-                                      <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        Regenerating...
-                                      </>
-                                    ) : (
-                                      <>
-                                        <RefreshCw className="mr-2 h-4 w-4" />
-                                        Regenerate {cost > 0 ? `(${cost} tokens)` : "(Free)"}
-                                      </>
-                                    )}
-                                  </Button>
-                                  <Button
-                                    onClick={() => handleAnimateSceneClick(scene.id)}
-                                    disabled={isAnimating}
-                                    className="flex-1 bg-gradient-to-r from-cyan-500 to-blue-500 text-white"
-                                  >
-                                    {isAnimating ? (
-                                      <>
-                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                        Animating...
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Film className="mr-2 h-4 w-4" />
-                                        Animate Scene
-                                      </>
-                                    )}
-                                  </Button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className={`${
-                                aspectRatio === "9:16" ? "aspect-[9/16]" :
-                                aspectRatio === "1:1" ? "aspect-square" :
-                                "aspect-video"
-                              } bg-gray-100 rounded-lg flex items-center justify-center`}>
-                                <span className="text-gray-400">No image yet</span>
-                              </div>
-                            )}
-
-                            {scene.imageUrl && !hasVideo && (
-                              <div className="space-y-3 p-3 bg-gray-50 rounded-lg">
-                                <div>
-                                  <Label className="text-sm font-medium mb-2 block">
-                                    Animation Duration
-                                  </Label>
-                                  <RadioGroup
-                                    value={animDuration.toString()}
-                                    onValueChange={(val) => handleAnimationDurationChange(scene.id, parseInt(val))}
-                                    className="flex gap-4"
-                                  >
-                                    <div className="flex items-center space-x-2">
-                                      <RadioGroupItem value="5" id={`${scene.id}-5s`} />
-                                      <Label htmlFor={`${scene.id}-5s`} className="cursor-pointer">
-                                        5s (30 tokens)
-                                      </Label>
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                      <RadioGroupItem value="10" id={`${scene.id}-10s`} />
-                                      <Label htmlFor={`${scene.id}-10s`} className="cursor-pointer">
-                                        10s (60 tokens)
-                                      </Label>
-                                    </div>
-                                  </RadioGroup>
-                                </div>
-                                <div>
-                                  <Label className="text-sm font-medium mb-2 block">
-                                    Animation Prompt
-                                  </Label>
-                                  <Textarea
-                                    value={animationPrompts[scene.id] || ""}
-                                    onChange={(e) => handleAnimationPromptChange(scene.id, e.target.value)}
-                                    placeholder="Describe how you want this scene to animate..."
-                                    className="text-sm resize-none"
-                                    rows={2}
-                                  />
-                                </div>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="space-y-3">
-                            <div>
-                              <p className="text-sm font-semibold text-gray-700 mb-2">
-                                Scene Text:
-                              </p>
-                              <p className="text-sm text-gray-600 italic mb-3">
-                                "{scene.narration}"
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-sm font-semibold text-gray-700 mb-2">
-                                Visual Description:
-                              </p>
-                              <Textarea
-                                value={scene.description}
-                                onChange={(e) =>
-                                  handleSceneDescriptionChange(scene.id, e.target.value)
-                                }
-                                className="text-sm resize-none"
-                                rows={4}
-                              />
-                              <p className="text-xs text-gray-500 mt-1">
-                                {scene.description.length} characters
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
-              </div>
-            </TabsContent>
-          </Tabs>
-
-          <div className="flex gap-3 pt-4 border-t">
-            <Button
-              onClick={onBack}
-              variant="outline"
-              className="flex-1"
-            >
-              ← Back to Script Selection
-            </Button>
-            <Button
-              onClick={handleConfirm}
-              className="flex-1 bg-gradient-to-r from-purple-500 to-cyan-500 text-white hover:from-purple-600 hover:to-cyan-600"
-            >
-              Continue to Customization
-            </Button>
+      <div className="space-y-6">
+        {/* Header with Token Balance */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">
+              Edit Your Script & Scenes
+            </h2>
+            <p className="text-gray-300 mt-2">Customize your video scene by scene</p>
           </div>
-        </CardContent>
-      </Card>
+          <Card className="px-4 py-2 bg-white/5 border-white/10">
+            <div className="flex items-center gap-2">
+              <Coins className="w-4 h-4 text-cyan-400" />
+              <div className="text-sm">
+                <span className="text-gray-400">Tokens:</span>{" "}
+                <span className="text-white font-semibold">{tokenBalance}</span>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        {/* Token Costs Info */}
+        <Card className="p-4 bg-purple-500/10 border-purple-500/30">
+          <div className="flex items-start gap-3">
+            <Zap className="w-5 h-5 text-purple-400 mt-0.5" />
+            <div className="flex-1">
+              <p className="text-white font-medium mb-2">Token Costs</p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm text-gray-300">
+                <div>
+                  <span className="text-purple-400">Image Regen:</span> {TOKEN_COSTS.IMAGE_REGEN} tokens
+                </div>
+                <div>
+                  <span className="text-purple-400">5-sec Animation:</span> {TOKEN_COSTS.ANIMATION_5SEC} tokens
+                </div>
+                <div>
+                  <span className="text-purple-400">10-sec Animation:</span> {TOKEN_COSTS.ANIMATION_10SEC} tokens
+                </div>
+              </div>
+            </div>
+          </div>
+        </Card>
+      </div>
 
       <TokenApprovalDialog
         open={showTokenApproval}

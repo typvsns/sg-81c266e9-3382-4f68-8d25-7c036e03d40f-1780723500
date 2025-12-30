@@ -220,6 +220,7 @@ export type Database = {
           created_at: string | null
           id: string
           image_tokens: number | null
+          tokens: number | null
           total_images_generated: number | null
           total_videos_generated: number | null
           updated_at: string | null
@@ -230,6 +231,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           image_tokens?: number | null
+          tokens?: number | null
           total_images_generated?: number | null
           total_videos_generated?: number | null
           updated_at?: string | null
@@ -240,6 +242,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           image_tokens?: number | null
+          tokens?: number | null
           total_images_generated?: number | null
           total_videos_generated?: number | null
           updated_at?: string | null

@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Sparkles, Layout, LogOut, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { TokenBalanceDisplay } from "@/components/TokenBalanceDisplay";
+import { getUserBalance, canGenerateVideo } from "@/services/tokenService";
+import type { UserBalance } from "@/types";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -64,18 +67,38 @@ export default function Create() {
     }
   });
   const [user, setUser] = useState<any>(null);
+  const [tokenBalance, setTokenBalance] = useState<UserBalance | null>(null);
+  const [loadingBalance, setLoadingBalance] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
+      if (session?.user) {
+        loadTokenBalance();
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null);
+      if (session?.user) {
+        loadTokenBalance();
+      }
     });
 
     return () => subscription.unsubscribe();
   }, []);
+
+  const loadTokenBalance = async () => {
+    setLoadingBalance(true);
+    try {
+      const balance = await getUserBalance();
+      setTokenBalance(balance);
+    } catch (error) {
+      console.error("Error loading token balance:", error);
+    } finally {
+      setLoadingBalance(false);
+    }
+  };
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
@@ -142,6 +165,22 @@ export default function Create() {
       title: "Success!",
       description: "Your video has been generated successfully.",
     });
+    loadTokenBalance(); // Refresh token balance after generation
+  };
+
+  const handleProceedToGeneration = async () => {
+    // Check if user can generate video
+    const canGenerate = await canGenerateVideo();
+    if (!canGenerate) {
+      toast({
+        title: "Insufficient Videos",
+        description: "You don't have enough videos remaining. Please upgrade your plan or purchase a token pack.",
+        variant: "destructive",
+      });
+      router.push("/pricing");
+      return;
+    }
+    setStep(5);
   };
 
   return (
@@ -166,7 +205,16 @@ export default function Create() {
               priority
             />
           </Link>
-          <LandingNavigation />
+          <div className="flex items-center gap-4">
+            {user && tokenBalance && (
+              <TokenBalanceDisplay
+                videos={tokenBalance.videos}
+                tokens={tokenBalance.tokens}
+                compact={true}
+              />
+            )}
+            <LandingNavigation />
+          </div>
         </nav>
 
         <main className="container mx-auto px-4 pt-24 pb-12">
@@ -228,7 +276,7 @@ export default function Create() {
                 onEditScript={() => setStep(2)}
                 onEditVoiceMusic={() => setStep(3)}
                 onEditCaptions={() => setStep(3)}
-                onGenerateFinal={() => setStep(5)}
+                onGenerateFinal={handleProceedToGeneration}
                 onBack={() => setStep(3)}
               />
             </div>
