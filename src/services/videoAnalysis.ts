@@ -57,12 +57,27 @@ export async function analyzeVideo({
       
       if (videoData.videoUrl) {
         try {
-          console.log("📤 Sending video to transcription API (extracting audio with FFmpeg)...");
+          // 🎵 BROWSER-SIDE AUDIO EXTRACTION
+          console.log("🎵 Extracting audio in browser from video URL...");
+          const { extractAudioFromVideo, uploadAudioToSupabase } = await import("@/lib/audioExtraction");
+          
+          // Extract audio from video (browser-side using Web Audio API)
+          const audioBlob = await extractAudioFromVideo(videoData.videoUrl);
+          console.log("✅ Audio extracted successfully:", audioBlob.size, "bytes");
+          
+          // Upload audio to Supabase Storage
+          console.log("📤 Uploading audio to Supabase Storage...");
+          const audioFileName = `audio_${projectId}_${Date.now()}.wav`;
+          const audioUrl = await uploadAudioToSupabase(audioBlob, audioFileName);
+          console.log("✅ Audio uploaded to Supabase:", audioUrl);
+          
+          // Now send the audio URL to transcription API
+          console.log("📤 Sending audio URL to transcription API...");
           const transcribeResponse = await fetch("/api/transcribe-audio", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ 
-              videoUrl: videoData.videoUrl,  // ✅ Fixed: use videoUrl instead of audioUrl
+              audioUrl: audioUrl,  // ✅ Send Supabase audio URL
               platform 
             }),
           });
