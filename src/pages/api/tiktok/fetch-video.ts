@@ -28,7 +28,6 @@ export default async function handler(
       console.log("📋 Available exports:", Object.keys(scraperModule));
       
       // Use tiktokdl based on TypeScript error feedback
-      // @ts-ignore - Dynamic import typing can be tricky
       ttdl = scraperModule.tiktokdl || scraperModule.default?.tiktokdl || scraperModule.default;
       
       if (!ttdl) {
