@@ -6,7 +6,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, X } from "lucide-react";
+import { Plus, X, Coins } from "lucide-react";
+import { getUserBalance } from "@/services/tokenService";
 
 export default function LandingNavigation() {
   const router = useRouter();
@@ -14,6 +15,21 @@ export default function LandingNavigation() {
   const [profile, setProfile] = useState<any>(null);
   const [mounted, setMounted] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [tokenBalance, setTokenBalance] = useState<number>(0);
+  const [loadingTokens, setLoadingTokens] = useState(false);
+
+  // Load token balance
+  const loadTokenBalance = async (userId: string) => {
+    try {
+      setLoadingTokens(true);
+      const balance = await getUserBalance(userId);
+      setTokenBalance(balance.tokens);
+    } catch (error) {
+      console.error("Error loading token balance:", error);
+    } finally {
+      setLoadingTokens(false);
+    }
+  };
 
   useEffect(() => {
     setMounted(true);
@@ -32,6 +48,31 @@ export default function LandingNavigation() {
         if (profileData) {
           setProfile(profileData);
         }
+
+        // Load token balance
+        await loadTokenBalance(user.id);
+
+        // Subscribe to token balance changes
+        const channel = supabase
+          .channel("token-balance-changes")
+          .on(
+            "postgres_changes",
+            {
+              event: "*",
+              schema: "public",
+              table: "user_tokens",
+              filter: `user_id=eq.${user.id}`,
+            },
+            async () => {
+              // Reload balance when tokens change
+              await loadTokenBalance(user.id);
+            }
+          )
+          .subscribe();
+
+        return () => {
+          supabase.removeChannel(channel);
+        };
       }
     };
     
@@ -51,8 +92,12 @@ export default function LandingNavigation() {
         if (profileData) {
           setProfile(profileData);
         }
+
+        // Load token balance
+        await loadTokenBalance(currentUser.id);
       } else {
         setProfile(null);
+        setTokenBalance(0);
       }
     });
 
@@ -100,6 +145,14 @@ export default function LandingNavigation() {
       <>
         {/* Desktop Navigation */}
         <div className="nav-links hidden md:flex items-center gap-4">
+          {/* Token Balance - Golden Yellow */}
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/20">
+            <Coins className="w-4 h-4 text-yellow-500" />
+            <span className="text-yellow-500 font-semibold">
+              {loadingTokens ? "..." : profile?.user_role === "ADMIN" ? "∞" : tokenBalance.toLocaleString()}
+            </span>
+          </div>
+
           <Button
             onClick={() => router.push("/create")}
             className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white hover:from-cyan-600 hover:to-blue-600 flex items-center gap-2"
@@ -170,9 +223,16 @@ export default function LandingNavigation() {
                     {profile?.full_name?.[0]?.toUpperCase() || profile?.email?.[0]?.toUpperCase() || "U"}
                   </AvatarFallback>
                 </Avatar>
-                <div className="flex flex-col">
+                <div className="flex flex-col flex-1">
                   <span className="text-white font-semibold">{profile?.full_name || "User"}</span>
                   <span className="text-white/60 text-sm">{profile?.email}</span>
+                  {/* Token Balance */}
+                  <div className="flex items-center gap-2 mt-2 px-2 py-1 rounded bg-yellow-500/10 border border-yellow-500/20 w-fit">
+                    <Coins className="w-3 h-3 text-yellow-500" />
+                    <span className="text-yellow-500 font-semibold text-sm">
+                      {loadingTokens ? "..." : profile?.user_role === "ADMIN" ? "∞" : tokenBalance.toLocaleString()} tokens
+                    </span>
+                  </div>
                 </div>
               </div>
 

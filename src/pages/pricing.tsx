@@ -378,8 +378,14 @@ export default function PricingPage() {
                     <div className="text-2xl font-semibold text-white mb-1">
                       {pack.tokens.toLocaleString()} tokens
                     </div>
-                    <div className="text-xs text-gray-400">
+                    <div className="text-xs text-gray-400 mb-2">
                       {pack.equivalents}
+                    </div>
+                    <div className="text-xs text-yellow-400 font-medium">
+                      Approx. {Math.floor(pack.tokens / 100)} videos per month
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      (Based on avg. token usage)
                     </div>
                   </div>
                   
