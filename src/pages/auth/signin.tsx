@@ -100,7 +100,7 @@ export default function SignInPage() {
                   <Label htmlFor="password">Password</Label>
                   <Link 
                     href="/auth/reset-password" 
-                    className="text-sm text-primary hover:underline"
+                    className="text-sm text-primary hover:underline transition-colors"
                   >
                     Forgot password?
                   </Link>
