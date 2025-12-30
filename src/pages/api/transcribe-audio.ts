@@ -80,13 +80,12 @@ export default async function handler(
       });
     }
 
-    // Return standardized response
+    // Return the transcript with proper structure
     return res.status(200).json({
       success: true,
-      transcript,
-      text: transcript, // Alias for compatibility
-      duration,
-      fullResponse: data, // Include full response for debugging
+      transcript: data.text || "",
+      duration: data.transcription_info?.duration || 0, // Extract duration from nested object
+      fullResponse: data,
     });
   } catch (error) {
     console.error("❌ [Transcribe API] Unexpected error:", error);
