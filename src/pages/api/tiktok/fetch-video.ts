@@ -27,17 +27,19 @@ export default async function handler(
       console.log("✅ Module imported successfully");
       console.log("📋 Available exports:", Object.keys(scraperModule));
       
-      ttdl = scraperModule.ttdl || scraperModule.default?.ttdl || scraperModule.default;
+      // Use tiktokdl based on TypeScript error feedback
+      // @ts-ignore - Dynamic import typing can be tricky
+      ttdl = scraperModule.tiktokdl || scraperModule.default?.tiktokdl || scraperModule.default;
       
       if (!ttdl) {
-        console.error("❌ ttdl function not found in exports");
+        console.error("❌ tiktokdl function not found in exports");
         return res.status(500).json({ 
           error: "TikTok scraper not properly configured",
           availableExports: Object.keys(scraperModule)
         });
       }
       
-      console.log("✅ ttdl function found, type:", typeof ttdl);
+      console.log("✅ tiktokdl function found, type:", typeof ttdl);
     } catch (importError) {
       console.error("❌ Import error:", importError);
       return res.status(500).json({ 
