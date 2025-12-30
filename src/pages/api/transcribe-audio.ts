@@ -1,4 +1,15 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import ffmpeg from "fluent-ffmpeg";
+import ffmpegPath from "ffmpeg-static";
+import { Readable } from "stream";
+import fs from "fs";
+import path from "path";
+import os from "os";
+
+// Set FFmpeg path
+if (ffmpegPath) {
+  ffmpeg.setFfmpegPath(ffmpegPath);
+}
 
 export default async function handler(
   req: NextApiRequest,
@@ -16,6 +27,9 @@ export default async function handler(
       message: "Please add RAPIDAPI_KEY to your .env.local file",
     });
   }
+
+  let tempVideoPath: string | null = null;
+  let tempAudioPath: string | null = null;
 
   try {
     const { videoUrl } = req.body;
@@ -35,16 +49,47 @@ export default async function handler(
     const videoBuffer = await videoResponse.arrayBuffer();
     console.log("✅ Video downloaded, size:", videoBuffer.byteLength, "bytes");
 
-    // Create a Blob from the buffer
-    const videoBlob = new Blob([videoBuffer], { type: "video/mp4" });
+    // Save video to temporary file
+    tempVideoPath = path.join(os.tmpdir(), `video-${Date.now()}.mp4`);
+    fs.writeFileSync(tempVideoPath, Buffer.from(videoBuffer));
+    console.log("💾 Video saved to:", tempVideoPath);
 
-    // Create FormData and append the video file
+    // Extract audio using FFmpeg
+    tempAudioPath = path.join(os.tmpdir(), `audio-${Date.now()}.mp3`);
+    console.log("🎵 Extracting audio to MP3...");
+
+    await new Promise<void>((resolve, reject) => {
+      ffmpeg(tempVideoPath!)
+        .toFormat("mp3")
+        .audioBitrate(128)
+        .on("start", (commandLine) => {
+          console.log("🔧 FFmpeg command:", commandLine);
+        })
+        .on("progress", (progress) => {
+          console.log("⏳ Processing:", progress.percent?.toFixed(2) + "%");
+        })
+        .on("end", () => {
+          console.log("✅ Audio extraction complete");
+          resolve();
+        })
+        .on("error", (err) => {
+          console.error("❌ FFmpeg error:", err);
+          reject(err);
+        })
+        .save(tempAudioPath!);
+    });
+
+    // Read the extracted audio file
+    const audioBuffer = fs.readFileSync(tempAudioPath);
+    console.log("✅ Audio file size:", audioBuffer.byteLength, "bytes");
+
+    // Create FormData and send to transcription API
+    const audioBlob = new Blob([audioBuffer], { type: "audio/mpeg" });
     const formData = new FormData();
-    formData.append("audio_file", videoBlob, "video.mp4");
+    formData.append("audio_file", audioBlob, "audio.mp3");
 
-    console.log("📤 Sending video file to speech-to-text24 API...");
+    console.log("📤 Sending audio file to speech-to-text24 API...");
 
-    // Send to transcription API
     const transcriptionResponse = await fetch(
       "https://speech-to-text24.p.rapidapi.com/api/v1/transcribe",
       {
@@ -58,7 +103,6 @@ export default async function handler(
     );
 
     console.log("📦 Transcription Response Status:", transcriptionResponse.status);
-    console.log("📦 Transcription Response Content-Type:", transcriptionResponse.headers.get("content-type"));
 
     if (!transcriptionResponse.ok) {
       const errorText = await transcriptionResponse.text();
@@ -66,19 +110,9 @@ export default async function handler(
       throw new Error(`Transcription failed: ${transcriptionResponse.statusText}`);
     }
 
-    const contentType = transcriptionResponse.headers.get("content-type");
-    
-    let transcriptionData;
-    if (contentType?.includes("application/json")) {
-      transcriptionData = await transcriptionResponse.json();
-      console.log("✅ Transcription successful (JSON response)");
-    } else {
-      const responseText = await transcriptionResponse.text();
-      console.log("❌ Transcription API returned non-JSON:", responseText);
-      throw new Error(`Unexpected response format: ${responseText}`);
-    }
+    const transcriptionData = await transcriptionResponse.json();
+    console.log("✅ Transcription successful");
 
-    // Extract transcript and duration
     const transcript = transcriptionData.text || transcriptionData.transcript || "";
     const duration = transcriptionData.duration || 0;
 
@@ -96,5 +130,23 @@ export default async function handler(
       error: "Transcription failed",
       message: error instanceof Error ? error.message : "Unknown error",
     });
+  } finally {
+    // Clean up temporary files
+    if (tempVideoPath && fs.existsSync(tempVideoPath)) {
+      try {
+        fs.unlinkSync(tempVideoPath);
+        console.log("🗑️ Cleaned up video file");
+      } catch (err) {
+        console.error("⚠️ Failed to clean up video file:", err);
+      }
+    }
+    if (tempAudioPath && fs.existsSync(tempAudioPath)) {
+      try {
+        fs.unlinkSync(tempAudioPath);
+        console.log("🗑️ Cleaned up audio file");
+      } catch (err) {
+        console.error("⚠️ Failed to clean up audio file:", err);
+      }
+    }
   }
 }

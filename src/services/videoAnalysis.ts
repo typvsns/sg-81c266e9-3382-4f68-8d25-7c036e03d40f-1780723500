@@ -57,11 +57,20 @@ export async function analyzeVideo({
       const transcribeResponse = await fetch("/api/transcribe-audio", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ videoUrl: result.videoUrl }),
+        body: JSON.stringify({ videoUrl: videoData.videoUrl }),
       });
 
       if (transcribeResponse.ok) {
         const transcribeData = await transcribeResponse.json();
+        transcript = transcribeData.transcript || "";
+        if (transcribeData.duration && transcribeData.duration > 0) {
+          videoDuration = transcribeData.duration;
+          console.log("✅ Duration from transcription:", videoDuration, "seconds");
+        }
+        console.log("✅ Transcription successful, length:", transcript.length);
+      } else {
+        const errorData = await transcribeResponse.json();
+        console.error("❌ Transcription failed:", errorData);
       }
     }
 
