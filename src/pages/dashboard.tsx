@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
+import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +18,7 @@ import { createCheckoutSession } from "@/services/stripeService";
 import { TokenBalanceDisplay } from "@/components/TokenBalanceDisplay";
 import { TierBadge } from "@/components/TierBadge";
 import { useToast } from "@/hooks/use-toast";
+import LandingNavigation from "@/components/LandingNavigation";
 import type { UserRole } from "@/types";
 import { SUBSCRIPTION_PLANS } from "@/types";
 
@@ -245,8 +248,11 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-black flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-white animate-spin" />
+      <div className="landing-page">
+        <div className="bg-gradient"></div>
+        <div className="min-h-screen flex items-center justify-center">
+          <Loader2 className="w-8 h-8 text-white animate-spin" />
+        </div>
       </div>
     );
   }
@@ -260,23 +266,24 @@ export default function DashboardPage() {
         <title>Dashboard - Revidify</title>
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-black">
-        <div className="container mx-auto px-4 py-8 max-w-6xl">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-4xl font-bold text-white mb-2">Dashboard</h1>
-              <p className="text-cyan-200">Manage your account and subscription</p>
-            </div>
-            <Button
-              onClick={() => router.push("/")}
-              variant="outline"
-              className="border-white/20 text-white hover:bg-white/10"
-            >
-              Back to Home
-            </Button>
-          </div>
+      <div className="landing-page">
+        <div className="bg-gradient"></div>
 
+        {/* Navigation */}
+        <nav className="landing-nav">
+          <Link href="/" className="logo" aria-label="Revidify home">
+            <Image
+              src="/revidifylogov2.png"
+              alt="Revidify"
+              width={140}
+              height={32}
+              priority
+            />
+          </Link>
+          <LandingNavigation />
+        </nav>
+
+        <main className="container mx-auto px-4 pt-24 pb-12">
           {/* Token Balance */}
           <div className="mb-8">
             <TokenBalanceDisplay />
@@ -633,7 +640,7 @@ export default function DashboardPage() {
               </Card>
             </TabsContent>
           </Tabs>
-        </div>
+        </main>
       </div>
     </>
   );

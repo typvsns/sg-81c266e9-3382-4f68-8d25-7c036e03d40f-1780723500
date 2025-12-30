@@ -63,7 +63,7 @@ export default function PricingPage() {
         />
       </Head>
 
-      <div className="min-h-screen py-16 px-4">
+      <div className="landing-page">
         <div className="bg-gradient"></div>
 
         {/* Navigation */}
@@ -78,14 +78,9 @@ export default function PricingPage() {
             />
           </Link>
           <LandingNavigation />
-          <button className="mobile-menu-btn" aria-label="Menu">
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
         </nav>
 
-        <div className="max-w-7xl mx-auto">
+        <main className="container mx-auto px-4 pt-24 pb-12 max-w-7xl">
           {/* Header */}
           <div className="text-center mb-16">
             <h1 className="text-5xl font-bold text-white mb-4">
@@ -229,7 +224,7 @@ export default function PricingPage() {
               </div>
             </div>
           </div>
-        </div>
+        </main>
       </div>
     </>
   );

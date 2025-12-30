@@ -29,11 +29,6 @@ export default function Home() {
 
           </Link>
           <LandingNavigation />
-          <button className="mobile-menu-btn" aria-label="Menu">
-            <span></span>
-            <span></span>
-            <span></span>
-          </button>
         </nav>
 
         <main>

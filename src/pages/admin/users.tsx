@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
+import Link from "next/link";
+import Image from "next/image";
+import LandingNavigation from "@/components/LandingNavigation";
 import { Shield, Users, Crown, Search, ChevronDown, X } from "lucide-react";
 import { isAdmin } from "@/services/tokenService";
 import { supabase } from "@/integrations/supabase/client";
@@ -148,8 +151,11 @@ export default function AdminUsersPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 flex items-center justify-center">
-        <div className="text-white text-lg">Loading...</div>
+      <div className="landing-page">
+        <div className="bg-gradient"></div>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-white text-lg">Loading...</div>
+        </div>
       </div>
     );
   }
@@ -164,18 +170,24 @@ export default function AdminUsersPage() {
         <title>User Management - Admin Dashboard | Revidify</title>
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 py-12 px-4">
-        <div className="max-w-7xl mx-auto">
-          {/* Header */}
-          <div className="flex items-center gap-3 mb-8">
-            <Shield className="w-8 h-8 text-yellow-400" />
-            <h1 className="text-3xl font-bold text-white">Admin Dashboard</h1>
-            <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/50">
-              <Crown className="w-3 h-3 mr-1" />
-              Admin Access
-            </Badge>
-          </div>
+      <div className="landing-page">
+        <div className="bg-gradient"></div>
 
+        {/* Navigation */}
+        <nav className="landing-nav">
+          <Link href="/" className="logo" aria-label="Revidify home">
+            <Image
+              src="/revidifylogov2.png"
+              alt="Revidify"
+              width={140}
+              height={32}
+              priority
+            />
+          </Link>
+          <LandingNavigation />
+        </nav>
+
+        <main className="container mx-auto px-4 pt-24 pb-12 max-w-7xl">
           {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
             <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-6">
@@ -335,7 +347,7 @@ export default function AdminUsersPage() {
               </div>
             )}
           </div>
-        </div>
+        </main>
       </div>
     </>
   );

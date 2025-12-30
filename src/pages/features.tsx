@@ -83,126 +83,124 @@ export default function Features() {
   ];
 
   return (
-    <div className="landing-page">
-      <div className="bg-gradient"></div>
+    <>
       <Head>
         <title>Features - Revidify</title>
         <meta name="description" content="Explore all the powerful features of Revidify's AI video generation platform" />
       </Head>
 
-      {/* Navigation */}
-      <nav className="landing-nav">
-        <Link href="/" className="logo" aria-label="Revidify home">
-          <Image
-            src="/revidifylogov2.png"
-            alt="Revidify"
-            width={140}
-            height={32}
-            priority
-          />
-        </Link>
-        <LandingNavigation />
-        <button className="mobile-menu-btn" aria-label="Menu">
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-      </nav>
+      <div className="landing-page">
+        <div className="bg-gradient"></div>
 
-      <main className="container mx-auto px-4 pt-24 pb-12">
-        {/* Back Button */}
-        <Link href="/">
-          <Button variant="ghost" className="mb-8 text-white hover:text-cyan-400 hover:bg-white/5">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Home
-          </Button>
-        </Link>
+        {/* Navigation */}
+        <nav className="landing-nav">
+          <Link href="/" className="logo" aria-label="Revidify home">
+            <Image
+              src="/revidifylogov2.png"
+              alt="Revidify"
+              width={140}
+              height={32}
+              priority
+            />
+          </Link>
+          <LandingNavigation />
+        </nav>
 
-        {/* Hero Section */}
-        <div className="text-center mb-16">
-          <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">
-            Everything you need to create viral videos
-          </h1>
-          <p className="text-xl text-gray-300 max-w-3xl mx-auto">
-            Powerful AI tools, flexible customization, and transparent token-based pricing. 
-            Pay only for what you use—no monthly subscriptions.
-          </p>
-        </div>
+        <main className="container mx-auto px-4 pt-24 pb-12">
+          {/* Back Button */}
+          <Link href="/">
+            <Button variant="ghost" className="mb-8 text-white hover:text-cyan-400 hover:bg-white/5">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Home
+            </Button>
+          </Link>
 
-        {/* Features Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
-          {features.map((feature, index) => (
-            <div
-              key={index}
-              className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
-            >
-              <div className="text-cyan-400 mb-4">{feature.icon}</div>
-              <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
-              <p className="text-gray-400 mb-4">{feature.description}</p>
-              <div className="text-sm text-cyan-400 font-medium">{feature.tokens}</div>
-            </div>
-          ))}
-        </div>
+          {/* Hero Section */}
+          <div className="text-center mb-16">
+            <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">
+              Everything you need to create viral videos
+            </h1>
+            <p className="text-xl text-gray-300 max-w-3xl mx-auto">
+              Powerful AI tools, flexible customization, and transparent token-based pricing. 
+              Pay only for what you use—no monthly subscriptions.
+            </p>
+          </div>
 
-        {/* Token Cost Reference */}
-        <div className="max-w-4xl mx-auto bg-white/5 border border-white/10 rounded-xl p-8 mb-12">
-          <h2 className="text-3xl font-bold mb-6 text-center">Token Cost Reference</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">Video Analysis + 6 Scripts</span>
-                <span className="text-cyan-400 font-semibold">~100 tokens</span>
+          {/* Features Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-20">
+            {features.map((feature, index) => (
+              <div
+                key={index}
+                className="bg-white/5 border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors"
+              >
+                <div className="text-cyan-400 mb-4">{feature.icon}</div>
+                <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+                <p className="text-gray-400 mb-4">{feature.description}</p>
+                <div className="text-sm text-cyan-400 font-medium">{feature.tokens}</div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">Image Generation (per scene)</span>
-                <span className="text-cyan-400 font-semibold">5 tokens</span>
+            ))}
+          </div>
+
+          {/* Token Cost Reference */}
+          <div className="max-w-4xl mx-auto bg-white/5 border border-white/10 rounded-xl p-8 mb-12">
+            <h2 className="text-3xl font-bold mb-6 text-center">Token Cost Reference</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">Video Analysis + 6 Scripts</span>
+                  <span className="text-cyan-400 font-semibold">~100 tokens</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">Image Generation (per scene)</span>
+                  <span className="text-cyan-400 font-semibold">5 tokens</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">5-second Animation</span>
+                  <span className="text-cyan-400 font-semibold">30 tokens</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">10-second Animation</span>
+                  <span className="text-cyan-400 font-semibold">60 tokens</span>
+                </div>
               </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">5-second Animation</span>
-                <span className="text-cyan-400 font-semibold">30 tokens</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">10-second Animation</span>
-                <span className="text-cyan-400 font-semibold">60 tokens</span>
-              </div>
-            </div>
-            <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">AI Music Generation</span>
-                <span className="text-cyan-400 font-semibold">10 tokens</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">Voice Generation (included)</span>
-                <span className="text-cyan-400 font-semibold">Free</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">Final Video Assembly</span>
-                <span className="text-cyan-400 font-semibold">~50 tokens</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-gray-300">1080p HD Export</span>
-                <span className="text-cyan-400 font-semibold">Included</span>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">AI Music Generation</span>
+                  <span className="text-cyan-400 font-semibold">10 tokens</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">Voice Generation (included)</span>
+                  <span className="text-cyan-400 font-semibold">Free</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">Final Video Assembly</span>
+                  <span className="text-cyan-400 font-semibold">~50 tokens</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-gray-300">1080p HD Export</span>
+                  <span className="text-cyan-400 font-semibold">Included</span>
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* CTA Section */}
-        <div className="max-w-4xl mx-auto bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-white/10 rounded-3xl p-12 text-center">
-          <h2 className="text-4xl font-bold mb-4">Ready to start creating?</h2>
-          <p className="text-xl text-gray-300 mb-8">
-            Start with 1 free video and 60 tokens. No credit card required.
-          </p>
-          <Link href="/auth/signup">
-            <Button size="lg" className="bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-600 hover:to-purple-700 text-white font-semibold px-8 py-6 text-lg">
-              Start Creating Free
-            </Button>
-          </Link>
-          <p className="text-sm text-gray-400 mt-6">
-            Credits roll over monthly • 5 min max videos • 25 AI voices
-          </p>
-        </div>
-      </main>
-    </div>
+          {/* CTA Section */}
+          <div className="max-w-4xl mx-auto bg-gradient-to-r from-cyan-500/20 to-purple-500/20 border border-white/10 rounded-3xl p-12 text-center">
+            <h2 className="text-4xl font-bold mb-4">Ready to start creating?</h2>
+            <p className="text-xl text-gray-300 mb-8">
+              Start with 1 free video and 60 tokens. No credit card required.
+            </p>
+            <Link href="/auth/signup">
+              <Button size="lg" className="bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-600 hover:to-purple-700 text-white font-semibold px-8 py-6 text-lg">
+                Start Creating Free
+              </Button>
+            </Link>
+            <p className="text-sm text-gray-400 mt-6">
+              Credits roll over monthly • 5 min max videos • 25 AI voices
+            </p>
+          </div>
+        </main>
+      </div>
+    </>
   );
 }
