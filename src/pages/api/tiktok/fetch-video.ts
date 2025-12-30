@@ -1,4 +1,5 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+// @ts-ignore - Package lacks type definitions
 import { ttdl } from "@bochilteam/scraper-tiktok";
 
 export default async function handler(
@@ -19,6 +20,19 @@ export default async function handler(
     }
 
     console.log("📹 Fetching TikTok video:", url);
+    
+    // Check if ttdl is available
+    if (typeof ttdl !== 'function') {
+      console.error("❌ ttdl function not found in import. Check scraper version.");
+      // dynamic import attempt for debugging
+      const pkg = await import("@bochilteam/scraper-tiktok");
+      console.log("📦 Package exports:", Object.keys(pkg));
+      
+      return res.status(500).json({ 
+        error: "Scraper Configuration Error", 
+        message: "The TikTok scraper module is not loading correctly." 
+      });
+    }
 
     // Use the ttdl (TikTok downloader) function from the scraper
     const data = await ttdl(url);
