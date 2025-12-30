@@ -1,11 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
+import Tiktok from "@xct007/tiktok-scraper";
 
 export default async function handler(
   req: NextApiRequest,
   res: NextApiResponse
 ) {
-  console.log("🎬 TikTok API called");
-  
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
@@ -14,94 +13,76 @@ export default async function handler(
     const { url } = req.body;
 
     if (!url) {
-      return res.status(400).json({ error: "URL is required" });
+      return res.status(400).json({ error: "Video URL is required" });
     }
 
-    console.log("📝 TikTok URL received:", url);
+    console.log("🎵 Fetching TikTok video:", url);
 
-    // Dynamic import to avoid build issues
-    let ttdl;
-    try {
-      console.log("📦 Attempting to import @bochilteam/scraper-tiktok...");
-      const scraperModule = await import("@bochilteam/scraper-tiktok");
-      console.log("✅ Module imported successfully");
-      console.log("📋 Available exports:", Object.keys(scraperModule));
-      
-      // Use tiktokdl based on TypeScript error feedback
-      ttdl = scraperModule.tiktokdl || scraperModule.default?.tiktokdl || scraperModule.default;
-      
-      if (!ttdl) {
-        console.error("❌ tiktokdl function not found in exports");
-        return res.status(500).json({ 
-          error: "TikTok scraper not properly configured",
-          availableExports: Object.keys(scraperModule)
-        });
-      }
-      
-      console.log("✅ tiktokdl function found, type:", typeof ttdl);
-    } catch (importError) {
-      console.error("❌ Import error:", importError);
-      return res.status(500).json({ 
-        error: "Failed to load TikTok scraper",
-        details: importError instanceof Error ? importError.message : "Unknown import error"
+    // Fetch and parse TikTok data using @xct007/tiktok-scraper
+    const data = await Tiktok(url, {
+      parse: true,
+      keys: ["desc_language"], // Include language info
+    });
+
+    console.log("✅ TikTok data fetched successfully");
+    console.log("📦 Parsed data structure:", JSON.stringify(data, null, 2));
+
+    // Check if data exists and has the expected structure
+    if (!data) {
+      return res.status(404).json({ 
+        error: "Video not found or unavailable",
+        message: "The TikTok video could not be fetched. It may be private or deleted."
       });
     }
 
-    console.log("🚀 Calling ttdl function...");
-    const result = await ttdl(url);
-    console.log("📦 Scraper result received");
-    console.log("📋 Result keys:", Object.keys(result || {}));
+    // The parsed data should contain video information
+    // Based on the package docs, it returns IParsed object
+    const videoData = data as any; // Type assertion since we don't have full type definitions
 
-    if (!result) {
-      console.error("❌ No result returned from scraper");
-      return res.status(500).json({ error: "Failed to fetch TikTok video - no result" });
-    }
-
-    console.log("🔍 Checking result structure...");
+    // Extract video URL - the package should provide this in the parsed result
+    const videoUrl = videoData.play || videoData.video?.playAddr || videoData.video?.downloadAddr;
     
-    // Handle different response structures
-    const videoData = result.video || result.data?.video || result;
-    const audioData = result.music || result.data?.music || result.audio;
-    
-    console.log("📹 Video data available:", !!videoData);
-    console.log("🎵 Audio data available:", !!audioData);
-
-    // Extract video URLs (try multiple possible formats)
-    const videoUrls = videoData?.urls || videoData?.downloadAddr || [videoData?.url].filter(Boolean);
-    const videoUrl = Array.isArray(videoUrls) ? videoUrls[0] : videoUrls;
-
     if (!videoUrl) {
-      console.error("❌ No video URL found in result");
-      console.log("📋 Full result structure:", JSON.stringify(result, null, 2));
-      return res.status(500).json({ 
-        error: "Video URL not found in scraper response",
-        resultStructure: Object.keys(result)
+      console.error("❌ No video URL found in response:", videoData);
+      return res.status(404).json({ 
+        error: "Video URL not found",
+        message: "Could not extract video URL from TikTok response",
+        data: videoData
       });
     }
 
-    console.log("✅ Video URL extracted successfully");
+    console.log("🎬 Video URL extracted:", videoUrl);
 
-    const response = {
+    // Return the video data
+    return res.status(200).json({
       success: true,
       videoUrl: videoUrl,
-      audioUrl: audioData?.playUrl || audioData?.url || null,
-      title: result.title || result.desc || "TikTok Video",
-      thumbnail: result.cover || result.thumbnail || null,
-      duration: result.duration || null,
-      author: result.author?.nickname || result.author?.uniqueId || "Unknown",
-    };
-
-    console.log("✅ Sending successful response");
-    return res.status(200).json(response);
+      title: videoData.title || videoData.desc || "TikTok Video",
+      author: videoData.author?.nickname || videoData.author?.uniqueId || "Unknown",
+      thumbnail: videoData.cover || videoData.dynamicCover || null,
+      duration: videoData.duration || null,
+      description: videoData.desc || null,
+      language: videoData.desc_language || null,
+      platform: "tiktok",
+    });
 
   } catch (error) {
     console.error("❌ TikTok fetch error:", error);
-    console.error("❌ Error stack:", error instanceof Error ? error.stack : "No stack trace");
     
+    // Provide detailed error information
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    const errorStack = error instanceof Error ? error.stack : undefined;
+    
+    console.error("Error details:", {
+      message: errorMessage,
+      stack: errorStack,
+      type: error instanceof Error ? error.constructor.name : typeof error,
+    });
+
     return res.status(500).json({
       error: "Failed to fetch TikTok video",
-      message: error instanceof Error ? error.message : "Unknown error",
-      type: error instanceof Error ? error.constructor.name : typeof error,
+      message: errorMessage,
+      details: "There was an error fetching the TikTok video. Please try again or use a different URL.",
     });
   }
 }
