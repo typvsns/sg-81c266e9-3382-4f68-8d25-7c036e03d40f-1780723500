@@ -1,3 +1,4 @@
+// src/components/VideoUrlInput.tsx
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
@@ -131,13 +132,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         if (detected !== platform) setPlatform(detected);
     };
 
-    const handleUploadComplete = (result: VideoAnalysisResult) => {
-        if (result?.platform) {
-            setPlatform(result.platform);
-        }
-        onAnalysisComplete(result);
-    };
-
     const handleAnalyze = async () => {
         console.log("🔍 handleAnalyze called");
         console.log("📊 Current state:", { url, platform, canGenerate });
@@ -152,20 +146,25 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
         }
 
         if (!url.trim()) {
+            console.log("❌ URL is empty");
             toast({
                 title: "URL Required",
-                description: "Please enter a video URL to analyze, or upload a file below.",
+                description: "Please enter a video URL to analyze, or upload a video below.",
                 variant: "destructive",
             });
             return;
         }
 
+        console.log("✅ Starting analysis...");
         setIsAnalyzing(true);
         setCurrentStep(0);
 
         try {
             const progressInterval = setInterval(() => {
-                setCurrentStep((prev) => (prev < analysisSteps.length - 1 ? prev + 1 : prev));
+                setCurrentStep((prev) => {
+                    if (prev < analysisSteps.length - 1) return prev + 1;
+                    return prev;
+                });
             }, 2000);
 
             const analysis = await analyzeVideo({
@@ -353,7 +352,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
                         </div>
                     </div>
 
-                    <div className="mb-8">
+                    <div className="mb-6">
                         <label className="block text-sm font-medium text-white mb-3">Video URL</label>
                         <Input
                             type="url"
@@ -365,15 +364,12 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
                         <p className="text-xs text-cyan-200 mt-2">
                             💡 Videos longer than 5 minutes will be automatically summarized to fit within the 5-minute maximum output length.
                         </p>
+                    </div>
 
-                        <div className="mt-4">
-                            <div className="flex items-center gap-3 mb-3">
-                                <div className="h-px flex-1 bg-white/10" />
-                                <div className="text-white/50 text-xs uppercase tracking-wide">Or upload a video</div>
-                                <div className="h-px flex-1 bg-white/10" />
-                            </div>
-
-                            <VideoUpload onAnalysisComplete={handleUploadComplete} />
+                    <div className="mb-8">
+                        <div className="text-center text-white/50 text-sm mb-4">Or upload a video file instead</div>
+                        <div className="bg-white/5 border border-white/20 rounded-xl p-4">
+                            <VideoUpload onAnalysisComplete={onAnalysisComplete} />
                         </div>
                     </div>
 
