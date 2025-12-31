@@ -1,3 +1,4 @@
+// src/pages/create.tsx
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -10,21 +11,11 @@ import StyleCustomizer from "@/components/StyleCustomizer";
 import VideoPreview from "@/components/VideoPreview";
 import VideoGenerator from "@/components/VideoGenerator";
 import { HookScriptSelector } from "@/components/HookScriptSelector";
-import { ThemeSwitch } from "@/components/ThemeSwitch";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Sparkles, Layout, LogOut, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getUserBalance, canGenerateVideo } from "@/services/tokenService";
 import type { UserBalance } from "@/types";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import type { VideoAnalysisResult, VideoGenerationRequest, Scene, StyleOptions } from "@/types";
-import { VideoUpload } from "@/components/VideoUpload";
+import type { VideoAnalysisResult, Scene, StyleOptions } from "@/types";
 
 export default function Create() {
     const router = useRouter();
@@ -57,15 +48,16 @@ export default function Create() {
                 enabled: true,
                 color: "#000000",
                 blur: 4,
-                offset: 2
+                offset: 2,
             },
             stroke: {
                 enabled: true,
                 color: "#000000",
-                width: 2
-            }
-        }
+                width: 2,
+            },
+        },
     });
+
     const [user, setUser] = useState < any > (null);
     const [tokenBalance, setTokenBalance] = useState < UserBalance | null > (null);
     const [loadingBalance, setLoadingBalance] = useState(false);
@@ -78,7 +70,9 @@ export default function Create() {
             }
         });
 
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+        const {
+            data: { subscription },
+        } = supabase.auth.onAuthStateChange((_event, session) => {
             setUser(session?.user ?? null);
             if (session?.user) {
                 loadTokenBalance();
@@ -107,7 +101,7 @@ export default function Create() {
 
     const handleAnalysisComplete = (result: VideoAnalysisResult) => {
         setAnalysisResult(result);
-        setStyleOptions(prev => ({
+        setStyleOptions((prev) => ({
             ...prev,
             imageStyle: result.imageStyle,
             videoType: result.videoType,
@@ -132,16 +126,19 @@ export default function Create() {
                 description: selectedHook,
                 duration: 5,
                 narration: selectedHook,
-                movement: "static"
+                movement: "static",
             },
-            ...selectedScript.split('. ').slice(0, 4).map((sentence, idx) => ({
-                id: String(idx + 2),
-                index: idx + 1,
-                description: sentence,
-                duration: 5,
-                narration: sentence,
-                movement: "static"
-            }))
+            ...selectedScript
+                .split(". ")
+                .slice(0, 4)
+                .map((sentence, idx) => ({
+                    id: String(idx + 2),
+                    index: idx + 1,
+                    description: sentence,
+                    duration: 5,
+                    narration: sentence,
+                    movement: "static",
+                })),
         ];
 
         setScenes(initialScenes);
@@ -173,7 +170,8 @@ export default function Create() {
         if (!canGenerate) {
             toast({
                 title: "Insufficient Videos",
-                description: "You don't have enough videos remaining. Please upgrade your plan or purchase a token pack.",
+                description:
+                    "You don't have enough videos remaining. Please upgrade your plan or purchase a token pack.",
                 variant: "destructive",
             });
             router.push("/pricing");
@@ -195,13 +193,7 @@ export default function Create() {
 
                 <nav className="landing-nav">
                     <Link href="/" className="logo" aria-label="Revidify home">
-                        <Image
-                            src="/revidifylogov2.png"
-                            alt="Revidify"
-                            width={140}
-                            height={32}
-                            priority
-                        />
+                        <Image src="/revidifylogov2.png" alt="Revidify" width={140} height={32} priority />
                     </Link>
                     <div className="flex items-center gap-4">
                         <LandingNavigation />
@@ -216,18 +208,12 @@ export default function Create() {
                                     Create Your Video
                                 </h1>
                                 <p className="text-xl text-gray-300 max-w-2xl mx-auto mb-8">
-                                    Paste a YouTube, Instagram, or TikTok URL. Our AI analyzes the content,
-                                    writes a new viral script, and generates a fresh video in minutes.
+                                    Paste a YouTube, Instagram, or TikTok URL. Our AI analyzes the content, writes a
+                                    new viral script, and generates a fresh video in minutes.
                                 </p>
                             </div>
-                            <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
 
-                            <div className="mt-8">
-                                <div className="text-center mb-6">
-                                    <p className="text-white/50 text-sm uppercase tracking-wide">— OR —</p>
-                                </div>
-                                <VideoUpload onAnalysisComplete={handleAnalysisComplete} />
-                            </div>
+                            <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
                         </div>
                     )}
 
