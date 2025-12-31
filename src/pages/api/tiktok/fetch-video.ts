@@ -50,21 +50,27 @@ export default async function handler(
     
     if (data.video?.hdplay) {
       videoUrl = data.video.hdplay;
-      console.log("🎬 Using HD video URL:", videoUrl);
+      console.log("✅ Using HD video URL");
     } else if (data.video?.play) {
       videoUrl = data.video.play;
-      console.log("🎬 Using regular video URL:", videoUrl);
+      console.log("✅ Using standard video URL");
     }
 
     if (!videoUrl) {
-      console.error("❌ No video URL found in data.video");
+      console.error("❌ No video URL found in data:", {
+        hasVideo: !!data.video,
+        hasHdplay: !!data.video?.hdplay,
+        hasPlay: !!data.video?.play
+      });
       return res.status(500).json({
         error: "Could not extract video URL from TikTok",
         platform: "tiktok",
       });
     }
 
-    console.log("🎬 Video URL extracted:", videoUrl);
+    console.log("🎬 Video URL extracted (length):", videoUrl.length);
+    console.log("🎬 Video URL starts with:", videoUrl.substring(0, 50));
+    console.log("🎬 Full video URL:", videoUrl);
 
     // Transcribe the video audio
     let transcript = data.desc || null;
