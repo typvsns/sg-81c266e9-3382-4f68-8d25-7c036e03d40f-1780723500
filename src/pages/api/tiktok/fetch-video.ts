@@ -45,20 +45,21 @@ export default async function handler(
       });
     }
 
-    // Extract video URL - try multiple possible fields
-    const videoUrl = data.video?.playAddr || data.video?.downloadAddr || data.video?.play || null;
+    // Extract video URL - try HD first, then regular play
+    let videoUrl: string | undefined;
+    
+    if (data.video?.hdplay) {
+      videoUrl = data.video.hdplay;
+      console.log("🎬 Using HD video URL:", videoUrl);
+    } else if (data.video?.play) {
+      videoUrl = data.video.play;
+      console.log("🎬 Using regular video URL:", videoUrl);
+    }
 
     if (!videoUrl) {
-      console.warn("⚠️ No video URL found, falling back to description only");
-      return res.status(200).json({
-        success: true,
-        videoUrl: null,
-        title: data.desc || "TikTok Video",
-        author: data.author?.nickname || data.author?.unique_id || "Unknown",
-        thumbnail: data.video?.cover || data.video?.dynamicCover || null,
-        duration: data.video?.duration || 60,
-        description: data.desc || null,
-        transcript: data.desc || null,
+      console.error("❌ No video URL found in data.video");
+      return res.status(500).json({
+        error: "Could not extract video URL from TikTok",
         platform: "tiktok",
       });
     }
