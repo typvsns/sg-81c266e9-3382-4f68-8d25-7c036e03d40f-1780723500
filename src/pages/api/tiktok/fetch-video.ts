@@ -1,42 +1,57 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import Tiktok from "@xct007/tiktok-scraper";
 
+type FetchVideoResponse = {
+  success: true;
+  platform: "tiktok";
+  videoUrl: string;
+  title: string;
+  author: string;
+  thumbnail: string | null;
+  duration: number | null;
+  description: string | null;
+};
+
+type ErrorResponse = {
+  error: string;
+  message?: string;
+  details?: string;
+};
+
+function pickVideoUrl(data: any): string | null {
+  // Prefer the simplest direct URLs exposed by the scraper.
+  // Order matters. Only return a string that looks like a URL.
+  const candidates: Array<string | undefined> = [
+    data?.video?.hdplay,
+    data?.video?.play,
+    data?.video?.playAddr,
+  ];
+
+  for (const c of candidates) {
+    if (typeof c === "string" && c.startsWith("http")) return c;
+  }
+  return null;
+}
+
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse
+  res: NextApiResponse<FetchVideoResponse | ErrorResponse>
 ) {
   if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
   try {
-    const { url } = req.body;
+    const { url } = req.body as { url?: string };
 
-    if (!url) {
+    if (!url || typeof url !== "string") {
       return res.status(400).json({ error: "Video URL is required" });
     }
 
-    console.log("🎵 Fetching TikTok video with @xct007/tiktok-scraper:", url);
+    console.log("[tiktok.fetch] start", { url });
 
-    // Use the @xct007/tiktok-scraper package
-    const data = await Tiktok(url, {
-      parse: true,
-      keys: ["desc_language"],
-    }) as any;
-
-    console.log("✅ TikTok data fetched successfully");
-    console.log("📦 Parsed data structure:", typeof data);
-    console.log("🔍 Data inspection:");
-    console.log("  - typeof data:", typeof data);
-    console.log("  - data.video:", data?.video);
-    console.log("  - data.video.playAddr:", data?.video?.playAddr);
-    console.log("  - data.desc:", data?.desc);
-    console.log("  - data.author:", data?.author);
-    
-    // Log the COMPLETE video object to see all available fields
-    if (data?.video) {
-      console.log("🎬 COMPLETE VIDEO OBJECT:", JSON.stringify(data.video, null, 2));
-    }
+    const data = (await Tiktok(url, { parse: true })) as any;
 
     if (!data) {
       return res.status(404).json({
@@ -45,110 +60,57 @@ export default async function handler(
       });
     }
 
-    // Extract video URL - try HD first, then regular play
-    let videoUrl: string | undefined;
-    
-    if (data.video?.hdplay) {
-      videoUrl = data.video.hdplay;
-      console.log("✅ Using HD video URL");
-    } else if (data.video?.play) {
-      videoUrl = data.video.play;
-      console.log("✅ Using standard video URL");
-    }
-
+    const videoUrl = pickVideoUrl(data);
     if (!videoUrl) {
-      console.error("❌ No video URL found in data:", {
-        hasVideo: !!data.video,
-        hasHdplay: !!data.video?.hdplay,
-        hasPlay: !!data.video?.play
+      console.error("[tiktok.fetch] missing_video_url", {
+        hasVideo: !!data?.video,
+        keys: data?.video ? Object.keys(data.video) : [],
       });
       return res.status(500).json({
         error: "Could not extract video URL from TikTok",
-        platform: "tiktok",
+        message: "TikTok scraper did not return a playable URL for this post.",
       });
     }
 
-    console.log("🎬 Video URL extracted (length):", videoUrl.length);
-    console.log("🎬 Video URL starts with:", videoUrl.substring(0, 50));
-    console.log("🎬 Full video URL:", videoUrl);
+    const description = typeof data?.desc === "string" ? data.desc : null;
+    const author =
+      data?.author?.nickname ||
+      data?.author?.unique_id ||
+      data?.author?.uniqueId ||
+      "Unknown";
 
-    // Transcribe the video audio
-    let transcript = data.desc || null;
-    let audioDuration = data.video?.duration || null;
+    const thumbnail =
+      (typeof data?.video?.cover === "string" && data.video.cover) ||
+      (typeof data?.video?.dynamicCover === "string" && data.video.dynamicCover) ||
+      null;
 
-    try {
-      console.log("🎤 Starting audio transcription...");
-      console.log("📹 Video URL to transcribe:", videoUrl);
-      
-      // Get the base URL for API calls
-      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
-      console.log("🌐 Base URL:", baseUrl);
-      
-      // Call the transcribe-audio API with the TikTok video URL
-      const transcribeResponse = await fetch(`${baseUrl}/api/transcribe-audio`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ 
-          videoUrl,
-          platform: "tiktok" // Add platform info to help with downloading
-        }),
-      });
+    const duration =
+      typeof data?.video?.duration === "number" && Number.isFinite(data.video.duration)
+        ? Math.round(data.video.duration)
+        : null;
 
-      console.log("📡 Transcription API response status:", transcribeResponse.status);
+    console.log("[tiktok.fetch] ok", {
+      videoUrlLen: videoUrl.length,
+      duration,
+      hasDesc: !!description,
+    });
 
-      if (transcribeResponse.ok) {
-        const transcriptionData = await transcribeResponse.json();
-        transcript = transcriptionData.transcript;
-        audioDuration = transcriptionData.duration || audioDuration;
-        console.log("✅ Audio transcription complete");
-        console.log("📝 Transcript length:", transcript?.length || 0);
-        console.log("📝 Transcript preview:", transcript?.substring(0, 100) + "...");
-      } else {
-        const errorData = await transcribeResponse.json();
-        console.error("❌ Transcription API returned error:", errorData);
-        console.warn("⚠️ Falling back to video description");
-      }
-    } catch (transcriptionError) {
-      console.error("❌ Transcription error:", transcriptionError);
-      console.error("❌ Error details:", {
-        message: transcriptionError instanceof Error ? transcriptionError.message : "Unknown",
-        stack: transcriptionError instanceof Error ? transcriptionError.stack : undefined
-      });
-      console.log("⚠️ Falling back to video description");
-    }
-
-    // Extract video information from the parsed data
     return res.status(200).json({
       success: true,
-      videoUrl,
-      title: data.desc || "TikTok Video",
-      author: data.author?.nickname || data.author?.unique_id || "Unknown",
-      thumbnail: data.video?.cover || data.video?.dynamicCover || null,
-      duration: audioDuration,
-      description: data.desc || null,
-      transcript,
       platform: "tiktok",
+      videoUrl,
+      title: description || "TikTok Video",
+      author,
+      thumbnail,
+      duration,
+      description,
     });
-  } catch (error) {
-    console.error("❌ TikTok fetch error:", error);
-    
-    // Provide detailed error information
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    const errorStack = error instanceof Error ? error.stack : "";
-    const errorType = error?.constructor?.name || typeof error;
-    
-    console.error("Error details:", {
-      message: errorMessage,
-      stack: errorStack,
-      type: errorType,
-    });
-    
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    console.error("[tiktok.fetch] fail", { message });
     return res.status(500).json({
       error: "Failed to fetch TikTok video",
-      message: errorMessage,
-      details: "There was an error fetching the TikTok video. Please try again or use a different URL.",
+      message,
     });
   }
 }
