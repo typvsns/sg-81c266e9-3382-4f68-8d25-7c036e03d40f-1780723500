@@ -60,9 +60,11 @@ export default async function handler(
 
     try {
       console.log("🎤 Starting audio transcription...");
+      console.log("📹 Video URL to transcribe:", videoUrl);
       
       // Get the base URL for API calls
       const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+      console.log("🌐 Base URL:", baseUrl);
       
       // Call the transcribe-audio API with the TikTok video URL
       const transcribeResponse = await fetch(`${baseUrl}/api/transcribe-audio`, {
@@ -76,19 +78,26 @@ export default async function handler(
         }),
       });
 
+      console.log("📡 Transcription API response status:", transcribeResponse.status);
+
       if (transcribeResponse.ok) {
         const transcriptionData = await transcribeResponse.json();
         transcript = transcriptionData.transcript;
         audioDuration = transcriptionData.duration || audioDuration;
         console.log("✅ Audio transcription complete");
         console.log("📝 Transcript length:", transcript?.length || 0);
+        console.log("📝 Transcript preview:", transcript?.substring(0, 100) + "...");
       } else {
         const errorData = await transcribeResponse.json();
-        console.warn("⚠️ Transcription failed:", errorData.error);
-        console.log("⚠️ Falling back to video description");
+        console.error("❌ Transcription API returned error:", errorData);
+        console.warn("⚠️ Falling back to video description");
       }
     } catch (transcriptionError) {
       console.error("❌ Transcription error:", transcriptionError);
+      console.error("❌ Error details:", {
+        message: transcriptionError instanceof Error ? transcriptionError.message : "Unknown",
+        stack: transcriptionError instanceof Error ? transcriptionError.stack : undefined
+      });
       console.log("⚠️ Falling back to video description");
     }
 

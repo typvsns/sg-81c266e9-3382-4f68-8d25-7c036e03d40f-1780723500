@@ -36,6 +36,7 @@ export default async function handler(
 
     // Create temp directory if it doesn't exist
     if (!fs.existsSync(tempDir)) {
+      console.log("📁 Creating temp directory:", tempDir);
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
@@ -43,6 +44,9 @@ export default async function handler(
     const timestamp = Date.now();
     videoPath = path.join(tempDir, `video_${timestamp}.mp4`);
     audioPath = path.join(tempDir, `audio_${timestamp}.mp3`);
+
+    console.log("📁 Video path:", videoPath);
+    console.log("📁 Audio path:", audioPath);
 
     // Step 1: Download the video file with platform-specific headers
     console.log("⬇️ Downloading video...");
@@ -62,7 +66,10 @@ export default async function handler(
     if (platform === "tiktok") {
       headers["Referer"] = "https://www.tiktok.com/";
       headers["Origin"] = "https://www.tiktok.com";
+      console.log("🎵 Using TikTok-specific headers");
     }
+
+    console.log("🌐 Request headers:", Object.keys(headers));
 
     const videoResponse = await axios({
       method: "GET",
@@ -72,6 +79,8 @@ export default async function handler(
       maxRedirects: 5,
       timeout: 30000, // 30 second timeout
     });
+
+    console.log("✅ Video download started, status:", videoResponse.status);
 
     // Save video to file
     const writer = fs.createWriteStream(videoPath);
@@ -83,17 +92,29 @@ export default async function handler(
     });
 
     console.log("✅ Video downloaded successfully");
+    console.log("📊 Video file size:", fs.statSync(videoPath).size, "bytes");
 
     // Step 2: Extract audio from video using ffmpeg
     console.log("🎵 Extracting audio from video...");
     
     try {
-      await execPromise(
-        `ffmpeg -i "${videoPath}" -vn -acodec libmp3lame -q:a 2 "${audioPath}"`
-      );
+      const ffmpegCommand = `ffmpeg -i "${videoPath}" -vn -acodec libmp3lame -q:a 2 "${audioPath}"`;
+      console.log("🔧 FFmpeg command:", ffmpegCommand);
+      
+      const { stdout, stderr } = await execPromise(ffmpegCommand);
+      
       console.log("✅ Audio extracted successfully");
+      console.log("📊 Audio file size:", fs.statSync(audioPath).size, "bytes");
+      
+      if (stderr) {
+        console.log("📋 FFmpeg output:", stderr.substring(0, 500));
+      }
     } catch (ffmpegError) {
       console.error("❌ FFmpeg extraction failed:", ffmpegError);
+      console.error("❌ FFmpeg error details:", {
+        message: ffmpegError instanceof Error ? ffmpegError.message : "Unknown",
+        stack: ffmpegError instanceof Error ? ffmpegError.stack : undefined
+      });
       throw new Error("Failed to extract audio from video");
     }
 
@@ -112,6 +133,7 @@ export default async function handler(
 
     // Step 4: Transcribe with OpenAI Whisper
     console.log("🤖 Transcribing with OpenAI Whisper...");
+    console.log("🔑 OpenAI API Key present:", !!process.env.OPENAI_API_KEY);
     
     const audioFile = fs.createReadStream(audioPath);
     const transcription = await openai.audio.transcriptions.create({
@@ -123,8 +145,10 @@ export default async function handler(
 
     console.log("✅ Transcription complete");
     console.log("📝 Transcript length:", transcription.length);
+    console.log("📝 Transcript preview:", transcription.substring(0, 200) + "...");
 
     // Cleanup temp files
+    console.log("🧹 Cleaning up temp files...");
     if (videoPath && fs.existsSync(videoPath)) {
       fs.unlinkSync(videoPath);
     }
