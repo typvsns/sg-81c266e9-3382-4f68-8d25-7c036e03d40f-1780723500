@@ -1,13 +1,9 @@
-import type { VideoAnalysis, Platform, VideoType, VideoTone } from "@/types";
+import type { VideoAnalysis, Platform } from "@/types";
 
 interface AnalyzeVideoParams {
     projectId: string;
     url: string;
     platform: Platform;
-    targetDuration?: number;
-    videoType?: VideoType;
-    videoTone?: VideoTone;
-    contentInstructions?: string;
 }
 
 async function readErrorBody(res: Response): Promise<{ error?: string; details?: string; code?: string } | null> {
@@ -24,10 +20,6 @@ export async function analyzeVideo({
     projectId,
     url,
     platform,
-    targetDuration,
-    videoType,
-    videoTone,
-    contentInstructions,
 }: AnalyzeVideoParams): Promise<VideoAnalysis> {
     try {
         console.log(`🎬 Starting video analysis for ${platform}:`, url);
@@ -141,9 +133,6 @@ export async function analyzeVideo({
             throw new Error("Valid duration is required");
         }
 
-        // Use target duration if provided, otherwise use video duration
-        const durationForAnalysis = targetDuration || videoDuration;
-
         console.log("🤖 Generating enhanced script with AI...");
         const scriptResponse = await fetch("/api/ai/analyze-script", {
             method: "POST",
@@ -151,10 +140,7 @@ export async function analyzeVideo({
             body: JSON.stringify({
                 transcript,
                 projectId,
-                duration: durationForAnalysis,
-                videoType,
-                videoTone,
-                contentInstructions,
+                duration: videoDuration,
             }),
         });
 

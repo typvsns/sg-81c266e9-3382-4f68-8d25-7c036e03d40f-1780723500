@@ -70,14 +70,20 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
         return;
       }
 
-      // Use user ID for folder structure since username might not exist on profiles
-      const userId = user.id;
+      // Get user profile for username
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("username")
+        .eq("id", user.id)
+        .single();
+
+      const username = profile?.username || user.id;
 
       // Upload video to Supabase Storage
       console.log("📤 Uploading video to Supabase Storage...");
       setUploadProgress(20);
 
-      const { url, error } = await uploadVideoFile(file, userId);
+      const { url, error } = await uploadVideoFile(file, username);
 
       if (error || !url) {
         throw new Error(error?.message || "Failed to upload video");
@@ -88,7 +94,7 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
       setIsUploading(false);
       setIsAnalyzing(true);
 
-      // 1. Transcribe the uploaded video
+      // Transcribe the uploaded video
       console.log("🎤 Transcribing uploaded video...");
       const transcribeResponse = await fetch("/api/transcribe-audio", {
         method: "POST",
@@ -100,85 +106,46 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
       });
 
       if (!transcribeResponse.ok) {
-        const errorData = await transcribeResponse.json();
-        throw new Error(errorData.error || "Failed to transcribe video");
+        throw new Error("Failed to transcribe video");
       }
 
       const { transcript, duration } = await transcribeResponse.json();
       console.log("✅ Transcription complete");
-      setUploadProgress(70);
+      setUploadProgress(80);
 
-      // 2. Analyze Script (Generate Hooks & Scripts)
-      console.log("🤖 Analyzing script and generating hooks...");
-      const analysisResponse = await fetch("/api/ai/analyze-script", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ 
-          transcript,
-          projectId: "pending", // Temporary ID
-          duration: Math.min(duration || 60, 300),
-          videoType: "fun-facts",
-          videoTone: "friendly"
-        }),
-      });
-
-      if (!analysisResponse.ok) {
-        const errorData = await analysisResponse.json();
-        throw new Error(errorData.error || "Failed to analyze script");
-      }
-
-      const analysisData = await analysisResponse.json();
-      console.log("✅ Script analysis complete");
-      setUploadProgress(90);
-
-      // 3. Create project in database
+      // Create project in database
       const { data: project, error: projectError } = await supabase
-        .from("video_projects")
+        .from("projects")
         .insert({
           user_id: user.id,
-          source_url: url,
+          title: file.name,
+          original_url: url,
           status: "draft",
           platform: "upload",
-          original_script: transcript,
-          generated_script: analysisData.generatedScript,
-          metadata: {
-            duration,
-            title: file.name
-          }
         })
         .select()
         .single();
 
       if (projectError || !project) {
-        console.error("Project creation error:", projectError);
-        throw new Error("Failed to create project record");
+        throw new Error("Failed to create project");
       }
 
       setUploadProgress(100);
 
-      // 4. Return complete analysis result
+      // Return analysis result
       const analysisResult: VideoAnalysisResult = {
         projectId: project.id,
-        videoUrl: url,
-        transcript: transcript || "",
         originalScript: transcript || "No transcript available",
-        duration: duration || 0,
-        generatedScript: analysisData.generatedScript || transcript,
         platform: "upload",
         aspectRatio: "9:16",
         imageStyle: "cinematic",
         videoType: "fun-facts",
         videoTone: "friendly",
-        tone: "friendly",
         targetDuration: Math.min(duration || 60, 300),
-        hookOptions: analysisData.hookOptions || [],
-        scriptOptions: analysisData.scriptOptions || [],
-        scenes: analysisData.scenes || [],
+        hookOptions: [],
+        scriptOptions: [],
+        scenes: [],
         contentInstructions: "",
-        metadata: {
-          title: file.name,
-          duration: duration
-        }
       };
 
       onAnalysisComplete(analysisResult);
@@ -192,18 +159,15 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
       setFile(null);
       setUploadProgress(0);
     } catch (error) {
-      console.error("Upload/Analysis error:", error);
+      console.error("Upload error:", error);
       toast({
-        title: "Process failed",
-        description: error instanceof Error ? error.message : "Failed to process video",
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload video",
         variant: "destructive",
       });
-      // Reset analyzing state on error
-      setIsAnalyzing(false);
-      setUploadProgress(0);
     } finally {
       setIsUploading(false);
-      // We don't reset isAnalyzing here if successful, as we transition steps
+      setIsAnalyzing(false);
     }
   };
 
@@ -277,7 +241,7 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
                   />
                 </div>
                 <p className="text-sm text-white/70 text-center">
-                  {isUploading ? "Uploading video..." : "Analyzing video and generating hooks..."}
+                  {isUploading ? "Uploading video..." : "Analyzing video..."}
                 </p>
               </div>
             )}

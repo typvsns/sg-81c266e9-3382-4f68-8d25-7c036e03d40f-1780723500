@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { VideoAnalysisResult, VideoGenerationRequest, Scene, StyleOptions } from "@/types";
+import { VideoUpload } from "@/components/VideoUpload";
 
 export default function Create() {
   const router = useRouter();
@@ -211,17 +212,23 @@ export default function Create() {
 
         <main className="container mx-auto px-4 pt-24 pb-12">
           {step === 0 && (
-            <div className="max-w-4xl mx-auto animate-in fade-in duration-700">
+            <div className="max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="text-center mb-12">
-                <h2 className="text-4xl font-bold mb-4">
-                  Create Your <span className="gradient-text">Viral Video</span>
-                </h2>
-                <p className="text-gray-400 text-lg">
-                  Start by pasting a video URL or uploading your own video
+                <h1 className="text-5xl md:text-6xl font-bold mb-6 bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-purple-400 to-pink-400">
+                  Create Your Video
+                </h1>
+                <p className="text-xl text-gray-300 max-w-2xl mx-auto mb-8">
+                  Paste a YouTube, Instagram, or TikTok URL. Our AI analyzes the content, 
+                  writes a new viral script, and generates a fresh video in minutes.
                 </p>
               </div>
-              <div className="space-y-6">
-                <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
+              <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
+              
+              <div className="mt-8">
+                <div className="text-center mb-6">
+                  <p className="text-white/50 text-sm uppercase tracking-wide">— OR —</p>
+                </div>
+                <VideoUpload onAnalysisComplete={handleAnalysisComplete} />
               </div>
             </div>
           )}
