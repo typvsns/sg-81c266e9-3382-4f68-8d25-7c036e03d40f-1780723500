@@ -19,7 +19,7 @@ type AnalyzeResult = {
 };
 
 type Props = {
-    defaultDuration?: number; // seconds
+    defaultDuration?: number;
     onDone?: (result: AnalyzeResult, selectedHook: string, selectedScript: ScriptOption) => void;
 };
 
@@ -29,14 +29,16 @@ async function postJson<T>(url: string, body: any): Promise<T> {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
     });
+
     if (!r.ok) {
         let msg = `HTTP ${r.status}`;
         try {
             const j = await r.json();
-            msg = j?.error || j?.message || msg;
+            msg = j?.error || j?.message || j?.details || msg;
         } catch { }
         throw new Error(msg);
     }
+
     return (await r.json()) as T;
 }
 
@@ -62,9 +64,7 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
     }, [scriptOptions, selectedScriptId]);
 
     useEffect(() => {
-        if (scriptOptions.length && !selectedScriptId) {
-            setSelectedScriptId(scriptOptions[0].id);
-        }
+        if (scriptOptions.length && !selectedScriptId) setSelectedScriptId(scriptOptions[0].id);
     }, [scriptOptions, selectedScriptId]);
 
     async function handleRun() {
@@ -73,9 +73,12 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
         setScriptOptions([]);
         setTranscript("");
         setVideoUrl("");
+        setSelectedHookIndex(0);
+        setSelectedScriptId("");
 
         try {
-            if (!tiktokUrl.trim()) throw new Error("Paste a TikTok URL");
+            const url = tiktokUrl.trim();
+            if (!url) throw new Error("Paste a TikTok URL");
             if (!durationOverride || durationOverride <= 0) throw new Error("Set a valid duration");
 
             setLoadingStep("fetch");
@@ -89,12 +92,12 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
                 author: string;
                 thumbnail: string | null;
                 description: string | null;
-            } > ("/api/tiktok/fetch-video", { url: tiktokUrl.trim() });
+            } > ("/api/tiktok/fetch-video", { url });
 
             setVideoUrl(fetched.videoUrl);
 
-            const dur = fetched.duration && fetched.duration > 0 ? fetched.duration : durationOverride;
-            setDuration(dur);
+            const durFromFetch = fetched.duration && fetched.duration > 0 ? fetched.duration : durationOverride;
+            setDuration(durFromFetch);
 
             setLoadingStep("transcribe");
 
@@ -104,13 +107,14 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
                 duration: number;
             } > ("/api/transcribe-audio", {
                 videoUrl: fetched.videoUrl,
+                duration: durFromFetch,
                 platform: "tiktok",
             });
 
             setTranscript(transcribed.transcript);
 
-            const finalDur = transcribed.duration && transcribed.duration > 0 ? transcribed.duration : dur;
-            setDuration(finalDur);
+            const durFinal = transcribed.duration && transcribed.duration > 0 ? transcribed.duration : durFromFetch;
+            setDuration(durFinal);
 
             setLoadingStep("analyze");
 
@@ -120,7 +124,7 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
                 scriptOptions: ScriptOption[];
             } > ("/api/ai/analyze-script", {
                 transcript: transcribed.transcript,
-                duration: finalDur,
+                duration: durFinal,
                 videoType: "fun-facts",
                 videoTone: "friendly",
                 contentInstructions: "",
@@ -227,7 +231,7 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
                     >
                         {scriptOptions.map((s) => (
                             <option key={s.id} value={s.id}>
-                                {s.id} , {s.wordCount} words
+                                {s.id}, {s.wordCount} words
                             </option>
                         ))}
                     </select>
@@ -235,7 +239,6 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
                     {selectedScript ? (
                         <textarea
                             value={selectedScript.content}
-                            onChange={() => { }}
                             readOnly
                             style={{ width: "100%", minHeight: 220, padding: 10 }}
                         />
