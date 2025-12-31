@@ -1,113 +1,113 @@
-'use client';
+import React, { useMemo, useState } from "react";
+import { platformOptions, PlatformValue } from "./constants";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { VideoUpload } from "./VideoUpload";
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { VideoUpload } from './VideoUpload';
-import { platformOptions } from './constants';
-
-type Platform = (typeof platformOptions)[number]['value'];
-
-export type VideoAnalysisResult = {
-    platform: Platform;
-    videoUrl: string;
-    transcript?: string;
-    source?: 'upload' | 'url';
-    filename?: string;
+type Props = {
+    defaultPlatform?: PlatformValue;
+    onUrlSubmit?: (args: { platform: PlatformValue; url: string }) => void;
+    onFileUploaded?: (args: { platform: PlatformValue; url: string; path: string }) => void;
 };
 
-interface VideoUrlInputProps {
-    onAnalysisComplete: (result: VideoAnalysisResult) => void;
+function isLikelyUrl(v: string) {
+    try {
+        const u = new URL(v);
+        return u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+        return false;
+    }
 }
 
-export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
-    const [platform, setPlatform] = useState < Platform > ('tiktok');
-    const [mode, setMode] = useState < 'upload' | 'url' > ('upload');
-    const [videoUrl, setVideoUrl] = useState('');
-    const [error, setError] = useState < string | null > (null);
+export default function VideoUrlInput({
+    defaultPlatform = "youtube",
+    onUrlSubmit,
+    onFileUploaded,
+}: Props) {
+    const [platform, setPlatform] = useState < PlatformValue > (defaultPlatform);
+    const [url, setUrl] = useState("");
+    const [error, setError] = useState("");
 
-    const platformLabel = useMemo(() => {
-        return platformOptions.find((p) => p.value === platform)?.label ?? 'TikTok';
+    const helper = useMemo(() => {
+        if (platform === "youtube") return "Paste a YouTube URL.";
+        if (platform === "tiktok") return "Paste a TikTok URL.";
+        return "Paste an Instagram URL.";
     }, [platform]);
 
-    useEffect(() => {
-        setError(null);
-    }, [platform, mode]);
+    function submitUrl(e: React.FormEvent) {
+        e.preventDefault();
+        setError("");
 
-    const handleAnalysisComplete = (payload: { videoUrl: string; filename?: string }) => {
-        setError(null);
-
-        const url = (payload.videoUrl || '').trim();
-        if (!url) {
-            setError('No video URL was provided.');
+        const trimmed = url.trim();
+        if (!trimmed) {
+            setError("Paste a URL first.");
+            return;
+        }
+        if (!isLikelyUrl(trimmed)) {
+            setError("That does not look like a valid URL.");
             return;
         }
 
-        onAnalysisComplete({
-            platform,
-            videoUrl: url,
-            source: mode,
-            filename: payload.filename,
-        });
-    };
+        if (typeof onUrlSubmit === "function") {
+            onUrlSubmit({ platform, url: trimmed });
+        }
+    }
 
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle>Analyze a video</CardTitle>
-            </CardHeader>
+        <div className="space-y-5">
+            <div className="space-y-2">
+                <div className="text-sm font-medium">Platform</div>
 
-            <CardContent className="space-y-6">
-                <div className="space-y-2">
-                    <Label>Platform</Label>
-                    <Tabs value={platform} onValueChange={(v) => setPlatform(v as Platform)}>
-                        <TabsList className="grid w-full grid-cols-3">
-                            {platformOptions.map((p) => (
-                                <TabsTrigger key={p.value} value={p.value}>
-                                    {p.label}
-                                </TabsTrigger>
-                            ))}
-                        </TabsList>
-                    </Tabs>
-
-                    <div className="text-xs text-muted-foreground">
-                        Pick the platform so we format the results for {platformLabel}.
-                    </div>
+                <div className="grid grid-cols-3 gap-2">
+                    {platformOptions.map((p) => (
+                        <Button
+                            key={p.value}
+                            type="button"
+                            variant={platform === p.value ? "default" : "secondary"}
+                            onClick={() => setPlatform(p.value)}
+                        >
+                            {p.label}
+                        </Button>
+                    ))}
                 </div>
 
-                <div className="space-y-3">
-                    <VideoUpload
-                        mode={mode}
-                        currentUrl={videoUrl}
-                        onUrlChange={setVideoUrl}
-                        onAnalysisComplete={handleAnalysisComplete}
+                <div className="text-xs text-muted-foreground">{helper}</div>
+            </div>
+
+            <form onSubmit={submitUrl} className="space-y-3">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                        className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                        placeholder="Paste a video URL"
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
                     />
-
-                    {mode === 'upload' ? (
-                        <div className="text-xs text-muted-foreground">
-                            Uploads go to your Supabase storage bucket. Make sure the bucket is public or you generate signed URLs.
-                        </div>
-                    ) : (
-                        <div className="text-xs text-muted-foreground">
-                            Use a public URL. If the host blocks downloads, analysis will fail.
-                        </div>
-                    )}
+                    <Button type="submit" className="sm:w-32">
+                        Use URL
+                    </Button>
                 </div>
+            </form>
 
-                {error ? (
-                    <Alert variant="destructive">
-                        <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                ) : null}
-
-                <div className="hidden">
-                    <Button onClick={() => setMode(mode === 'upload' ? 'url' : 'upload')} />
+            <div className="space-y-2">
+                <div className="text-sm font-medium">Upload</div>
+                <VideoUpload
+                    onUploaded={({ url: uploadedUrl, path }) => {
+                        if (typeof onFileUploaded === "function") {
+                            onFileUploaded({ platform, url: uploadedUrl, path });
+                        }
+                    }}
+                />
+                <div className="text-xs text-muted-foreground">
+                    Uploads go to your Supabase Storage bucket. If your bucket is not public, you must use
+                    signed URLs when you play the video back.
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+
+            {error ? (
+                <Alert variant="destructive">
+                    <AlertDescription>{error}</AlertDescription>
+                </Alert>
+            ) : null}
+        </div>
     );
 }
