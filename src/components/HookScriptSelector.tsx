@@ -1,6 +1,10 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { ArrowLeft, Loader2, PlayCircle, FileText, Sparkles } from "lucide-react";
+import type { VideoAnalysisResult } from "@/types";
 
-type ScriptOption = {
+export type ScriptOption = {
     id: string;
     content: string;
     wordCount: number;
@@ -20,7 +24,13 @@ type AnalyzeResult = {
 
 type Props = {
     defaultDuration?: number;
+    // Standalone usage
     onDone?: (result: AnalyzeResult, selectedHook: string, selectedScript: ScriptOption) => void;
+    
+    // Integrated usage (from create.tsx)
+    analysisResult?: VideoAnalysisResult;
+    onComplete?: (selectedHook: string, selectedScript: string) => void;
+    onBack?: () => void;
 };
 
 async function postJson<T>(url: string, body: any): Promise<T> {
@@ -42,22 +52,46 @@ async function postJson<T>(url: string, body: any): Promise<T> {
     return (await r.json()) as T;
 }
 
-export function HookScriptSelector({ defaultDuration = 60, onDone }: Props) {
+export function HookScriptSelector({ defaultDuration = 60, onDone, analysisResult, onComplete, onBack }: Props) {
     const [tiktokUrl, setTiktokUrl] = useState("");
-    const [durationOverride, setDurationOverride] = useState < number > (defaultDuration);
+    const [durationOverride, setDurationOverride] = useState<number>(defaultDuration);
 
-    const [loadingStep, setLoadingStep] = useState < "" | "fetch" | "transcribe" | "analyze" > ("");
-    const [error, setError] = useState < string > ("");
+    const [loadingStep, setLoadingStep] = useState<"" | "fetch" | "transcribe" | "analyze">("");
+    const [error, setError] = useState<string>("");
 
-    const [videoUrl, setVideoUrl] = useState < string > ("");
-    const [duration, setDuration] = useState < number > (defaultDuration);
-    const [transcript, setTranscript] = useState < string > ("");
+    const [videoUrl, setVideoUrl] = useState<string>("");
+    const [duration, setDuration] = useState<number>(defaultDuration);
+    const [transcript, setTranscript] = useState<string>("");
 
-    const [hookOptions, setHookOptions] = useState < string[] > ([]);
-    const [scriptOptions, setScriptOptions] = useState < ScriptOption[] > ([]);
+    const [hookOptions, setHookOptions] = useState<string[]>([]);
+    const [scriptOptions, setScriptOptions] = useState<ScriptOption[]>([]);
 
-    const [selectedHookIndex, setSelectedHookIndex] = useState < number > (0);
-    const [selectedScriptId, setSelectedScriptId] = useState < string > ("");
+    const [selectedHookIndex, setSelectedHookIndex] = useState<number>(0);
+    const [selectedScriptId, setSelectedScriptId] = useState<string>("");
+
+    // Initialize from analysisResult if provided
+    useEffect(() => {
+        if (analysisResult) {
+            setHookOptions(analysisResult.hookOptions || []);
+            // Map the script options to ensure they match ScriptOption type
+            const mappedScripts: ScriptOption[] = (analysisResult.scriptOptions || []).map((s: any) => ({
+                id: s.id,
+                content: s.content,
+                wordCount: s.wordCount,
+                readTime: s.readTime,
+                approach: s.approach,
+                selectedHookIndex: s.selectedHookIndex
+            }));
+            setScriptOptions(mappedScripts);
+            setTranscript(analysisResult.transcript || "");
+            setDuration(analysisResult.duration || defaultDuration);
+            setVideoUrl(analysisResult.videoUrl || "");
+            
+            if (mappedScripts.length > 0) {
+                setSelectedScriptId(mappedScripts[0].id);
+            }
+        }
+    }, [analysisResult, defaultDuration]);
 
     const selectedScript = useMemo(() => {
         return scriptOptions.find((s) => s.id === selectedScriptId) || scriptOptions[0] || null;
@@ -83,7 +117,7 @@ export function HookScriptSelector({ defaultDuration = 60, onDone }: Props) {
 
             setLoadingStep("fetch");
 
-            const fetched = await postJson < {
+            const fetched = await postJson<{
                 success: true;
                 platform: "tiktok";
                 videoUrl: string;
@@ -92,7 +126,7 @@ export function HookScriptSelector({ defaultDuration = 60, onDone }: Props) {
                 author: string;
                 thumbnail: string | null;
                 description: string | null;
-            } > ("/api/tiktok/fetch-video", { url });
+            }>("/api/tiktok/fetch-video", { url });
 
             setVideoUrl(fetched.videoUrl);
 
@@ -101,11 +135,11 @@ export function HookScriptSelector({ defaultDuration = 60, onDone }: Props) {
 
             setLoadingStep("transcribe");
 
-            const transcribed = await postJson < {
+            const transcribed = await postJson<{
                 success: true;
                 transcript: string;
                 duration: number;
-            } > ("/api/transcribe-audio", {
+            }>("/api/transcribe-audio", {
                 videoUrl: fetched.videoUrl,
                 duration: durFromFetch,
                 platform: "tiktok",
@@ -118,11 +152,11 @@ export function HookScriptSelector({ defaultDuration = 60, onDone }: Props) {
 
             setLoadingStep("analyze");
 
-            const analyzed = await postJson < {
+            const analyzed = await postJson<{
                 success: true;
                 hookOptions: string[];
                 scriptOptions: ScriptOption[];
-            } > ("/api/ai/analyze-script", {
+            }>("/api/ai/analyze-script", {
                 transcript: transcribed.transcript,
                 duration: durFinal,
                 videoType: "fun-facts",
@@ -145,94 +179,161 @@ export function HookScriptSelector({ defaultDuration = 60, onDone }: Props) {
     function handleConfirmSelection() {
         if (!hookOptions.length || !selectedScript) return;
         const hook = hookOptions[selectedHookIndex] || hookOptions[0];
+        
+        // Use the new onComplete callback if available (integrated mode)
+        if (onComplete) {
+            onComplete(hook, selectedScript.content);
+            return;
+        }
+
+        // Fallback to onDone (standalone mode)
         const result: AnalyzeResult = {
             hookOptions,
             scriptOptions,
             transcript,
             duration,
             videoUrl,
-            platform: "tiktok",
+            platform: "tiktok", // Default for standalone
         };
         onDone?.(result, hook, selectedScript);
     }
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <div>
-                    <div>Paste TikTok URL</div>
-                    <input
-                        value={tiktokUrl}
-                        onChange={(e) => setTiktokUrl(e.target.value)}
-                        placeholder="https://www.tiktok.com/@user/video/123..."
-                        style={{ width: "100%", padding: 10 }}
-                    />
+        <div className="flex flex-col gap-6 w-full">
+            {/* Header / Back Button */}
+            {onBack && (
+                <div className="flex items-center gap-2">
+                    <Button variant="ghost" onClick={onBack} className="text-white hover:bg-white/10">
+                        <ArrowLeft className="w-4 h-4 mr-2" />
+                        Back to Upload
+                    </Button>
                 </div>
+            )}
 
-                <div>
-                    <div>Target duration seconds</div>
-                    <input
-                        type="number"
-                        value={durationOverride}
-                        onChange={(e) => setDurationOverride(Number(e.target.value))}
-                        min={10}
-                        max={600}
-                        style={{ width: 160, padding: 10 }}
-                    />
+            {/* Input Section - Only show if analysisResult is NOT provided */}
+            {!analysisResult && (
+                <div className="flex flex-col gap-4 p-4 bg-white/5 rounded-lg border border-white/10">
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-white">Paste TikTok URL</label>
+                        <input
+                            value={tiktokUrl}
+                            onChange={(e) => setTiktokUrl(e.target.value)}
+                            placeholder="https://www.tiktok.com/@user/video/123..."
+                            className="w-full px-3 py-2 bg-black/50 border border-white/20 rounded-md text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                        />
+                    </div>
+
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-white">Target duration (seconds)</label>
+                        <input
+                            type="number"
+                            value={durationOverride}
+                            onChange={(e) => setDurationOverride(Number(e.target.value))}
+                            min={10}
+                            max={600}
+                            className="w-32 px-3 py-2 bg-black/50 border border-white/20 rounded-md text-white focus:outline-none focus:border-cyan-500 transition-colors"
+                        />
+                    </div>
+
+                    <Button
+                        onClick={handleRun}
+                        disabled={!!loadingStep}
+                        className="bg-gradient-to-r from-cyan-600 to-purple-600 hover:from-cyan-700 hover:to-purple-700 text-white"
+                    >
+                        {loadingStep ? (
+                            <>
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                Working: {loadingStep}...
+                            </>
+                        ) : (
+                            "Get hooks and scripts"
+                        )}
+                    </Button>
+
+                    {error && <div className="text-red-400 text-sm mt-2">{error}</div>}
                 </div>
+            )}
 
-                <button
-                    onClick={handleRun}
-                    disabled={!!loadingStep}
-                    style={{ padding: 12, cursor: loadingStep ? "not-allowed" : "pointer" }}
-                >
-                    {loadingStep ? `Working ${loadingStep}` : "Get hooks and scripts"}
-                </button>
+            {/* Content Display */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Left Column: Hooks */}
+                {hookOptions.length > 0 && (
+                    <Card className="bg-white/5 border-white/10">
+                        <CardContent className="p-6 space-y-4">
+                            <div className="flex items-center gap-2 text-cyan-400 mb-2">
+                                <Sparkles className="w-5 h-5" />
+                                <h3 className="font-semibold text-lg">Select a Viral Hook</h3>
+                            </div>
+                            <div className="space-y-3">
+                                {hookOptions.map((h, idx) => (
+                                    <div
+                                        key={idx}
+                                        onClick={() => setSelectedHookIndex(idx)}
+                                        className={`p-4 rounded-lg cursor-pointer transition-all duration-200 border ${
+                                            selectedHookIndex === idx
+                                                ? "bg-cyan-500/20 border-cyan-500 text-white"
+                                                : "bg-black/30 border-white/10 text-white/70 hover:bg-white/10"
+                                        }`}
+                                    >
+                                        <p className="text-sm font-medium leading-relaxed">{h}</p>
+                                    </div>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                )}
 
-                {error ? <div style={{ color: "crimson" }}>{error}</div> : null}
+                {/* Right Column: Scripts */}
+                {scriptOptions.length > 0 && (
+                    <Card className="bg-white/5 border-white/10">
+                        <CardContent className="p-6 space-y-4">
+                            <div className="flex items-center gap-2 text-purple-400 mb-2">
+                                <FileText className="w-5 h-5" />
+                                <h3 className="font-semibold text-lg">Select a Script Approach</h3>
+                            </div>
+                            
+                            <select
+                                value={selectedScriptId}
+                                onChange={(e) => setSelectedScriptId(e.target.value)}
+                                className="w-full px-3 py-2 bg-black/50 border border-white/20 rounded-md text-white focus:outline-none focus:border-purple-500 transition-colors mb-4"
+                            >
+                                {scriptOptions.map((s) => (
+                                    <option key={s.id} value={s.id}>
+                                        {s.approach || `Script ${s.id}`} ({s.wordCount} words)
+                                    </option>
+                                ))}
+                            </select>
+
+                            {selectedScript && (
+                                <div className="p-4 bg-black/30 rounded-lg border border-white/10 min-h-[300px] text-white/90 whitespace-pre-wrap leading-relaxed text-sm">
+                                    {selectedScript.content}
+                                </div>
+                            )}
+
+                            <Button 
+                                onClick={handleConfirmSelection} 
+                                disabled={!selectedScript || !hookOptions.length}
+                                className="w-full bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-600 hover:to-purple-700 text-white shadow-lg shadow-purple-500/20 mt-4"
+                            >
+                                Continue with Selected Script
+                            </Button>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
 
-            {transcript ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                    <div>Transcript preview</div>
-                    <textarea value={transcript.slice(0, 1200)} readOnly style={{ width: "100%", minHeight: 120, padding: 10 }} />
-                    <div>Duration detected: {duration}s</div>
+            {/* Transcript Preview (Bottom) */}
+            {transcript && (
+                <div className="mt-4 p-4 bg-white/5 rounded-lg border border-white/10">
+                    <div className="flex items-center justify-between mb-2">
+                        <h4 className="text-white/70 font-medium">Original Transcript</h4>
+                        <span className="text-xs text-white/40">Duration: {duration}s</span>
+                    </div>
+                    <p className="text-sm text-white/50 line-clamp-3 hover:line-clamp-none transition-all cursor-pointer">
+                        {transcript}
+                    </p>
                 </div>
-            ) : null}
-
-            {hookOptions.length ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div>Select a hook</div>
-                    <select value={selectedHookIndex} onChange={(e) => setSelectedHookIndex(Number(e.target.value))} style={{ padding: 10 }}>
-                        {hookOptions.map((h, idx) => (
-                            <option key={idx} value={idx}>
-                                {h.length > 90 ? h.slice(0, 90) + "..." : h}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-            ) : null}
-
-            {scriptOptions.length ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div>Select a script</div>
-                    <select value={selectedScriptId} onChange={(e) => setSelectedScriptId(e.target.value)} style={{ padding: 10 }}>
-                        {scriptOptions.map((s) => (
-                            <option key={s.id} value={s.id}>
-                                {s.id}, {s.wordCount} words
-                            </option>
-                        ))}
-                    </select>
-
-                    {selectedScript ? (
-                        <textarea value={selectedScript.content} readOnly style={{ width: "100%", minHeight: 220, padding: 10 }} />
-                    ) : null}
-
-                    <button onClick={handleConfirmSelection} disabled={!selectedScript || !hookOptions.length} style={{ padding: 12, cursor: "pointer" }}>
-                        Use this hook and script
-                    </button>
-                </div>
-            ) : null}
+            )}
         </div>
     );
 }
