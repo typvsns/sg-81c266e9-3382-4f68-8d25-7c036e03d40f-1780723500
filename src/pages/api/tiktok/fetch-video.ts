@@ -34,32 +34,46 @@ export default async function handler(
       });
     }
 
-    // Extract video URL
-    const videoUrl = data.video?.playAddr || data.video?.downloadAddr || null;
+    // Extract video URL - try multiple possible fields
+    const videoUrl = data.video?.playAddr || data.video?.downloadAddr || data.video?.play || null;
 
     if (!videoUrl) {
-      return res.status(404).json({
-        error: "Video URL not found",
-        message: "Could not extract video URL from TikTok.",
+      console.warn("⚠️ No video URL found, falling back to description only");
+      return res.status(200).json({
+        success: true,
+        videoUrl: null,
+        title: data.desc || "TikTok Video",
+        author: data.author?.nickname || data.author?.unique_id || "Unknown",
+        thumbnail: data.video?.cover || data.video?.dynamicCover || null,
+        duration: data.video?.duration || 60,
+        description: data.desc || null,
+        transcript: data.desc || null,
+        platform: "tiktok",
       });
     }
 
     console.log("🎬 Video URL extracted:", videoUrl);
 
     // Transcribe the video audio
-    let transcript = null;
+    let transcript = data.desc || null;
     let audioDuration = data.video?.duration || null;
 
     try {
       console.log("🎤 Starting audio transcription...");
       
-      // Call the transcribe-audio API
-      const transcribeResponse = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/api/transcribe-audio`, {
+      // Get the base URL for API calls
+      const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+      
+      // Call the transcribe-audio API with the TikTok video URL
+      const transcribeResponse = await fetch(`${baseUrl}/api/transcribe-audio`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ videoUrl }),
+        body: JSON.stringify({ 
+          videoUrl,
+          platform: "tiktok" // Add platform info to help with downloading
+        }),
       });
 
       if (transcribeResponse.ok) {
@@ -69,13 +83,13 @@ export default async function handler(
         console.log("✅ Audio transcription complete");
         console.log("📝 Transcript length:", transcript?.length || 0);
       } else {
-        console.warn("⚠️ Transcription failed, falling back to description");
-        transcript = data.desc || null;
+        const errorData = await transcribeResponse.json();
+        console.warn("⚠️ Transcription failed:", errorData.error);
+        console.log("⚠️ Falling back to video description");
       }
     } catch (transcriptionError) {
       console.error("❌ Transcription error:", transcriptionError);
       console.log("⚠️ Falling back to video description");
-      transcript = data.desc || null;
     }
 
     // Extract video information from the parsed data
