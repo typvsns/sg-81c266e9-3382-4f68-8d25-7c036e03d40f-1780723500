@@ -22,7 +22,7 @@ export default async function handler(
     const data = await Tiktok(url, {
       parse: true,
       keys: ["desc_language"],
-    });
+    }) as any;
 
     console.log("✅ TikTok data fetched successfully");
     console.log("📦 Parsed data structure:", JSON.stringify(data, null, 2));
@@ -39,7 +39,7 @@ export default async function handler(
       success: true,
       videoUrl: data.video?.playAddr || data.video?.downloadAddr || null,
       title: data.desc || "TikTok Video",
-      author: data.author?.nickname || data.author?.uniqueId || "Unknown",
+      author: data.author?.nickname || data.author?.unique_id || "Unknown",
       thumbnail: data.video?.cover || data.video?.dynamicCover || null,
       duration: data.video?.duration || null,
       description: data.desc || null,
