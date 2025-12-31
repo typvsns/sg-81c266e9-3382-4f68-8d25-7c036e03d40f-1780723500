@@ -19,10 +19,9 @@ type Err = {
     retryAfterSeconds?: number;
 };
 
-function getTikTokScraper(): any {
-     
-    const mod = require("@xct007/tiktok-scraper");
-    return mod?.default || mod;
+async function getTikTokScraper(): Promise<any> {
+    const mod = await import("@xct007/tiktok-scraper");
+    return mod.default || mod;
 }
 
 function extractStatusCode(msg: string): number | null {
@@ -44,7 +43,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         const { url } = req.body as { url?: string };
         if (!url || typeof url !== "string") return res.status(400).json({ error: "Video URL is required" });
 
-        const Tiktok = getTikTokScraper();
+        const Tiktok = await getTikTokScraper();
         if (typeof Tiktok !== "function") {
             return res.status(500).json({
                 error: "TikTok scraper module load failed",
