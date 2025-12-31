@@ -229,7 +229,7 @@ export function VideoUrlInput({ onAnalysisComplete }: Props) {
              video_title: analysisData.videoMetadata?.title,
              video_description: analysisData.videoMetadata?.description,
              video_thumbnail: analysisData.videoMetadata?.thumbnail
-          }
+          } as any
         })
         .eq("id", project.id);
 
