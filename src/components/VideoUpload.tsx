@@ -1,17 +1,10 @@
-import React, { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from "@/components/ui/card";
-import { Upload, File as FileIcon, X, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadVideoFile } from "@/services/storageService";
 import type { VideoAnalysisResult } from "@/types";
+import { Loader2 } from "lucide-react";
 
 interface VideoUploadProps {
     onAnalysisComplete: (result: VideoAnalysisResult) => void;
@@ -20,60 +13,43 @@ interface VideoUploadProps {
 const MAX_MB = 150;
 const MAX_BYTES = MAX_MB * 1024 * 1024;
 
-export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
+export default function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
     const { toast } = useToast();
+    const inputRef = useRef < HTMLInputElement > (null);
 
     const [file, setFile] = useState < File | null > (null);
-    const [isUploading, setIsUploading] = useState(false);
-    const [isAnalyzing, setIsAnalyzing] = useState(false);
-    const [uploadProgress, setUploadProgress] = useState(0);
+    const [busy, setBusy] = useState(false);
+    const [progress, setProgress] = useState(0);
+    const [phase, setPhase] = useState < "uploading" | "analyzing" | null > (null);
 
-    const validTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"];
+    function openPicker() {
+        inputRef.current?.click();
+    }
 
-    const formatFileSize = (bytes: number) => {
-        if (bytes < 1024) return bytes + " B";
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
-        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-    };
+    function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+        const f = e.target.files?.[0];
+        if (!f) return;
 
-    const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const selectedFile = event.target.files?.[0];
-        if (!selectedFile) return;
-
-        if (!validTypes.includes(selectedFile.type)) {
-            toast({
-                title: "Invalid file type",
-                description: "Please upload a video file (MP4, MOV, AVI, or WEBM).",
-                variant: "destructive",
-            });
-            return;
-        }
-
-        if (selectedFile.size > MAX_BYTES) {
+        if (f.size > MAX_BYTES) {
             toast({
                 title: "File too large",
-                description: `Please upload a video smaller than ${MAX_MB}MB.`,
+                description: `Max file size is ${MAX_MB}MB.`,
                 variant: "destructive",
             });
             return;
         }
 
-        setFile(selectedFile);
-        setUploadProgress(0);
-    };
+        setFile(f);
+        setProgress(0);
+    }
 
-    const handleRemoveFile = () => {
-        setFile(null);
-        setUploadProgress(0);
-    };
-
-    const handleUploadAndAnalyze = async () => {
+    async function uploadAndAnalyze() {
         if (!file) return;
 
         try {
-            setIsUploading(true);
-            setIsAnalyzing(false);
-            setUploadProgress(5);
+            setBusy(true);
+            setPhase("uploading");
+            setProgress(5);
 
             const {
                 data: { user },
@@ -81,50 +57,36 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
 
             if (!user) {
                 toast({
-                    title: "Authentication required",
-                    description: "Please sign in to upload videos.",
+                    title: "Sign in required",
+                    description: "Please sign in first.",
                     variant: "destructive",
                 });
                 return;
             }
 
-            const username = user.id;
-
-            setUploadProgress(15);
-
-            // Upload video to Supabase Storage
-            const { url, error } = await uploadVideoFile(file, username);
+            const { url, error } = await uploadVideoFile(file, user.id);
 
             if (error || !url) {
-                throw new Error(error?.message || "Failed to upload video");
+                throw new Error("Upload failed");
             }
 
-            setUploadProgress(60);
-            setIsUploading(false);
-            setIsAnalyzing(true);
+            setProgress(60);
+            setPhase("analyzing");
 
-            // Transcribe
-            setUploadProgress(70);
-
-            const transcribeResponse = await fetch("/api/transcribe-audio", {
+            const res = await fetch("/api/transcribe-audio", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    videoUrl: url,
-                    platform: "upload",
-                }),
+                body: JSON.stringify({ videoUrl: url, platform: "upload" }),
             });
 
-            if (!transcribeResponse.ok) {
-                throw new Error("Failed to transcribe video");
+            if (!res.ok) {
+                throw new Error("Transcription failed");
             }
 
-            const { transcript, duration } = await transcribeResponse.json();
+            const { transcript, duration } = await res.json();
+            setProgress(90);
 
-            setUploadProgress(85);
-
-            // Create project in database
-            const { data: project, error: projectError } = await supabase
+            const { data: project } = await supabase
                 .from("projects")
                 .insert({
                     user_id: user.id,
@@ -136,15 +98,11 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
                 .select()
                 .single();
 
-            if (projectError || !project) {
-                throw new Error("Failed to create project");
-            }
+            setProgress(100);
 
-            setUploadProgress(100);
-
-            const analysisResult: VideoAnalysisResult = {
+            onAnalysisComplete({
                 projectId: project.id,
-                originalScript: transcript || "No transcript available",
+                originalScript: transcript || "",
                 platform: "upload",
                 aspectRatio: "9:16",
                 imageStyle: "cinematic",
@@ -155,143 +113,71 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
                 scriptOptions: [],
                 scenes: [],
                 contentInstructions: "",
-            };
-
-            onAnalysisComplete(analysisResult);
-
-            toast({
-                title: "Video uploaded successfully",
-                description: "Your video is ready for analysis.",
             });
 
             setFile(null);
-            setUploadProgress(0);
-        } catch (error) {
-            console.error("Upload error:", error);
+            setProgress(0);
+            setPhase(null);
+        } catch (err) {
+            console.error(err);
             toast({
                 title: "Upload failed",
-                description: error instanceof Error ? error.message : "Failed to upload video.",
+                description: err instanceof Error ? err.message : "Upload error",
                 variant: "destructive",
             });
+            setProgress(0);
+            setPhase(null);
         } finally {
-            setIsUploading(false);
-            setIsAnalyzing(false);
+            setBusy(false);
         }
-    };
-
-    const busy = isUploading || isAnalyzing;
+    }
 
     return (
-        <Card className="glass-card">
-            <CardHeader>
-                <CardTitle className="text-white flex items-center gap-2">
-                    <Upload className="w-5 h-5" />
-                    Upload Your Own Video
-                </CardTitle>
-                <CardDescription className="text-white/70">
-                    Upload a video file from your device (MP4, MOV, AVI, or WEBM, max {MAX_MB}MB)
-                </CardDescription>
-            </CardHeader>
+        <div className="relative w-full mt-3">
+            {busy && (
+                <div
+                    className="absolute inset-0 rounded-md bg-gradient-to-r from-cyan-400 to-purple-500 opacity-20 transition-all"
+                    style={{ width: `${progress}%` }}
+                />
+            )}
 
-            <CardContent>
-                {!file ? (
-                    <div className="space-y-4">
-                        <label
-                            htmlFor="video-upload"
-                            className="relative flex flex-col items-center justify-center w-full h-48 border-2 border-dashed border-white/20 rounded-lg cursor-pointer hover:border-cyan-400/50 transition-colors bg-white/5 overflow-hidden"
-                        >
-                            {/* Progress line across the background */}
-                            {(isUploading || isAnalyzing) && (
-                                <div className="absolute inset-0 pointer-events-none">
-                                    <div className="absolute left-0 right-0 top-0 h-full bg-white/0" />
-                                    <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-2 bg-white/10" />
-                                    <div
-                                        className="absolute left-0 top-1/2 -translate-y-1/2 h-2 bg-gradient-to-r from-cyan-400 to-purple-400 transition-all duration-300"
-                                        style={{ width: `${uploadProgress}%` }}
-                                    />
-                                </div>
-                            )}
+            <div className="relative z-10 flex items-center justify-between gap-4 px-1">
+                <div className="text-sm text-white/70">
+                    Or upload a video instead. (Max. {MAX_MB}mb)
+                    {busy && (
+                        <span className="ml-2 text-white/60">
+                            {phase === "uploading" ? "Uploading" : "Analyzing"} {Math.round(progress)}%
+                        </span>
+                    )}
+                </div>
 
-                            <div className="relative z-10 flex flex-col items-center justify-center pt-5 pb-6">
-                                <Upload className="w-12 h-12 mb-4 text-white/50" />
-                                <p className="mb-2 text-sm text-white/70">
-                                    <span className="font-semibold">Click to upload</span> or drag and drop
-                                </p>
-                                <p className="text-xs text-white/50">
-                                    Or upload a video instead. (Max. {MAX_MB}mb)
-                                </p>
-                            </div>
+                <input
+                    ref={inputRef}
+                    type="file"
+                    accept="video/*"
+                    className="hidden"
+                    onChange={onFileChange}
+                    disabled={busy}
+                />
 
-                            <input
-                                id="video-upload"
-                                type="file"
-                                accept="video/*"
-                                className="hidden"
-                                onChange={handleFileSelect}
-                                disabled={busy}
-                            />
-                        </label>
-
-                        {(isUploading || isAnalyzing) && (
-                            <p className="text-sm text-white/70 text-center">
-                                {isUploading ? "Uploading video..." : "Analyzing video..."}
-                            </p>
-                        )}
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-3 p-4 bg-white/10 rounded-lg border border-white/20">
-                            <FileIcon className="w-8 h-8 text-cyan-400" />
-                            <div className="flex-1">
-                                <p className="text-white font-medium truncate">{file.name}</p>
-                                <p className="text-sm text-white/60">{formatFileSize(file.size)}</p>
-                            </div>
-
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={handleRemoveFile}
-                                disabled={busy}
-                                className="text-white/70 hover:text-white hover:bg-white/10"
-                            >
-                                <X className="w-4 h-4" />
-                            </Button>
-                        </div>
-
-                        {(isUploading || isAnalyzing) && (
-                            <div className="space-y-2">
-                                <div className="w-full bg-white/10 rounded-full h-2.5">
-                                    <div
-                                        className="bg-gradient-to-r from-cyan-400 to-purple-400 h-2.5 rounded-full transition-all duration-300"
-                                        style={{ width: `${uploadProgress}%` }}
-                                    />
-                                </div>
-                                <p className="text-sm text-white/70 text-center">
-                                    {isUploading ? "Uploading video..." : "Analyzing video..."}
-                                </p>
-                            </div>
-                        )}
-
-                        <Button
-                            onClick={handleUploadAndAnalyze}
-                            disabled={busy}
-                            className="w-full bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
-                        >
-                            {busy ? (
-                                <>
-                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                    {isUploading ? "Uploading..." : "Analyzing..."}
-                                </>
-                            ) : (
-                                <>
-                                    <Upload className="w-4 h-4 mr-2" />
-                                    Upload & Analyze
-                                </>
-                            )}
-                        </Button>
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+                <Button
+                    type="button"
+                    onClick={file ? uploadAndAnalyze : openPicker}
+                    disabled={busy}
+                    className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+                >
+                    {busy ? (
+                        <>
+                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            {phase === "uploading" ? "Uploading" : "Analyzing"}
+                        </>
+                    ) : file ? (
+                        "Upload"
+                    ) : (
+                        "Choose file"
+                    )}
+                </Button>
+            </div>
+        </div>
     );
 }
