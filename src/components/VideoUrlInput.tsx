@@ -1,64 +1,104 @@
-import { useMemo, useState } from "react";
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
 import VideoUpload from "@/components/VideoUpload";
 
-interface VideoUrlInputProps {
-    onVideoReady: (videoUrl: string) => void;
+type VideoUrlInputProps = {
+    projectId?: string;
+    value?: string;
+    onChange?: (url: string) => void;
+    disabled?: boolean;
+    className?: string;
+};
+
+function looksLikeUrl(s: string) {
+    try {
+        const u = new URL(s);
+        return u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+        return false;
+    }
 }
 
-export default function VideoUrlInput({ onVideoReady }: VideoUrlInputProps) {
-    const { toast } = useToast();
-    const [url, setUrl] = useState("");
+export default function VideoUrlInput({
+    projectId,
+    value,
+    onChange,
+    disabled,
+    className,
+}: VideoUrlInputProps) {
+    const [localUrl, setLocalUrl] = useState < string > (value || "");
+    const [errorMsg, setErrorMsg] = useState < string > ("");
 
-    const canUse = useMemo(() => {
-        const u = url.trim();
-        if (!u) return false;
-        try {
-            new URL(u);
-            return true;
-        } catch {
-            return false;
+    useEffect(() => {
+        if (typeof value === "string" && value !== localUrl) {
+            setLocalUrl(value);
         }
-    }, [url]);
+    }, [value]);
 
-    function useUrl() {
-        if (!canUse) {
-            toast({
-                title: "Invalid URL",
-                description: "Paste a valid video URL.",
-                variant: "destructive",
-            });
-            return;
-        }
-        onVideoReady(url.trim());
-        toast({
-            title: "Video ready",
-            description: "Scroll down and click Analyze Video.",
-        });
-    }
+    const effectiveUrl = useMemo(() => value ?? localUrl, [value, localUrl]);
+
+    const commit = useCallback(
+        (url: string) => {
+            setErrorMsg("");
+            if (url && !looksLikeUrl(url)) {
+                setErrorMsg("That does not look like a valid URL.");
+                return;
+            }
+
+            setLocalUrl(url);
+            if (typeof onChange === "function") onChange(url);
+        },
+        [onChange]
+    );
+
+    const onSaveClicked = useCallback(() => {
+        commit(localUrl.trim());
+    }, [commit, localUrl]);
+
+    const onUploaded = useCallback(
+        (publicUrl: string) => {
+            commit(publicUrl);
+        },
+        [commit]
+    );
 
     return (
-        <div className="w-full">
-            <div className="flex items-center gap-3">
-                <div className="flex-1">
+        <div className={className}>
+            <div className="space-y-2">
+                <div className="flex items-center gap-2">
                     <Input
-                        value={url}
-                        onChange={(e) => setUrl(e.target.value)}
+                        value={localUrl}
                         placeholder="Paste a video URL"
+                        disabled={disabled}
+                        onChange={(e) => setLocalUrl(e.target.value)}
                     />
+                    <Button type="button" disabled={disabled} onClick={onSaveClicked}>
+                        Use URL
+                    </Button>
                 </div>
-                <Button type="button" onClick={useUrl} disabled={!canUse}>
-                    Use URL
-                </Button>
-            </div>
 
-            <VideoUpload
-                onUploaded={(uploadedUrl) => {
-                    onVideoReady(uploadedUrl);
-                }}
-            />
+                <VideoUpload
+                    projectId={projectId}
+                    folder="videos"
+                    disabled={disabled}
+                    onUploaded={onUploaded}
+                />
+
+                {effectiveUrl ? (
+                    <div className="text-sm break-all">
+                        {effectiveUrl}
+                    </div>
+                ) : null}
+
+                {errorMsg ? (
+                    <div className="text-sm text-red-600">
+                        {errorMsg}
+                    </div>
+                ) : null}
+            </div>
         </div>
     );
 }
