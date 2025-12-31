@@ -1,4 +1,5 @@
-33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767146761073&ver=1.290.0&compression=gzip-js".
+create?refresh=3h3457ze:1 Uncaught (in promise) Error: Could not establish connection. Receiving end does not exist.
+33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767151682494&ver=1.290.0&compression=gzip-js".
 method @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 (anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 ci @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
@@ -12,77 +13,6 @@ ue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 enqueue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 capture @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 Dt @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-create?refresh=c9x7vi2k:1 Uncaught (in promise) Error: Could not establish connection. Receiving end does not exist.
-270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 XHR finished loading: GET "https://api.softgen.ai/project/8e82bc58-b77c-4de0-a9a2-82b015e765e7".
-(anonymous) @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-xhr @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-t4 @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-Promise.then
-_request @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-request @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-en.<computed> @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-h @ 535-20af1a47547e32cb.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-queryFn @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-n @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-b @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-start @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-setInterval
-#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-await in fetch
-#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-setInterval
-#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-await in fetch
-#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-setInterval
-#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-await in fetch
-#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-fetch @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-refetch @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-a @ 9961-beaf7e8996a60d26.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:5
-(anonymous) @ 9961-beaf7e8996a60d26.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-r @ 9961-beaf7e8996a60d26.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 9961-beaf7e8996a60d26.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:5
-setIsAgentRunning @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-(anonymous) @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-processMessageBatch @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-requestAnimationFrame
-addToBatch @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-handleMessage @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 script.js:594 🔍 handleAnalyze called
 script.js:594 📊 Current state: {url: 'https://www.tiktok.com/@theofwfiles/video/7546161522892934413', platform: 'tiktok', canGenerate: true}
 script.js:142 Fetch finished loading: GET "https://kzpmvivwwunogcqwwlyd.supabase.co/auth/v1/user".
@@ -108,9 +38,8 @@ script.js:594 ✅ Starting analysis...
 script.js:594 🎬 Starting video analysis for tiktok: https://www.tiktok.com/@theofwfiles/video/7546161522892934413
 script.js:594 📡 Fetching video from tiktok...
 script.js:594 [Fast Refresh] rebuilding
-script.js:594 [Fast Refresh] done in 206ms
-8e82bc58-b77c-4de0-a9a2-82b015e765e7#112282:1 The resource https://softgen.ai/_next/static/media/4473ecc91f70f139-s.p.woff?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.
-33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767146766077&ver=1.290.0&compression=gzip-js".
+script.js:594 [Fast Refresh] done in 193ms
+33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 Fetch finished loading: POST "https://us.i.posthog.com/i/v0/e/?ip=0&_=1767151687491&ver=1.290.0&compression=gzip-js".
 method @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 (anonymous) @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 ci @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
@@ -124,8 +53,7 @@ ue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 enqueue @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 capture @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
 Dt @ 33847fa7-4a79a49981e995ec.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
-script.js:594 ✅ Video data fetched successfully
-script.js:142 Fetch finished loading: POST "https://3000-81c266e9-3382-4f68-8d25-7c036e03d40f.softgen.dev/api/tiktok/fetch-video".
+script.js:142  POST https://3000-81c266e9-3382-4f68-8d25-7c036e03d40f.softgen.dev/api/tiktok/fetch-video 500 (Internal Server Error)
 window.fetch @ script.js:142
 analyzeVideo @ videoAnalysis.ts:22
 handleAnalyze @ VideoUrlInput.tsx:251
@@ -146,44 +74,8 @@ dispatchEventForPluginEventSystem @ react-dom.development.js:9287
 dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
 dispatchEvent @ react-dom.development.js:6457
 dispatchDiscreteEvent @ react-dom.development.js:6430
-script.js:594 📊 FULL Video Data Response: {success: true, videoUrl: null, title: 'The Philippines is rich in gold, nickel, fertile l…ered #governmentcorruption #philippinegovernment ', author: 'The OFW Files', thumbnail: null, …}
-script.js:594 📊 Video metadata summary: {title: 'The Philippines is rich in gold, nickel, fertile l…ered #governmentcorruption #philippinegovernment ', hasVideoUrl: false, hasTranscript: true, hasDescription: true, durationSeconds: undefined, …}
-script.js:594 ✅ Using platform transcript (no audio extraction needed)
-script.js:594 📝 Transcript length: 327 characters
-script.js:594 📝 Final transcript length: 327 characters
-script.js:594 📝 Transcript preview: The Philippines is rich in gold, nickel, fertile land, and hardworking people. OFWs around the world prove Filipino talent, yet families remain poor at home. Not because of lack, but because taxes and...
-script.js:594 ⚠️ durationSeconds missing, falling back to 60s default
-script.js:594 ═══════════════════════════════════════════════════════
-script.js:594 ⏱️ FINAL DURATION CHECK BEFORE AI:
-script.js:594    Duration: 60
-script.js:594    Type: number
-script.js:594    Valid? true
-script.js:594 ═══════════════════════════════════════════════════════
-script.js:594 🤖 Generating enhanced script with AI...
-script.js:142  POST https://3000-81c266e9-3382-4f68-8d25-7c036e03d40f.softgen.dev/api/ai/analyze-script 500 (Internal Server Error)
-window.fetch @ script.js:142
-analyzeVideo @ videoAnalysis.ts:120
-await in analyzeVideo
-handleAnalyze @ VideoUrlInput.tsx:251
-await in handleAnalyze
-handleSubmit @ VideoUrlInput.tsx:350
-callCallback @ react-dom.development.js:4164
-invokeGuardedCallbackDev @ react-dom.development.js:4213
-invokeGuardedCallback @ react-dom.development.js:4277
-invokeGuardedCallbackAndCatchFirstError @ react-dom.development.js:4291
-executeDispatch @ react-dom.development.js:9041
-processDispatchQueueItemsInOrder @ react-dom.development.js:9073
-processDispatchQueue @ react-dom.development.js:9086
-dispatchEventsForPlugins @ react-dom.development.js:9097
-(anonymous) @ react-dom.development.js:9288
-batchedUpdates$1 @ react-dom.development.js:26179
-batchedUpdates @ react-dom.development.js:3991
-dispatchEventForPluginEventSystem @ react-dom.development.js:9287
-dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
-dispatchEvent @ react-dom.development.js:6457
-dispatchDiscreteEvent @ react-dom.development.js:6430
-script.js:594 ❌ Video analysis error: Error: Failed to generate script
-    at analyzeVideo (videoAnalysis.ts:132:13)
+script.js:594 ❌ Video analysis error: Error: Could not extract video URL from TikTok
+    at analyzeVideo (videoAnalysis.ts:30:13)
     at async handleAnalyze (VideoUrlInput.tsx:251:24)
 console.<computed> @ script.js:594
 nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:88
@@ -207,8 +99,8 @@ dispatchEventForPluginEventSystem @ react-dom.development.js:9287
 dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
 dispatchEvent @ react-dom.development.js:6457
 dispatchDiscreteEvent @ react-dom.development.js:6430
-script.js:594 Analysis error: Error: Failed to generate script
-    at analyzeVideo (videoAnalysis.ts:132:13)
+script.js:594 Analysis error: Error: Could not extract video URL from TikTok
+    at analyzeVideo (videoAnalysis.ts:30:13)
     at async handleAnalyze (VideoUrlInput.tsx:251:24)
 console.<computed> @ script.js:594
 nextJsHandleConsoleError @ pages-dev-overlay-setup.tsx:88
@@ -230,10 +122,9 @@ dispatchEventForPluginEventSystem @ react-dom.development.js:9287
 dispatchEventWithEnableCapturePhaseSelectiveHydrationWithoutDiscreteEventReplay @ react-dom.development.js:6465
 dispatchEvent @ react-dom.development.js:6457
 dispatchDiscreteEvent @ react-dom.development.js:6430
-script.js:142 Fetch failed loading: POST "https://3000-81c266e9-3382-4f68-8d25-7c036e03d40f.softgen.dev/api/ai/analyze-script".
+script.js:142 Fetch failed loading: POST "https://3000-81c266e9-3382-4f68-8d25-7c036e03d40f.softgen.dev/api/tiktok/fetch-video".
 window.fetch @ script.js:142
-analyzeVideo @ videoAnalysis.ts:120
-await in analyzeVideo
+analyzeVideo @ videoAnalysis.ts:22
 handleAnalyze @ VideoUrlInput.tsx:251
 await in handleAnalyze
 handleSubmit @ VideoUrlInput.tsx:350
@@ -294,4 +185,121 @@ l_ @ react-dom-client.production.js:10081
 sO @ react-dom-client.production.js:11640
 (anonymous) @ react-dom-client.production.js:11375
 O @ scheduler.production.js:151
-8e82bc58-b77c-4de0-a9a2-82b015e765e7#112282:1 The resource https://softgen.ai/_next/static/media/4473ecc91f70f139-s.p.woff?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.
+270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1 XHR finished loading: GET "https://api.softgen.ai/project/8e82bc58-b77c-4de0-a9a2-82b015e765e7".
+(anonymous) @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+xhr @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+t4 @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+Promise.then
+_request @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+request @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+en.<computed> @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 270-b164f3d9f3c0ed10.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+h @ 535-20af1a47547e32cb.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+queryFn @ 1245-a713cd3d38e98f30.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+n @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+b @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+start @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setInterval
+#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+await in fetch
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setInterval
+#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+await in fetch
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setInterval
+#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+await in fetch
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setInterval
+#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+await in fetch
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setInterval
+#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+await in fetch
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setInterval
+#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+await in fetch
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setInterval
+#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+await in fetch
+#S @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setInterval
+#F @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#I @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+onQueryUpdate @ 8853-9aa52e0a60810d7b.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+(anonymous) @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+batch @ 3104-36800532e1f13b9d.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+#l @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+setData @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
+fetch @ layout-cfbfbe44ac527c5f.js?dpl=dpl_CHr6QMJp37eDG2Ti6qXe56YMxkNW:1
