@@ -1,201 +1,203 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import OpenAI from "openai";
 import fs from "fs";
 import path from "path";
-import { exec } from "child_process";
-import { promisify } from "util";
-
-const execPromise = promisify(exec);
+import os from "os";
+import crypto from "crypto";
+import { spawn } from "child_process";
+import OpenAI from "openai";
 
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || "",
+    apiKey: process.env.OPENAI_API_KEY || "",
 });
 
-export default async function handler(
-  req: NextApiRequest,
-  res: NextApiResponse
-) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
+type SuccessResponse = {
+    success: true;
+    transcript: string;
+    duration: number;
+};
 
-  const tempDir = path.join(process.cwd(), "temp");
-  let videoPath: string | null = null;
-  let audioPath: string | null = null;
+type ErrorResponse = {
+    error: string;
+    details?: string;
+};
 
-  try {
-    const { videoUrl, platform } = req.body;
+function isProbablyHtml(buf: Buffer): boolean {
+    const head = buf.slice(0, 300).toString("utf8").toLowerCase();
+    return head.includes("<!doctype") || head.includes("<html") || head.includes("<head");
+}
 
-    if (!videoUrl) {
-      return res.status(400).json({ error: "Video URL is required" });
-    }
+function safeNumber(n: any, fallback: number): number {
+    return typeof n === "number" && Number.isFinite(n) ? n : fallback;
+}
 
-    console.log("🎤 Starting audio transcription for:", videoUrl);
-    console.log("📱 Platform:", platform || "unknown");
+function makeJobDir(): string {
+    const id = crypto.randomUUID ? crypto.randomUUID() : crypto.randomBytes(16).toString("hex");
+    const dir = path.join(os.tmpdir(), "jobs", id);
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
 
-    // Create temp directory if it doesn't exist
-    if (!fs.existsSync(tempDir)) {
-      console.log("📁 Creating temp directory:", tempDir);
-      fs.mkdirSync(tempDir, { recursive: true });
-    }
-
-    // Generate unique filenames
-    const timestamp = Date.now();
-    videoPath = path.join(tempDir, `video_${timestamp}.mp4`);
-    audioPath = path.join(tempDir, `audio_${timestamp}.mp3`);
-
-    console.log("📁 Video path:", videoPath);
-    console.log("📁 Audio path:", audioPath);
-
-    // Step 1: Download the video file with platform-specific headers
-    console.log("⬇️ Downloading video...");
-    console.log("🔗 Video URL to download:", videoUrl);
-    
+async function downloadToFile(url: string, outPath: string): Promise<{ bytes: number; contentType: string | null }> {
     const headers: Record<string, string> = {
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      "Accept": "video/webm,video/ogg,video/*;q=0.9,application/ogg;q=0.7,audio/*;q=0.6,*/*;q=0.5",
-      "Accept-Language": "en-US,en;q=0.9",
-      "Accept-Encoding": "identity",
-      "Connection": "keep-alive",
-      "Sec-Fetch-Dest": "video",
-      "Sec-Fetch-Mode": "no-cors",
-      "Sec-Fetch-Site": "cross-site",
+        "User-Agent":
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36",
+        Accept: "*/*",
     };
 
-    // Add platform-specific headers
-    if (platform === "tiktok") {
-      headers["Referer"] = "https://www.tiktok.com/";
-      headers["Origin"] = "https://www.tiktok.com";
-      console.log("🎵 Using TikTok-specific headers");
+    const resp = await fetch(url, { method: "GET", headers, redirect: "follow" });
+    const contentType = resp.headers.get("content-type");
+
+    if (!resp.ok) {
+        throw new Error(`Video download failed HTTP ${resp.status}`);
     }
 
-    console.log("🌐 Request headers:", Object.keys(headers));
+    const arr = new Uint8Array(await resp.arrayBuffer());
+    const buf = Buffer.from(arr);
 
-    // Use native fetch API instead of axios for better URL handling
-    try {
-      const videoResponse = await fetch(videoUrl, {
-        method: "GET",
-        headers,
-      });
-
-      if (!videoResponse.ok) {
-        throw new Error(`Failed to download video: HTTP ${videoResponse.status} ${videoResponse.statusText}`);
-      }
-
-      console.log("✅ Video download started, status:", videoResponse.status);
-
-      // Convert response to buffer
-      const arrayBuffer = await videoResponse.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-      
-      console.log("📦 Video size:", buffer.length, "bytes");
-
-      // Save to temp file
-      fs.writeFileSync(videoPath, buffer);
-
-      console.log("✅ Video downloaded successfully");
-      console.log("📊 Video file size:", fs.statSync(videoPath).size, "bytes");
-    } catch (downloadError) {
-      console.error("❌ Video download failed:", downloadError);
-      console.error("❌ Download error details:", {
-        message: downloadError instanceof Error ? downloadError.message : "Unknown",
-        stack: downloadError instanceof Error ? downloadError.stack : undefined
-      });
-      throw new Error(`Error downloading video: ${downloadError instanceof Error ? downloadError.message : "Unknown error"}`);
+    if (contentType && contentType.includes("text/html")) {
+        throw new Error("TikTok blocked the download, got HTML instead of video");
+    }
+    if (isProbablyHtml(buf)) {
+        throw new Error("TikTok blocked the download, got HTML instead of video");
     }
 
-    // Step 2: Extract audio from video using ffmpeg
-    console.log("🎵 Extracting audio from video...");
-    
-    try {
-      const ffmpegCommand = `ffmpeg -i "${videoPath}" -vn -acodec libmp3lame -q:a 2 "${audioPath}"`;
-      console.log("🔧 FFmpeg command:", ffmpegCommand);
-      
-      const { stdout, stderr } = await execPromise(ffmpegCommand);
-      
-      console.log("✅ Audio extracted successfully");
-      console.log("📊 Audio file size:", fs.statSync(audioPath).size, "bytes");
-      
-      if (stderr) {
-        console.log("📋 FFmpeg output:", stderr.substring(0, 500));
-      }
-    } catch (ffmpegError) {
-      console.error("❌ FFmpeg extraction failed:", ffmpegError);
-      console.error("❌ FFmpeg error details:", {
-        message: ffmpegError instanceof Error ? ffmpegError.message : "Unknown",
-        stack: ffmpegError instanceof Error ? ffmpegError.stack : undefined
-      });
-      throw new Error("Failed to extract audio from video");
-    }
+    fs.writeFileSync(outPath, buf);
+    return { bytes: buf.length, contentType };
+}
 
-    // Step 3: Get audio duration
-    console.log("⏱️ Getting audio duration...");
-    let duration = 0;
-    try {
-      const { stdout } = await execPromise(
-        `ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "${audioPath}"`
-      );
-      duration = Math.round(parseFloat(stdout.trim()));
-      console.log(`✅ Audio duration: ${duration} seconds`);
-    } catch (durationError) {
-      console.warn("⚠️ Could not get audio duration:", durationError);
-    }
+function runFfmpegToWav(inputMp4: string, outputWav: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const ffmpegPath = process.env.FFMPEG_PATH || "ffmpeg";
 
-    // Step 4: Transcribe with OpenAI Whisper
-    console.log("🤖 Transcribing with OpenAI Whisper...");
-    console.log("🔑 OpenAI API Key present:", !!process.env.OPENAI_API_KEY);
-    
-    const audioFile = fs.createReadStream(audioPath);
-    const transcription = await openai.audio.transcriptions.create({
-      file: audioFile,
-      model: "whisper-1",
-      response_format: "text",
-      language: "en",
+        const args = [
+            "-y",
+            "-i",
+            inputMp4,
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "16000",
+            "-f",
+            "wav",
+            outputWav,
+        ];
+
+        const p = spawn(ffmpegPath, args, { stdio: ["ignore", "pipe", "pipe"] });
+
+        let stderr = "";
+        p.stderr.on("data", (d) => {
+            stderr += d.toString();
+        });
+
+        p.on("error", (e) => reject(e));
+        p.on("close", (code) => {
+            if (code === 0) return resolve();
+            reject(new Error(`ffmpeg failed code ${code}. ${stderr.slice(0, 1200)}`));
+        });
     });
+}
 
-    console.log("✅ Transcription complete");
-    console.log("📝 Transcript length:", transcription.length);
-    console.log("📝 Transcript preview:", transcription.substring(0, 200) + "...");
-
-    // Cleanup temp files
-    console.log("🧹 Cleaning up temp files...");
-    if (videoPath && fs.existsSync(videoPath)) {
-      fs.unlinkSync(videoPath);
-    }
-    if (audioPath && fs.existsSync(audioPath)) {
-      fs.unlinkSync(audioPath);
-    }
-
-    return res.status(200).json({
-      success: true,
-      transcript: transcription,
-      duration,
+async function getAudioDurationSeconds(wavPath: string): Promise<number | null> {
+    // Lightweight best-effort. If you do not have ffprobe, return null.
+    // You can also skip this and use the UI duration.
+    const ffprobePath = process.env.FFPROBE_PATH || "ffprobe";
+    return await new Promise((resolve) => {
+        const args = [
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            wavPath,
+        ];
+        const p = spawn(ffprobePath, args, { stdio: ["ignore", "pipe", "ignore"] });
+        let out = "";
+        p.stdout.on("data", (d) => (out += d.toString()));
+        p.on("close", () => {
+            const v = Number(out.trim());
+            if (Number.isFinite(v) && v > 0) resolve(Math.round(v));
+            else resolve(null);
+        });
+        p.on("error", () => resolve(null));
     });
-  } catch (error) {
-    console.error("❌ Transcription error:", error);
+}
 
-    // Cleanup temp files on error
-    if (videoPath && fs.existsSync(videoPath)) {
-      try {
-        fs.unlinkSync(videoPath);
-      } catch (e) {
-        console.error("Failed to cleanup video file:", e);
-      }
-    }
-    if (audioPath && fs.existsSync(audioPath)) {
-      try {
-        fs.unlinkSync(audioPath);
-      } catch (e) {
-        console.error("Failed to cleanup audio file:", e);
-      }
+export default async function handler(
+    req: NextApiRequest,
+    res: NextApiResponse<SuccessResponse | ErrorResponse>
+) {
+    if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        return res.status(405).json({ error: "Method not allowed" });
     }
 
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    
-    return res.status(500).json({
-      error: "Failed to transcribe audio",
-      message: errorMessage,
-      details: error instanceof Error ? error.stack : undefined,
-    });
-  }
+    try {
+        const { videoUrl, duration } = req.body as { videoUrl?: string; duration?: number; platform?: string };
+
+        if (!videoUrl || typeof videoUrl !== "string" || !videoUrl.startsWith("http")) {
+            return res.status(400).json({ error: "Valid videoUrl is required" });
+        }
+
+        if (!process.env.OPENAI_API_KEY) {
+            return res.status(500).json({ error: "Missing OPENAI_API_KEY" });
+        }
+
+        const jobDir = makeJobDir();
+        const mp4Path = path.join(jobDir, "video.mp4");
+        const wavPath = path.join(jobDir, "audio.wav");
+
+        console.log("[transcribe] download start", { videoUrlLen: videoUrl.length });
+
+        const dl = await downloadToFile(videoUrl, mp4Path);
+
+        const mp4Stat = fs.statSync(mp4Path);
+        if (mp4Stat.size < 200_000) {
+            throw new Error(`Downloaded video is too small (${mp4Stat.size} bytes). Likely blocked or invalid URL.`);
+        }
+
+        console.log("[transcribe] download ok", { bytes: dl.bytes, contentType: dl.contentType });
+
+        console.log("[transcribe] ffmpeg start");
+        await runFfmpegToWav(mp4Path, wavPath);
+
+        const wavStat = fs.statSync(wavPath);
+        if (wavStat.size < 20_000) {
+            throw new Error(`Extracted audio is too small (${wavStat.size} bytes). ffmpeg may have failed silently.`);
+        }
+
+        console.log("[transcribe] ffmpeg ok", { bytes: wavStat.size });
+
+        const detectedDuration = await getAudioDurationSeconds(wavPath);
+        const finalDuration = detectedDuration ?? safeNumber(duration, 60);
+
+        console.log("[transcribe] openai whisper start", { finalDuration });
+
+        const audioStream = fs.createReadStream(wavPath);
+
+        const tr = await openai.audio.transcriptions.create({
+            file: audioStream as any,
+            model: "gpt-4o-mini-transcribe",
+            // If your OpenAI account does not have this model, change to "whisper-1".
+        });
+
+        const transcript = (tr as any)?.text ? String((tr as any).text) : "";
+
+        if (transcript.trim().length < 50) {
+            throw new Error("Transcription returned too little text. Audio may be silent or blocked.");
+        }
+
+        console.log("[transcribe] openai whisper ok", { chars: transcript.length });
+
+        return res.status(200).json({
+            success: true,
+            transcript,
+            duration: finalDuration,
+        });
+    } catch (err) {
+        const message = err instanceof Error ? err.message : "Unknown error";
+        console.error("[transcribe] fail", { message });
+        return res.status(500).json({ error: "Failed to transcribe audio", details: message });
+    }
 }
