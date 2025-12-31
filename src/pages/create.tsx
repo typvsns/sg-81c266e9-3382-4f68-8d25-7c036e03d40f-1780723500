@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import LandingNavigation from "@/components/LandingNavigation";
-import * as VideoUrlInputModule from "@/components/VideoUrlInput";
+import VideoUrlInput from "@/components/VideoUrlInput";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import StyleCustomizer from "@/components/StyleCustomizer";
 import VideoPreview from "@/components/VideoPreview";
@@ -16,9 +16,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { getUserBalance, canGenerateVideo } from "@/services/tokenService";
 import type { UserBalance } from "@/types";
 import type { VideoAnalysisResult, Scene, StyleOptions } from "@/types";
-
-const VideoUrlInput =
-    (VideoUrlInputModule as any).VideoUrlInput ?? (VideoUrlInputModule as any).default;
 
 export default function Create() {
     const router = useRouter();
@@ -216,14 +213,7 @@ export default function Create() {
                                 </p>
                             </div>
 
-                            {VideoUrlInput ? (
-                                <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
-                            ) : (
-                                <div className="text-red-300">
-                                    VideoUrlInput component failed to load. Check exports in
-                                    src/components/VideoUrlInput.tsx.
-                                </div>
-                            )}
+                            <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
                         </div>
                     )}
 
