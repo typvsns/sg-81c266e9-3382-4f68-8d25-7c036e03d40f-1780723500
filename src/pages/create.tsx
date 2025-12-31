@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import LandingNavigation from "@/components/LandingNavigation";
-import VideoUrlInput from "@/components/VideoUrlInput";
+import { VideoUrlInput } from "@/components/VideoUrlInput";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import StyleCustomizer from "@/components/StyleCustomizer";
 import VideoPreview from "@/components/VideoPreview";
