@@ -1,11 +1,7 @@
-// src/components/constants.ts
-
 export const platformOptions = [
-    { label: "YouTube", value: "youtube" },
-    { label: "TikTok", value: "tiktok" },
-    { label: "Instagram", value: "instagram" },
-    { label: "Upload", value: "upload" },
+    { value: "youtube", label: "YouTube" },
+    { value: "tiktok", label: "TikTok" },
+    { value: "instagram", label: "Instagram" },
 ] as const;
 
-export type PlatformOption = (typeof platformOptions)[number];
-export type PlatformValue = PlatformOption["value"];
+export type PlatformValue = (typeof platformOptions)[number]["value"];
