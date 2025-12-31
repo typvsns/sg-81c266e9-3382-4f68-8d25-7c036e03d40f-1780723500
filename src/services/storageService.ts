@@ -1,3 +1,4 @@
+// src/services/storageService.ts
 import { supabase } from "@/integrations/supabase/client";
 
 /**
@@ -154,7 +155,7 @@ export async function uploadVideoFileWithProgress(
             xhr.setRequestHeader("x-upsert", "false");
             xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
 
-            xhr.timeout = 10 * 60 * 1000; // 10 min
+            xhr.timeout = 10 * 60 * 1000;
 
             xhr.upload.onprogress = (e) => {
                 if (!e.lengthComputable) return;
