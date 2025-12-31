@@ -1,5 +1,5 @@
+// src/pages/api/tiktok/fetch-video.ts
 import type { NextApiRequest, NextApiResponse } from "next";
-import Tiktok from "@xct007/tiktok-scraper";
 
 type FetchVideoResponse = {
     success: true;
@@ -14,7 +14,6 @@ type FetchVideoResponse = {
 
 type ErrorResponse = {
     error: string;
-    message?: string;
     details?: string;
 };
 
@@ -25,11 +24,16 @@ function pickVideoUrl(data: any): string | null {
         data?.video?.playAddr,
         data?.video?.downloadAddr,
     ];
-
     for (const c of candidates) {
         if (typeof c === "string" && c.startsWith("http")) return c;
     }
     return null;
+}
+
+function getTikTokScraper(): any {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const mod = require("@xct007/tiktok-scraper");
+    return mod?.default || mod;
 }
 
 export default async function handler(
@@ -41,6 +45,8 @@ export default async function handler(
         return res.status(405).json({ error: "Method not allowed" });
     }
 
+    const isProd = process.env.NODE_ENV === "production";
+
     try {
         const { url } = req.body as { url?: string };
 
@@ -48,26 +54,25 @@ export default async function handler(
             return res.status(400).json({ error: "Video URL is required" });
         }
 
-        console.log("[tiktok.fetch] start", { url });
+        const Tiktok = getTikTokScraper();
+        if (typeof Tiktok !== "function") {
+            return res.status(500).json({
+                error: "TikTok scraper module load failed",
+                details: isProd ? undefined : "Module did not export a function. Import shape mismatch.",
+            });
+        }
 
-        const data = (await Tiktok(url, { parse: true })) as any;
+        const data = await Tiktok(url, { parse: true });
 
         if (!data) {
-            return res.status(404).json({
-                error: "Video not found",
-                message: "The TikTok video could not be found. It may be private or deleted.",
-            });
+            return res.status(404).json({ error: "Video not found" });
         }
 
         const videoUrl = pickVideoUrl(data);
         if (!videoUrl) {
-            console.error("[tiktok.fetch] missing_video_url", {
-                hasVideo: !!data?.video,
-                keys: data?.video ? Object.keys(data.video) : [],
-            });
             return res.status(500).json({
                 error: "Could not extract video URL from TikTok",
-                message: "TikTok scraper did not return a playable URL for this post.",
+                details: isProd ? undefined : "Scraper returned data but no playable URL fields.",
             });
         }
 
@@ -89,12 +94,6 @@ export default async function handler(
                 ? Math.round(data.video.duration)
                 : null;
 
-        console.log("[tiktok.fetch] ok", {
-            videoUrlLen: videoUrl.length,
-            duration,
-            hasDesc: !!description,
-        });
-
         return res.status(200).json({
             success: true,
             platform: "tiktok",
@@ -106,11 +105,10 @@ export default async function handler(
             description,
         });
     } catch (err) {
-        const message = err instanceof Error ? err.message : "Unknown error";
-        console.error("[tiktok.fetch] fail", { message });
+        const message = err instanceof Error ? err.message : String(err);
         return res.status(500).json({
             error: "Failed to fetch TikTok video",
-            message,
+            details: isProd ? undefined : message,
         });
     }
 }
