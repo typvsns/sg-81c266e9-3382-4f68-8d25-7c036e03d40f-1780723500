@@ -4,7 +4,6 @@ import fs from "fs";
 import path from "path";
 import { exec } from "child_process";
 import { promisify } from "util";
-import axios from "axios";
 
 const execPromise = promisify(exec);
 
@@ -21,7 +20,7 @@ export default async function handler(
   }
 
   const tempDir = path.join(process.cwd(), "temp");
-  const videoPath: string | null = null;
+  let videoPath: string | null = null;
   let audioPath: string | null = null;
 
   try {
@@ -50,6 +49,7 @@ export default async function handler(
 
     // Step 1: Download the video file with platform-specific headers
     console.log("⬇️ Downloading video...");
+    console.log("🔗 Video URL to download:", videoUrl);
     
     const headers: Record<string, string> = {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -71,23 +71,38 @@ export default async function handler(
 
     console.log("🌐 Request headers:", Object.keys(headers));
 
-    const videoResponse = await axios({
-      method: "GET",
-      url: videoUrl,
-      headers,
-      responseType: "arraybuffer",
-      timeout: 60000, // 60 second timeout
-    });
+    // Use native fetch API instead of axios for better URL handling
+    try {
+      const videoResponse = await fetch(videoUrl, {
+        method: "GET",
+        headers,
+      });
 
-    console.log("✅ Video download started, status:", videoResponse.status);
-    console.log("📦 Video size:", videoResponse.data.length);
+      if (!videoResponse.ok) {
+        throw new Error(`Failed to download video: HTTP ${videoResponse.status} ${videoResponse.statusText}`);
+      }
 
-    // Save to temp file
-    const videoPath = path.join(tempDir, `video_${Date.now()}.mp4`);
-    fs.writeFileSync(videoPath, videoResponse.data);
+      console.log("✅ Video download started, status:", videoResponse.status);
 
-    console.log("✅ Video downloaded successfully");
-    console.log("📊 Video file size:", fs.statSync(videoPath).size, "bytes");
+      // Convert response to buffer
+      const arrayBuffer = await videoResponse.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      
+      console.log("📦 Video size:", buffer.length, "bytes");
+
+      // Save to temp file
+      fs.writeFileSync(videoPath, buffer);
+
+      console.log("✅ Video downloaded successfully");
+      console.log("📊 Video file size:", fs.statSync(videoPath).size, "bytes");
+    } catch (downloadError) {
+      console.error("❌ Video download failed:", downloadError);
+      console.error("❌ Download error details:", {
+        message: downloadError instanceof Error ? downloadError.message : "Unknown",
+        stack: downloadError instanceof Error ? downloadError.stack : undefined
+      });
+      throw new Error(`Error downloading video: ${downloadError instanceof Error ? downloadError.message : "Unknown error"}`);
+    }
 
     // Step 2: Extract audio from video using ffmpeg
     console.log("🎵 Extracting audio from video...");
