@@ -10,22 +10,38 @@ type FetchVideoResponse = {
     thumbnail: string | null;
     duration: number | null;
     description: string | null;
+    debug?: any;
 };
 
 type ErrorResponse = {
     error: string;
     details?: string;
+    debug?: any;
 };
 
 function pickVideoUrl(data: any): string | null {
-    const candidates: Array<string | undefined> = [
-        data?.video?.hdplay,
-        data?.video?.play,
-        data?.video?.playAddr,
-        data?.video?.downloadAddr,
+    const video = data?.video || {};
+    const candidates: Array<any> = [
+        video?.hdplay,
+        video?.play,
+        video?.playAddr,
+        video?.downloadAddr,
+        video?.download,
+        video?.playUrl,
+        video?.play_url,
+        video?.url,
+        video?.urls,
+        video?.bitrateInfo?.[0]?.PlayAddr?.UrlList?.[0],
+        video?.bitrateInfo?.[0]?.PlayAddr?.UrlList?.[1],
+        video?.bitrateInfo?.[0]?.PlayAddr?.UrlList?.[2],
     ];
+
     for (const c of candidates) {
         if (typeof c === "string" && c.startsWith("http")) return c;
+        if (Array.isArray(c)) {
+            const u = c.find((x) => typeof x === "string" && x.startsWith("http"));
+            if (u) return u;
+        }
     }
     return null;
 }
@@ -58,7 +74,7 @@ export default async function handler(
         if (typeof Tiktok !== "function") {
             return res.status(500).json({
                 error: "TikTok scraper module load failed",
-                details: isProd ? undefined : "Module did not export a function. Import shape mismatch.",
+                details: isProd ? undefined : "Module did not export a function.",
             });
         }
 
@@ -69,15 +85,8 @@ export default async function handler(
         }
 
         const videoUrl = pickVideoUrl(data);
-        if (!videoUrl) {
-            return res.status(500).json({
-                error: "Could not extract video URL from TikTok",
-                details: isProd ? undefined : "Scraper returned data but no playable URL fields.",
-            });
-        }
 
         const description = typeof data?.desc === "string" ? data.desc : null;
-
         const author =
             data?.author?.nickname ||
             data?.author?.unique_id ||
@@ -94,6 +103,20 @@ export default async function handler(
                 ? Math.round(data.video.duration)
                 : null;
 
+        if (!videoUrl) {
+            return res.status(500).json({
+                error: "Could not extract video URL from TikTok",
+                details: isProd ? undefined : "No playable URL fields found in scraper response.",
+                debug: isProd
+                    ? undefined
+                    : {
+                        topKeys: Object.keys(data || {}),
+                        videoKeys: data?.video ? Object.keys(data.video) : [],
+                        video: data?.video || null,
+                    },
+            });
+        }
+
         return res.status(200).json({
             success: true,
             platform: "tiktok",
@@ -103,6 +126,7 @@ export default async function handler(
             thumbnail,
             duration,
             description,
+            debug: isProd ? undefined : { videoKeys: data?.video ? Object.keys(data.video) : [] },
         });
     } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
