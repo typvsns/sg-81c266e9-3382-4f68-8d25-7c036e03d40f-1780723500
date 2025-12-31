@@ -140,15 +140,17 @@ export function VideoUrlInput({ onAnalysisComplete }: Props) {
         .from("video_projects")
         .insert({
           user_id: user.id,
-          url: finalVideoUrl,
+          source_url: finalVideoUrl,
           platform: finalPlatform,
           status: "analyzing",
           video_dimensions: aspectRatio,
-          art_style: artStyle,
-          video_type: videoType,
-          tone: videoTone,
-          target_duration: duration,
-          content_instructions: contentInstructions
+          image_style: artStyle,
+          metadata: {
+             video_type: videoType,
+             tone: videoTone,
+             target_duration: duration,
+             content_instructions: contentInstructions
+          }
         })
         .select()
         .single();
@@ -170,33 +172,16 @@ export function VideoUrlInput({ onAnalysisComplete }: Props) {
 
       console.log("✅ Analysis complete");
 
-      // Transform generic generatedScript into ScriptVersion format for the UI
-      // Note: The analysis API actually returns scriptOptions in metadata/response,
-      // but the analyzeVideo service currently returns VideoAnalysis.
-      // We might need to adjust the service to pass through the options if they exist.
-      // For now, we'll assume the service returns what we need or we reconstruct it.
-      
-      // Since analyzeVideo service returns VideoAnalysis type which has generatedScript string,
-      // but our UI expects ScriptVersion[], we need to adapt.
-      // The AI endpoint actually returns hookOptions and scriptOptions.
-      // Let's assume the service attaches these to the returned object if possible,
-      // or we just use the generated script as the single option.
-      
-      // NOTE: We need to cast or ensure the service returns the full data from the API.
-      // Currently analyzeVideo returns { originalScript, generatedScript, scenes, ... }
-      // But the API response has hookOptions and scriptOptions.
-      // For type safety, we'll reconstruct a basic result and rely on the DB update that analyzeVideo likely did (or should do).
-      // Actually analyzeVideo doesn't update the DB project with hooks/scripts, it just returns them.
-      // The caller (us) should update the project.
-
-      // Let's update the project with the analysis results
-      /*
-      // The analyzeVideo service calls api/ai/analyze-script which returns hookOptions and scriptOptions.
-      // But analyzeVideo returns a simplified VideoAnalysis object.
-      // We should check if VideoAnalysis type has these fields.
-      // Looking at types/index.ts, VideoAnalysis has: originalScript, generatedScript, scenes, videoMetadata, metadata.
-      // We can put extra stuff in metadata.
-      */
+      // Map SceneDescription[] to Scene[]
+      const mappedScenes = analysisData.scenes.map((scene, index) => ({
+        id: crypto.randomUUID(),
+        index: index,
+        description: scene.visualDescription,
+        duration: scene.duration,
+        narration: scene.narration,
+        movement: "zoom-in", // Default movement
+        isAnimated: false
+      }));
 
       const result: VideoAnalysisResult = {
         projectId: project.id,
@@ -206,7 +191,7 @@ export function VideoUrlInput({ onAnalysisComplete }: Props) {
         originalScript: analysisData.originalScript,
         duration: duration,
         generatedScript: analysisData.generatedScript,
-        scenes: analysisData.scenes,
+        scenes: mappedScenes,
         aspectRatio,
         imageStyle: artStyle,
         videoType,
@@ -236,11 +221,15 @@ export function VideoUrlInput({ onAnalysisComplete }: Props) {
           status: "analyzed",
           original_script: analysisData.originalScript,
           generated_script: analysisData.generatedScript,
-          hooks: result.hookOptions,
-          scripts: result.scriptOptions as any, // Cast for JSON compatibility
-          video_title: analysisData.videoMetadata?.title,
-          video_description: analysisData.videoMetadata?.description,
-          video_thumbnail: analysisData.videoMetadata?.thumbnail
+          scenes: mappedScenes as any,
+          metadata: {
+             ...project.metadata as object,
+             hooks: result.hookOptions,
+             scripts: result.scriptOptions,
+             video_title: analysisData.videoMetadata?.title,
+             video_description: analysisData.videoMetadata?.description,
+             video_thumbnail: analysisData.videoMetadata?.thumbnail
+          }
         })
         .eq("id", project.id);
 
