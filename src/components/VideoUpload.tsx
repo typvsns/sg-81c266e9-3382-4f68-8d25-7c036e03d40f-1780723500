@@ -1,4 +1,3 @@
-// src/components/VideoUpload.tsx
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Upload, File as FileIcon, X, Loader2 } from "lucide-react";
@@ -55,6 +54,12 @@ export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUpl
         onUploadModeChange?.(false);
     };
 
+    const safeTitle = (name: string) => {
+        // keep it sane for DB inserts and UI
+        const trimmed = name.trim();
+        return trimmed.length > 180 ? trimmed.slice(0, 180) : trimmed;
+    };
+
     const handleUploadAndAnalyze = async () => {
         if (!file) return;
 
@@ -62,8 +67,8 @@ export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUpl
             setIsUploading(true);
             setUploadProgress(10);
 
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) {
+            const { data: { user }, error: userErr } = await supabase.auth.getUser();
+            if (userErr || !user) {
                 toast({
                     title: "Sign in required",
                     description: "Please sign in to upload a video",
@@ -73,17 +78,12 @@ export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUpl
                 return;
             }
 
-            const { data: profile } = await supabase
-                .from("profiles")
-                .select("username")
-                .eq("id", user.id)
-                .single();
-
-            const username = profile?.username || user.id;
+            // Use user.id for folder naming. No profiles.username dependency.
+            const ownerKey = user.id;
 
             setUploadProgress(25);
 
-            const { url, error } = await uploadVideoFile(file, username);
+            const { url, error } = await uploadVideoFile(file, ownerKey);
             if (error || !url) {
                 throw new Error(error?.message || "Upload failed");
             }
@@ -99,7 +99,8 @@ export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUpl
             });
 
             if (!transcribeResponse.ok) {
-                throw new Error("Transcription failed");
+                const text = await transcribeResponse.text().catch(() => "");
+                throw new Error(text || "Transcription failed");
             }
 
             const { transcript, duration } = await transcribeResponse.json();
@@ -109,7 +110,7 @@ export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUpl
                 .from("projects")
                 .insert({
                     user_id: user.id,
-                    title: file.name,
+                    title: safeTitle(file.name),
                     original_url: url,
                     status: "draft",
                     platform: "upload",
@@ -118,7 +119,7 @@ export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUpl
                 .single();
 
             if (projectError || !project) {
-                throw new Error("Failed to create project");
+                throw new Error(projectError?.message || "Failed to create project");
             }
 
             setUploadProgress(100);
@@ -208,11 +209,7 @@ export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUpl
                             disabled={busy}
                             className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
                         >
-                            {busy ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                                "Analyze"
-                            )}
+                            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Analyze"}
                         </Button>
                     </>
                 )}
