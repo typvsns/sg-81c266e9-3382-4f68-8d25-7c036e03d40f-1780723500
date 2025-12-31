@@ -42,7 +42,7 @@ async function postJson<T>(url: string, body: any): Promise<T> {
     return (await r.json()) as T;
 }
 
-export default function HookScriptSelector({ defaultDuration = 60, onDone }: Props) {
+export function HookScriptSelector({ defaultDuration = 60, onDone }: Props) {
     const [tiktokUrl, setTiktokUrl] = useState("");
     const [durationOverride, setDurationOverride] = useState < number > (defaultDuration);
 
@@ -195,11 +195,7 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
             {transcript ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                     <div>Transcript preview</div>
-                    <textarea
-                        value={transcript.slice(0, 1200)}
-                        readOnly
-                        style={{ width: "100%", minHeight: 120, padding: 10 }}
-                    />
+                    <textarea value={transcript.slice(0, 1200)} readOnly style={{ width: "100%", minHeight: 120, padding: 10 }} />
                     <div>Duration detected: {duration}s</div>
                 </div>
             ) : null}
@@ -207,11 +203,7 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
             {hookOptions.length ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     <div>Select a hook</div>
-                    <select
-                        value={selectedHookIndex}
-                        onChange={(e) => setSelectedHookIndex(Number(e.target.value))}
-                        style={{ padding: 10 }}
-                    >
+                    <select value={selectedHookIndex} onChange={(e) => setSelectedHookIndex(Number(e.target.value))} style={{ padding: 10 }}>
                         {hookOptions.map((h, idx) => (
                             <option key={idx} value={idx}>
                                 {h.length > 90 ? h.slice(0, 90) + "..." : h}
@@ -224,11 +216,7 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
             {scriptOptions.length ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                     <div>Select a script</div>
-                    <select
-                        value={selectedScriptId}
-                        onChange={(e) => setSelectedScriptId(e.target.value)}
-                        style={{ padding: 10 }}
-                    >
+                    <select value={selectedScriptId} onChange={(e) => setSelectedScriptId(e.target.value)} style={{ padding: 10 }}>
                         {scriptOptions.map((s) => (
                             <option key={s.id} value={s.id}>
                                 {s.id}, {s.wordCount} words
@@ -237,18 +225,10 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
                     </select>
 
                     {selectedScript ? (
-                        <textarea
-                            value={selectedScript.content}
-                            readOnly
-                            style={{ width: "100%", minHeight: 220, padding: 10 }}
-                        />
+                        <textarea value={selectedScript.content} readOnly style={{ width: "100%", minHeight: 220, padding: 10 }} />
                     ) : null}
 
-                    <button
-                        onClick={handleConfirmSelection}
-                        disabled={!selectedScript || !hookOptions.length}
-                        style={{ padding: 12, cursor: "pointer" }}
-                    >
+                    <button onClick={handleConfirmSelection} disabled={!selectedScript || !hookOptions.length} style={{ padding: 12, cursor: "pointer" }}>
                         Use this hook and script
                     </button>
                 </div>
@@ -256,3 +236,5 @@ export default function HookScriptSelector({ defaultDuration = 60, onDone }: Pro
         </div>
     );
 }
+
+export default HookScriptSelector;
