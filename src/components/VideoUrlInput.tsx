@@ -5,19 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-    Loader2,
-    Youtube,
-    Instagram,
-    Music2,
-    Check,
-    Video,
-    FileText,
-    Wand2,
-    Film,
-    Sparkles,
-    Crown,
-} from "lucide-react";
+import { Loader2, Youtube, Instagram, Music2, Check, Video, FileText, Wand2, Film, Sparkles, Crown } from "lucide-react";
 import type { VideoAnalysisResult, Platform, ImageStyle, VideoType, VideoTone } from "@/types";
 import { analyzeVideo } from "@/services/videoAnalysis";
 import { useToast } from "@/hooks/use-toast";
@@ -106,6 +94,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
     const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
     const [userTier, setUserTier] = useState < UserRole > ("FREE");
     const [canGenerate, setCanGenerate] = useState(true);
+    const [uploadMode, setUploadMode] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
@@ -133,38 +122,27 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
     };
 
     const handleAnalyze = async () => {
-        console.log("🔍 handleAnalyze called");
-        console.log("📊 Current state:", { url, platform, canGenerate });
-
         const canGen = await canGenerateVideo();
-        console.log("✅ Can generate video:", canGen);
-
         if (!canGen) {
-            console.log("❌ Cannot generate - showing upgrade prompt");
             setShowUpgradePrompt(true);
             return;
         }
 
         if (!url.trim()) {
-            console.log("❌ URL is empty");
             toast({
                 title: "URL Required",
-                description: "Please enter a video URL to analyze, or upload a video below.",
+                description: "Please enter a video URL to analyze",
                 variant: "destructive",
             });
             return;
         }
 
-        console.log("✅ Starting analysis...");
         setIsAnalyzing(true);
         setCurrentStep(0);
 
         try {
             const progressInterval = setInterval(() => {
-                setCurrentStep((prev) => {
-                    if (prev < analysisSteps.length - 1) return prev + 1;
-                    return prev;
-                });
+                setCurrentStep((prev) => (prev < analysisSteps.length - 1 ? prev + 1 : prev));
             }, 2000);
 
             const analysis = await analyzeVideo({
@@ -222,7 +200,6 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
                 });
             }, 500);
         } catch (error) {
-            console.error("Analysis error:", error);
             toast({
                 title: "Analysis Failed",
                 description: error instanceof Error ? error.message : "Failed to analyze video",
@@ -236,7 +213,18 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        if (uploadMode) return;
         handleAnalyze();
+    };
+
+    const handleUploadModeChange = (enabled: boolean) => {
+        setUploadMode(enabled);
+        if (enabled) {
+            setUrl("");
+            setPlatform("upload" as Platform);
+        } else {
+            setPlatform("youtube");
+        }
     };
 
     if (isAnalyzing) {
@@ -328,7 +316,8 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
                 <form onSubmit={handleSubmit} className="bg-white/10 backdrop-blur-md rounded-2xl p-8 border border-white/20">
                     <div className="mb-8">
                         <label className="block text-sm font-medium text-white mb-3">Select Platform</label>
-                        <div className="grid grid-cols-4 gap-4">
+
+                        <div className={`grid grid-cols-4 gap-4 ${uploadMode ? "opacity-50 pointer-events-none" : ""}`}>
                             {[
                                 { id: "youtube", icon: Youtube, label: "YouTube", color: "red" },
                                 { id: "instagram", icon: Instagram, label: "Instagram", color: "pink" },
@@ -352,25 +341,26 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
                         </div>
                     </div>
 
-                    <div className="mb-6">
+                    <div className="mb-8">
                         <label className="block text-sm font-medium text-white mb-3">Video URL</label>
+
                         <Input
                             type="url"
-                            placeholder={`Paste your ${platform} video URL here...`}
+                            placeholder={uploadMode ? "Upload selected, URL disabled" : `Paste your ${platform} video URL here...`}
                             value={url}
                             onChange={(e) => handleUrlChange(e.target.value)}
-                            className="bg-white/10 border-white/20 text-white placeholder:text-white/40"
+                            disabled={uploadMode}
+                            className={`bg-white/10 border-white/20 text-white placeholder:text-white/40 ${uploadMode ? "opacity-60" : ""}`}
                         />
+
                         <p className="text-xs text-cyan-200 mt-2">
                             💡 Videos longer than 5 minutes will be automatically summarized to fit within the 5-minute maximum output length.
                         </p>
-                    </div>
 
-                    <div className="mb-8">
-                        <div className="text-center text-white/50 text-sm mb-4">Or upload a video file instead</div>
-                        <div className="bg-white/5 border border-white/20 rounded-xl p-4">
-                            <VideoUpload onAnalysisComplete={onAnalysisComplete} />
-                        </div>
+                        <VideoUpload
+                            onAnalysisComplete={onAnalysisComplete}
+                            onUploadModeChange={handleUploadModeChange}
+                        />
                     </div>
 
                     <div className="mb-8">
@@ -409,13 +399,11 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
                                     <div className="aspect-square relative">
                                         <Image src={style.thumbnail} alt={style.name} fill className="object-cover" sizes="(max-width: 768px) 50vw, 25vw" />
                                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-
                                         {imageStyle === style.id && (
                                             <div className="absolute top-2 right-2 bg-cyan-400 rounded-full p-1">
                                                 <Check className="w-4 h-4 text-white" />
                                             </div>
                                         )}
-
                                         <div className="absolute bottom-0 left-0 right-0 p-3">
                                             <h3 className="text-white font-bold mb-1 text-sm">{style.name}</h3>
                                             <p className="text-white/80 text-xs leading-tight">{style.description}</p>
@@ -499,18 +487,11 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
 
                     <Button
                         type="submit"
-                        disabled={!url.trim() || isAnalyzing}
+                        disabled={uploadMode || !url.trim() || isAnalyzing}
                         className="w-full bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white font-semibold"
                         size="lg"
                     >
-                        {isAnalyzing ? (
-                            <>
-                                <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                                Analyzing...
-                            </>
-                        ) : (
-                            "Analyze Video & Generate Script"
-                        )}
+                        {uploadMode ? "Upload selected, use Analyze button" : isAnalyzing ? "Analyzing..." : "Analyze Video & Generate Script"}
                     </Button>
                 </form>
             </div>
