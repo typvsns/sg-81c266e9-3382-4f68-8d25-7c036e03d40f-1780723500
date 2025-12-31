@@ -1,212 +1,222 @@
-'use client';
+// src/components/VideoUpload.tsx
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Upload, File as FileIcon, X, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { uploadVideoFileWithProgress } from "@/services/storageService";
+import type { VideoAnalysisResult } from "@/types";
 
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Progress } from '@/components/ui/progress';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Upload, Link2, Loader2 } from 'lucide-react';
-import { uploadVideoFile } from '@/services/storageService';
+interface VideoUploadProps {
+    onAnalysisComplete: (result: VideoAnalysisResult) => void;
+    onUploadModeChange?: (enabled: boolean) => void;
+}
 
-type UploadMode = 'upload' | 'url';
-
-type AnalysisCompletePayload = {
-    videoUrl: string;
-    filename?: string;
-};
-
-type Props = {
-    mode: UploadMode;
-    currentUrl: string;
-    onUrlChange: (url: string) => void;
-    onAnalysisComplete: (payload: AnalysisCompletePayload) => void;
-    disabled?: boolean;
-    className?: string;
-};
-
-export function VideoUpload({
-    mode,
-    currentUrl,
-    onUrlChange,
-    onAnalysisComplete,
-    disabled = false,
-    className = '',
-}: Props) {
-    const [activeMode, setActiveMode] = useState < UploadMode > (mode);
+export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUploadProps) {
+    const { toast } = useToast();
     const [file, setFile] = useState < File | null > (null);
-    const [uploading, setUploading] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
-    const [error, setError] = useState < string | null > (null);
-    const lastProgressRef = useRef < number > (0);
 
-    const isUrlMode = activeMode === 'url';
+    const validTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"];
+    const maxSize = 500 * 1024 * 1024;
 
-    const canUpload = useMemo(() => {
-        return !!file && !uploading && !disabled;
-    }, [file, uploading, disabled]);
+    const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const selectedFile = event.target.files?.[0];
+        if (!selectedFile) return;
 
-    const handleModeChange = useCallback((value: string) => {
-        const next = (value === 'upload' ? 'upload' : 'url') as UploadMode;
-        setActiveMode(next);
-        setError(null);
+        if (!validTypes.includes(selectedFile.type)) {
+            toast({
+                title: "Invalid file type",
+                description: "Upload MP4, MOV, AVI, or WEBM",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        if (selectedFile.size > maxSize) {
+            toast({
+                title: "File too large",
+                description: "Max file size is 500MB",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        setFile(selectedFile);
         setUploadProgress(0);
-        lastProgressRef.current = 0;
-        if (next === 'url') setFile(null);
-    }, []);
+        onUploadModeChange?.(true);
+    };
 
-    const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const selected = e.target.files?.[0] ?? null;
-        setError(null);
+    const handleRemoveFile = () => {
+        setFile(null);
         setUploadProgress(0);
-        lastProgressRef.current = 0;
-        setFile(selected);
-    }, []);
+        onUploadModeChange?.(false);
+    };
 
-    const handleUrlChange = useCallback(
-        (e: React.ChangeEvent<HTMLInputElement>) => {
-            setError(null);
-            onUrlChange(e.target.value);
-        },
-        [onUrlChange]
-    );
-
-    const uploadOnly = useCallback(async () => {
+    const handleUploadAndAnalyze = async () => {
         if (!file) return;
 
-        setUploading(true);
-        setError(null);
-        setUploadProgress(0);
-        lastProgressRef.current = 0;
-
         try {
-            const result = await uploadVideoFile(file, undefined, {
-                onProgress: (pct) => {
-                    const safe = Math.max(0, Math.min(100, Math.round(pct)));
-                    if (safe !== lastProgressRef.current) {
-                        lastProgressRef.current = safe;
-                        setUploadProgress(safe);
-                    }
-                },
+            setIsUploading(true);
+            setUploadProgress(5);
+
+            const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+            if (sessionError) throw sessionError;
+
+            const user = sessionData.session?.user;
+            if (!user) {
+                toast({
+                    title: "Sign in required",
+                    description: "Please sign in to upload a video",
+                    variant: "destructive",
+                });
+                return;
+            }
+
+            setUploadProgress(10);
+
+            const { url, error } = await uploadVideoFileWithProgress(file, user.id, "general", (pct) => {
+                setUploadProgress(Math.max(10, Math.min(60, Math.round((pct / 100) * 60))));
             });
 
-            if (!result?.publicUrl) {
-                throw new Error('Upload completed but no public URL was returned.');
+            if (error || !url) {
+                throw new Error(error?.message || "Upload failed");
+            }
+
+            setUploadProgress(65);
+            setIsUploading(false);
+            setIsAnalyzing(true);
+
+            const transcribeResponse = await fetch("/api/transcribe-audio", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ videoUrl: url, platform: "upload" }),
+            });
+
+            if (!transcribeResponse.ok) {
+                throw new Error("Transcription failed");
+            }
+
+            const { transcript, duration } = await transcribeResponse.json();
+            setUploadProgress(80);
+
+            const { data: project, error: projectError } = await supabase
+                .from("projects")
+                .insert({
+                    user_id: user.id,
+                    title: file.name,
+                    original_url: url,
+                    status: "draft",
+                    platform: "upload",
+                })
+                .select()
+                .single();
+
+            if (projectError || !project) {
+                throw new Error("Failed to create project");
             }
 
             setUploadProgress(100);
-            onUrlChange(result.publicUrl);
-            onAnalysisComplete({ videoUrl: result.publicUrl, filename: file.name });
-        } catch (err: any) {
-            const msg =
-                typeof err?.message === 'string'
-                    ? err.message
-                    : 'Upload failed. Check your connection and try again.';
-            setError(msg);
-            setUploadProgress(0);
-        } finally {
-            setUploading(false);
-        }
-    }, [file, onAnalysisComplete, onUrlChange]);
 
-    const submitUrl = useCallback(() => {
-        const url = (currentUrl || '').trim();
-        if (!url) {
-            setError('Paste a video URL first.');
-            return;
+            const analysisResult: VideoAnalysisResult = {
+                projectId: project.id,
+                originalScript: transcript || "",
+                platform: "upload",
+                aspectRatio: "9:16",
+                imageStyle: "cinematic",
+                videoType: "fun-facts",
+                videoTone: "friendly",
+                targetDuration: Math.min(duration || 60, 300),
+                hookOptions: [],
+                scriptOptions: [],
+                scenes: [],
+                contentInstructions: "",
+            };
+
+            onAnalysisComplete(analysisResult);
+
+            toast({
+                title: "Upload complete",
+                description: "Video ready for analysis",
+            });
+
+            setFile(null);
+            setUploadProgress(0);
+            onUploadModeChange?.(false);
+        } catch (error) {
+            toast({
+                title: "Upload failed",
+                description: error instanceof Error ? error.message : "Error uploading video",
+                variant: "destructive",
+            });
+        } finally {
+            setIsUploading(false);
+            setIsAnalyzing(false);
         }
-        setError(null);
-        onAnalysisComplete({ videoUrl: url });
-    }, [currentUrl, onAnalysisComplete]);
+    };
+
+    const busy = isUploading || isAnalyzing;
 
     return (
-        <div className={className}>
-            <Tabs value={activeMode} onValueChange={handleModeChange}>
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="upload" disabled={disabled}>
-                        <Upload className="mr-2 h-4 w-4" />
-                        Upload
-                    </TabsTrigger>
-                    <TabsTrigger value="url" disabled={disabled}>
-                        <Link2 className="mr-2 h-4 w-4" />
-                        URL
-                    </TabsTrigger>
-                </TabsList>
+        <div className="mt-3">
+            <div className="flex items-center gap-3 rounded-lg border border-white/20 bg-white/5 px-4 py-3">
+                <input
+                    id="video-upload-inline"
+                    type="file"
+                    accept="video/*"
+                    className="hidden"
+                    onChange={handleFileSelect}
+                />
 
-                <TabsContent value="upload" className="mt-4 space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="video-file">Video file</Label>
-                        <Input
-                            id="video-file"
-                            type="file"
-                            accept="video/*"
-                            onChange={handleFileChange}
-                            disabled={disabled || uploading}
-                        />
-                        {file ? (
-                            <div className="text-sm text-muted-foreground">Selected: {file.name}</div>
-                        ) : null}
-                    </div>
+                {!file ? (
+                    <label
+                        htmlFor="video-upload-inline"
+                        className="flex items-center gap-2 text-sm text-white/70 cursor-pointer hover:text-white"
+                    >
+                        <Upload className="w-4 h-4" />
+                        Or upload a video file instead
+                        <span className="text-xs text-white/40">(MP4, MOV, AVI, WEBM, max 500MB)</span>
+                    </label>
+                ) : (
+                    <>
+                        <FileIcon className="w-4 h-4 text-cyan-400 shrink-0" />
+                        <span className="text-sm text-white truncate flex-1">{file.name}</span>
 
-                    {uploading || uploadProgress > 0 ? (
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between text-sm">
-                                <span>Upload progress</span>
-                                <span>{uploadProgress}%</span>
-                            </div>
-                            <Progress value={uploadProgress} />
-                        </div>
-                    ) : null}
-
-                    {error ? (
-                        <Alert variant="destructive">
-                            <AlertDescription>{error}</AlertDescription>
-                        </Alert>
-                    ) : null}
-
-                    <Button onClick={uploadOnly} disabled={!canUpload} className="w-full">
-                        {uploading ? (
-                            <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Uploading
-                            </>
-                        ) : (
-                            <>
-                                <Upload className="mr-2 h-4 w-4" />
-                                Upload and continue
-                            </>
+                        {busy && (
+                            <span className="text-xs text-white/60 whitespace-nowrap">{uploadProgress}%</span>
                         )}
-                    </Button>
 
-                    <div className="text-xs text-muted-foreground">
-                        If the progress stalls at a fixed percent, refresh and try again. Large videos upload faster on a wired connection.
-                    </div>
-                </TabsContent>
+                        <button
+                            onClick={handleRemoveFile}
+                            className="text-white/50 hover:text-white"
+                            disabled={busy}
+                            aria-label="Remove file"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
 
-                <TabsContent value="url" className="mt-4 space-y-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="video-url">Video URL</Label>
-                        <Input
-                            id="video-url"
-                            placeholder="Paste a direct MP4 link or a public URL"
-                            value={currentUrl}
-                            onChange={handleUrlChange}
-                            disabled={disabled}
-                        />
-                    </div>
+                        <Button
+                            size="sm"
+                            onClick={handleUploadAndAnalyze}
+                            disabled={busy}
+                            className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+                        >
+                            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : "Analyze"}
+                        </Button>
+                    </>
+                )}
+            </div>
 
-                    {error ? (
-                        <Alert variant="destructive">
-                            <AlertDescription>{error}</AlertDescription>
-                        </Alert>
-                    ) : null}
-
-                    <Button onClick={submitUrl} disabled={disabled} className="w-full">
-                        Use this URL
-                    </Button>
-                </TabsContent>
-            </Tabs>
+            {busy && (
+                <div className="mt-2 h-1.5 w-full rounded-full bg-white/10">
+                    <div
+                        className="h-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-purple-400 transition-all duration-300"
+                        style={{ width: `${uploadProgress}%` }}
+                    />
+                </div>
+            )}
         </div>
     );
 }
