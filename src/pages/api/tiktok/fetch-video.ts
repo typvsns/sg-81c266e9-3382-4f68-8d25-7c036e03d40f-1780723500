@@ -1,5 +1,4 @@
 import type { NextApiRequest, NextApiResponse } from "next";
-import Tiktok from "@xct007/tiktok-scraper";
 
 export default async function handler(
   req: NextApiRequest,
@@ -16,69 +15,68 @@ export default async function handler(
       return res.status(400).json({ error: "Video URL is required" });
     }
 
-    console.log("🎵 Fetching TikTok video:", url);
-
-    // Fetch and parse TikTok data using @xct007/tiktok-scraper
-    const data = await Tiktok(url, {
-      parse: true,
-      keys: ["desc_language"], // Include language info
-    });
-
-    console.log("✅ TikTok data fetched successfully");
-    console.log("📦 Parsed data structure:", JSON.stringify(data, null, 2));
-
-    // Check if data exists and has the expected structure
-    if (!data) {
-      return res.status(404).json({ 
-        error: "Video not found or unavailable",
-        message: "The TikTok video could not be fetched. It may be private or deleted."
-      });
-    }
-
-    // The parsed data should contain video information
-    // Based on the package docs, it returns IParsed object
-    const videoData = data as any; // Type assertion since we don't have full type definitions
-
-    // Extract video URL - the package should provide this in the parsed result
-    const videoUrl = videoData.play || videoData.video?.playAddr || videoData.video?.downloadAddr;
+    const rapidApiKey = process.env.RAPIDAPI_KEY;
     
-    if (!videoUrl) {
-      console.error("❌ No video URL found in response:", videoData);
-      return res.status(404).json({ 
-        error: "Video URL not found",
-        message: "Could not extract video URL from TikTok response",
-        data: videoData
+    if (!rapidApiKey) {
+      return res.status(500).json({ 
+        error: "RapidAPI key not configured",
+        message: "Please add RAPIDAPI_KEY to your .env.local file"
       });
     }
 
-    console.log("🎬 Video URL extracted:", videoUrl);
+    console.log("🎵 Fetching TikTok video via RapidAPI:", url);
 
-    // Return the video data
+    // Use RapidAPI TikTok scraper to avoid rate limiting
+    const response = await fetch(
+      `https://tiktok-video-no-watermark2.p.rapidapi.com/?url=${encodeURIComponent(url)}&hd=1`,
+      {
+        method: "GET",
+        headers: {
+          "X-RapidAPI-Key": rapidApiKey,
+          "X-RapidAPI-Host": "tiktok-video-no-watermark2.p.rapidapi.com",
+        },
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("❌ RapidAPI error:", response.status, errorText);
+      return res.status(response.status).json({
+        error: "Failed to fetch TikTok video",
+        message: "Could not retrieve video from TikTok. The video may be private or unavailable.",
+      });
+    }
+
+    const data = await response.json();
+    console.log("✅ TikTok data fetched successfully via RapidAPI");
+
+    // Extract video information from RapidAPI response
+    const videoData = data.data;
+    
+    if (!videoData) {
+      return res.status(404).json({ 
+        error: "Video not found",
+        message: "The TikTok video could not be found. It may be private or deleted."
+      });
+    }
+
+    // Return the video data in our standard format
     return res.status(200).json({
       success: true,
-      videoUrl: videoUrl,
-      title: videoData.title || videoData.desc || "TikTok Video",
-      author: videoData.author?.nickname || videoData.author?.uniqueId || "Unknown",
-      thumbnail: videoData.cover || videoData.dynamicCover || null,
+      videoUrl: videoData.play || videoData.hdplay || videoData.wmplay,
+      title: videoData.title || "TikTok Video",
+      author: videoData.author?.nickname || "Unknown",
+      thumbnail: videoData.cover || videoData.origin_cover || null,
       duration: videoData.duration || null,
-      description: videoData.desc || null,
-      language: videoData.desc_language || null,
+      description: videoData.title || null,
       platform: "tiktok",
     });
 
   } catch (error) {
     console.error("❌ TikTok fetch error:", error);
     
-    // Provide detailed error information
     const errorMessage = error instanceof Error ? error.message : "Unknown error";
-    const errorStack = error instanceof Error ? error.stack : undefined;
     
-    console.error("Error details:", {
-      message: errorMessage,
-      stack: errorStack,
-      type: error instanceof Error ? error.constructor.name : typeof error,
-    });
-
     return res.status(500).json({
       error: "Failed to fetch TikTok video",
       message: errorMessage,
