@@ -73,7 +73,7 @@ export default async function handler(
 
     const videoResponse = await axios({
       method: "GET",
-      url: videoUrl,
+      url: encodeURI(videoUrl),
       responseType: "stream",
       headers,
       maxRedirects: 5,
