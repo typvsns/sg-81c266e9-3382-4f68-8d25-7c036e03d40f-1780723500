@@ -26,6 +26,15 @@ export default async function handler(
 
     console.log("✅ TikTok data fetched successfully");
     console.log("📦 Parsed data structure:", JSON.stringify(data, null, 2));
+    
+    // Log specific fields we're trying to access
+    console.log("🔍 Data inspection:");
+    console.log("  - data.video exists:", !!data?.video);
+    console.log("  - data.video?.playAddr:", data?.video?.playAddr);
+    console.log("  - data.video?.downloadAddr:", data?.video?.downloadAddr);
+    console.log("  - data.video?.play:", data?.video?.play);
+    console.log("  - data.desc:", data?.desc);
+    console.log("  - data.author:", data?.author);
 
     if (!data) {
       return res.status(404).json({
