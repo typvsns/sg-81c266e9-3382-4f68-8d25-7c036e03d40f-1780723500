@@ -9,19 +9,23 @@ import type { VideoAnalysisResult } from "@/types";
 
 interface VideoUploadProps {
     onAnalysisComplete: (result: VideoAnalysisResult) => void;
+    onUploadModeChange?: (enabled: boolean) => void;
 }
 
-export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
+export function VideoUpload({ onAnalysisComplete, onUploadModeChange }: VideoUploadProps) {
     const { toast } = useToast();
     const [file, setFile] = useState < File | null > (null);
     const [isUploading, setIsUploading] = useState(false);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
+
+    const validTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"];
+    const maxSize = 500 * 1024 * 1024;
 
     const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = event.target.files?.[0];
         if (!selectedFile) return;
 
-        const validTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"];
         if (!validTypes.includes(selectedFile.type)) {
             toast({
                 title: "Invalid file type",
@@ -31,7 +35,6 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
             return;
         }
 
-        const maxSize = 500 * 1024 * 1024;
         if (selectedFile.size > maxSize) {
             toast({
                 title: "File too large",
@@ -42,10 +45,14 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
         }
 
         setFile(selectedFile);
+        setUploadProgress(0);
+        onUploadModeChange?.(true);
     };
 
     const handleRemoveFile = () => {
         setFile(null);
+        setUploadProgress(0);
+        onUploadModeChange?.(false);
     };
 
     const handleUploadAndAnalyze = async () => {
@@ -53,17 +60,16 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
 
         try {
             setIsUploading(true);
+            setUploadProgress(10);
 
-            const {
-                data: { user },
-            } = await supabase.auth.getUser();
-
+            const { data: { user } } = await supabase.auth.getUser();
             if (!user) {
                 toast({
                     title: "Sign in required",
                     description: "Please sign in to upload a video",
                     variant: "destructive",
                 });
+                setIsUploading(false);
                 return;
             }
 
@@ -75,9 +81,14 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
 
             const username = profile?.username || user.id;
 
-            const { url, error } = await uploadVideoFile(file, username);
-            if (error || !url) throw new Error("Upload failed");
+            setUploadProgress(25);
 
+            const { url, error } = await uploadVideoFile(file, username);
+            if (error || !url) {
+                throw new Error(error?.message || "Upload failed");
+            }
+
+            setUploadProgress(55);
             setIsUploading(false);
             setIsAnalyzing(true);
 
@@ -87,12 +98,33 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
                 body: JSON.stringify({ videoUrl: url, platform: "upload" }),
             });
 
-            if (!transcribeResponse.ok) throw new Error("Transcription failed");
+            if (!transcribeResponse.ok) {
+                throw new Error("Transcription failed");
+            }
 
             const { transcript, duration } = await transcribeResponse.json();
+            setUploadProgress(80);
+
+            const { data: project, error: projectError } = await supabase
+                .from("projects")
+                .insert({
+                    user_id: user.id,
+                    title: file.name,
+                    original_url: url,
+                    status: "draft",
+                    platform: "upload",
+                })
+                .select()
+                .single();
+
+            if (projectError || !project) {
+                throw new Error("Failed to create project");
+            }
+
+            setUploadProgress(100);
 
             const analysisResult: VideoAnalysisResult = {
-                projectId: crypto.randomUUID(),
+                projectId: project.id,
                 originalScript: transcript || "",
                 platform: "upload",
                 aspectRatio: "9:16",
@@ -114,6 +146,8 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
             });
 
             setFile(null);
+            setUploadProgress(0);
+            onUploadModeChange?.(false);
         } catch (error) {
             toast({
                 title: "Upload failed",
@@ -126,50 +160,71 @@ export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
         }
     };
 
-    return (
-        <div className="mt-4 flex items-center gap-3 rounded-lg border border-white/20 bg-white/5 px-4 py-3">
-            <input
-                id="video-upload-inline"
-                type="file"
-                accept="video/*"
-                className="hidden"
-                onChange={handleFileSelect}
-            />
+    const busy = isUploading || isAnalyzing;
 
-            {!file ? (
-                <>
+    return (
+        <div className="mt-3">
+            <div className="flex items-center gap-3 rounded-lg border border-white/20 bg-white/5 px-4 py-3">
+                <input
+                    id="video-upload-inline"
+                    type="file"
+                    accept="video/*"
+                    className="hidden"
+                    onChange={handleFileSelect}
+                />
+
+                {!file ? (
                     <label
                         htmlFor="video-upload-inline"
                         className="flex items-center gap-2 text-sm text-white/70 cursor-pointer hover:text-white"
                     >
                         <Upload className="w-4 h-4" />
-                        Upload a video file instead
+                        Or upload a video file instead
+                        <span className="text-xs text-white/40">(MP4, MOV, AVI, WEBM, max 500MB)</span>
                     </label>
-                </>
-            ) : (
-                <>
-                    <FileIcon className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <span className="text-sm text-white truncate flex-1">{file.name}</span>
-                    <button
-                        onClick={handleRemoveFile}
-                        className="text-white/50 hover:text-white"
-                        disabled={isUploading || isAnalyzing}
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
-                    <Button
-                        size="sm"
-                        onClick={handleUploadAndAnalyze}
-                        disabled={isUploading || isAnalyzing}
-                        className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
-                    >
-                        {isUploading || isAnalyzing ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                            "Analyze"
+                ) : (
+                    <>
+                        <FileIcon className="w-4 h-4 text-cyan-400 shrink-0" />
+                        <span className="text-sm text-white truncate flex-1">{file.name}</span>
+
+                        {busy && (
+                            <span className="text-xs text-white/60 whitespace-nowrap">
+                                {uploadProgress}%
+                            </span>
                         )}
-                    </Button>
-                </>
+
+                        <button
+                            onClick={handleRemoveFile}
+                            className="text-white/50 hover:text-white"
+                            disabled={busy}
+                            aria-label="Remove file"
+                        >
+                            <X className="w-4 h-4" />
+                        </button>
+
+                        <Button
+                            size="sm"
+                            onClick={handleUploadAndAnalyze}
+                            disabled={busy}
+                            className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700"
+                        >
+                            {busy ? (
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                                "Analyze"
+                            )}
+                        </Button>
+                    </>
+                )}
+            </div>
+
+            {busy && (
+                <div className="mt-2 h-1.5 w-full rounded-full bg-white/10">
+                    <div
+                        className="h-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-purple-400 transition-all duration-300"
+                        style={{ width: `${uploadProgress}%` }}
+                    />
+                </div>
             )}
         </div>
     );
