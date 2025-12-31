@@ -41,6 +41,12 @@ export function HookScriptSelector({
     (s) => s.id === selectedScript
   );
 
+  // Helper to get script preview (first 200 characters)
+  const getScriptPreview = (content: string) => {
+    if (content.length <= 200) return content;
+    return content.substring(0, 200) + "...";
+  };
+
   return (
     <div className="space-y-8">
       {/* Header Summary */}
@@ -183,9 +189,11 @@ export function HookScriptSelector({
             </CardHeader>
             <CardContent>
               <div className="grid gap-4">
-                {analysisResult.scriptOptions.map((script) => {
+                {analysisResult.scriptOptions.map((script, index) => {
                   const isExpanded = expandedScripts[script.id];
                   const isSelected = selectedScript === script.id;
+                  const preview = getScriptPreview(script.content);
+                  const isBestScript = index === 0;
 
                   return (
                     <div
@@ -200,25 +208,33 @@ export function HookScriptSelector({
                         onClick={() => setSelectedScript(script.id)}
                         className="w-full text-left p-4"
                       >
-                        <div className="flex items-start justify-between gap-3 mb-2">
+                        <div className="flex items-start justify-between gap-3 mb-3">
                           <div className="flex-1">
                             <div className="flex items-center gap-3 mb-2">
                               <h4 className="text-white font-semibold">
-                                Script Version {script.id.replace("opt", "")}
+                                Script {index + 1}
+                                {isBestScript && (
+                                  <span className="ml-2 text-xs bg-gradient-to-r from-purple-500 to-pink-500 px-2 py-1 rounded-full">
+                                    ⭐ BEST VIRAL
+                                  </span>
+                                )}
                               </h4>
                               <div className="flex gap-2 text-xs">
                                 <Badge variant="outline" className="bg-white/10 text-white/70 border-white/20">
                                   {script.wordCount} words
                                 </Badge>
                                 <Badge variant="outline" className="bg-white/10 text-white/70 border-white/20">
-                                  ~{script.readTime}s read
+                                  ~{script.readTime}s
                                 </Badge>
                               </div>
                             </div>
-                            <p className="text-white/90 leading-relaxed">
-                              {isExpanded
-                                ? script.content
-                                : `${script.content.slice(0, 150)}...`}
+                            {(script as any).approach && (
+                              <p className="text-cyan-300 text-sm mb-3 italic">
+                                {(script as any).approach}
+                              </p>
+                            )}
+                            <p className="text-white/90 leading-relaxed whitespace-pre-wrap">
+                              {isExpanded ? script.content : preview}
                             </p>
                           </div>
                           {isSelected && (
@@ -228,7 +244,7 @@ export function HookScriptSelector({
                           )}
                         </div>
                       </button>
-                      {script.content.length > 150 && (
+                      {script.content.length > 200 && (
                         <button
                           onClick={() => toggleScriptExpand(script.id)}
                           className="px-4 pb-4 text-cyan-400 hover:text-cyan-300 text-sm font-medium flex items-center gap-1"
