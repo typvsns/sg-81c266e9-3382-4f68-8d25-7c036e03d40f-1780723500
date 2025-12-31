@@ -212,13 +212,20 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
   };
 
   const handleAnalyze = async () => {
+    console.log("🔍 handleAnalyze called");
+    console.log("📊 Current state:", { url, platform, canGenerate });
+    
     const canGen = await canGenerateVideo();
+    console.log("✅ Can generate video:", canGen);
+    
     if (!canGen) {
+      console.log("❌ Cannot generate - showing upgrade prompt");
       setShowUpgradePrompt(true);
       return;
     }
 
     if (!url.trim()) {
+      console.log("❌ URL is empty");
       toast({
         title: "URL Required",
         description: "Please enter a video URL to analyze",
@@ -227,6 +234,7 @@ export function VideoUrlInput({ onAnalysisComplete }: VideoUrlInputProps) {
       return;
     }
 
+    console.log("✅ Starting analysis...");
     setIsAnalyzing(true);
     setCurrentStep(0);
 
