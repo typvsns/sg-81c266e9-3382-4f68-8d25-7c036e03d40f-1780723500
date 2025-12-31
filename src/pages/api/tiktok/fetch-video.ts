@@ -34,16 +34,60 @@ export default async function handler(
       });
     }
 
+    // Extract video URL
+    const videoUrl = data.video?.playAddr || data.video?.downloadAddr || null;
+
+    if (!videoUrl) {
+      return res.status(404).json({
+        error: "Video URL not found",
+        message: "Could not extract video URL from TikTok.",
+      });
+    }
+
+    console.log("🎬 Video URL extracted:", videoUrl);
+
+    // Transcribe the video audio
+    let transcript = null;
+    let audioDuration = data.video?.duration || null;
+
+    try {
+      console.log("🎤 Starting audio transcription...");
+      
+      // Call the transcribe-audio API
+      const transcribeResponse = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/api/transcribe-audio`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ videoUrl }),
+      });
+
+      if (transcribeResponse.ok) {
+        const transcriptionData = await transcribeResponse.json();
+        transcript = transcriptionData.transcript;
+        audioDuration = transcriptionData.duration || audioDuration;
+        console.log("✅ Audio transcription complete");
+        console.log("📝 Transcript length:", transcript?.length || 0);
+      } else {
+        console.warn("⚠️ Transcription failed, falling back to description");
+        transcript = data.desc || null;
+      }
+    } catch (transcriptionError) {
+      console.error("❌ Transcription error:", transcriptionError);
+      console.log("⚠️ Falling back to video description");
+      transcript = data.desc || null;
+    }
+
     // Extract video information from the parsed data
     return res.status(200).json({
       success: true,
-      videoUrl: data.video?.playAddr || data.video?.downloadAddr || null,
+      videoUrl,
       title: data.desc || "TikTok Video",
       author: data.author?.nickname || data.author?.unique_id || "Unknown",
       thumbnail: data.video?.cover || data.video?.dynamicCover || null,
-      duration: data.video?.duration || null,
+      duration: audioDuration,
       description: data.desc || null,
-      transcript: data.desc || null,
+      transcript,
       platform: "tiktok",
     });
   } catch (error) {
