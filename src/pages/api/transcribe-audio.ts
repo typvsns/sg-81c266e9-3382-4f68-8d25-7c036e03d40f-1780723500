@@ -21,7 +21,7 @@ export default async function handler(
   }
 
   const tempDir = path.join(process.cwd(), "temp");
-  let videoPath: string | null = null;
+  const videoPath: string | null = null;
   let audioPath: string | null = null;
 
   try {
@@ -73,23 +73,18 @@ export default async function handler(
 
     const videoResponse = await axios({
       method: "GET",
-      url: encodeURI(videoUrl),
-      responseType: "stream",
+      url: videoUrl,
       headers,
-      maxRedirects: 5,
-      timeout: 30000, // 30 second timeout
+      responseType: "arraybuffer",
+      timeout: 60000, // 60 second timeout
     });
 
     console.log("✅ Video download started, status:", videoResponse.status);
+    console.log("📦 Video size:", videoResponse.data.length);
 
-    // Save video to file
-    const writer = fs.createWriteStream(videoPath);
-    videoResponse.data.pipe(writer);
-
-    await new Promise((resolve, reject) => {
-      writer.on("finish", () => resolve(null));
-      writer.on("error", reject);
-    });
+    // Save to temp file
+    const videoPath = path.join(tempDir, `video_${Date.now()}.mp4`);
+    fs.writeFileSync(videoPath, videoResponse.data);
 
     console.log("✅ Video downloaded successfully");
     console.log("📊 Video file size:", fs.statSync(videoPath).size, "bytes");
