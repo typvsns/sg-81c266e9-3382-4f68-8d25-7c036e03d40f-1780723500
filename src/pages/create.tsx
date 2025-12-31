@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { VideoAnalysisResult, VideoGenerationRequest, Scene, StyleOptions } from "@/types";
+import { VideoUpload } from "@/components/VideoUpload";
 
 export default function Create() {
   const router = useRouter();
@@ -222,6 +223,13 @@ export default function Create() {
                 </p>
               </div>
               <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
+              
+              <div className="mt-8">
+                <div className="text-center mb-6">
+                  <p className="text-white/50 text-sm uppercase tracking-wide">— OR —</p>
+                </div>
+                <VideoUpload onAnalysisComplete={handleAnalysisComplete} />
+              </div>
             </div>
           )}
 

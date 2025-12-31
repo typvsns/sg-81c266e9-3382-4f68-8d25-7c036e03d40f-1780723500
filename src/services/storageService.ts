@@ -87,3 +87,46 @@ export function getPublicUrl(path: string, bucket: string = "general"): string {
   const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return data.publicUrl;
 }
+
+/**
+ * Upload a video file to Supabase Storage under videos/{username}/
+ */
+export async function uploadVideoFile(
+  file: File,
+  username: string,
+  bucket: string = "general"
+): Promise<{ url: string | null; error: Error | null }> {
+  try {
+    // Generate unique filename with timestamp
+    const timestamp = Date.now();
+    const fileExtension = file.name.split(".").pop() || "mp4";
+    const filename = `${timestamp}_${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+    const path = `videos/${username}/${filename}`;
+
+    console.log("📤 Uploading video to:", path);
+
+    const { data, error } = await supabase.storage
+      .from(bucket)
+      .upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+      });
+
+    if (error) {
+      console.error("Storage upload error:", error);
+      return { url: null, error };
+    }
+
+    // Get public URL
+    const { data: publicUrlData } = supabase.storage
+      .from(bucket)
+      .getPublicUrl(data.path);
+
+    console.log("✅ Video uploaded successfully:", publicUrlData.publicUrl);
+
+    return { url: publicUrlData.publicUrl, error: null };
+  } catch (error) {
+    console.error("Storage upload exception:", error);
+    return { url: null, error: error as Error };
+  }
+}

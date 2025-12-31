@@ -20,7 +20,7 @@ type Err = {
 };
 
 function getTikTokScraper(): any {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+     
     const mod = require("@xct007/tiktok-scraper");
     return mod?.default || mod;
 }
