@@ -13,7 +13,7 @@ interface VideoUploadProps {
 const MAX_MB = 150;
 const MAX_BYTES = MAX_MB * 1024 * 1024;
 
-export default function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
+export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
     const { toast } = useToast();
     const inputRef = useRef < HTMLInputElement > (null);
 
@@ -86,7 +86,7 @@ export default function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
             const { transcript, duration } = await res.json();
             setProgress(90);
 
-            const { data: project } = await supabase
+            const { data: project, error: projectErr } = await supabase
                 .from("projects")
                 .insert({
                     user_id: user.id,
@@ -97,6 +97,10 @@ export default function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
                 })
                 .select()
                 .single();
+
+            if (projectErr || !project) {
+                throw new Error("Project creation failed");
+            }
 
             setProgress(100);
 
@@ -146,7 +150,8 @@ export default function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
                     Or upload a video instead. (Max. {MAX_MB}mb)
                     {busy && (
                         <span className="ml-2 text-white/60">
-                            {phase === "uploading" ? "Uploading" : "Analyzing"} {Math.round(progress)}%
+                            {phase === "uploading" ? "Uploading" : "Analyzing"}{" "}
+                            {Math.round(progress)}%
                         </span>
                     )}
                 </div>
@@ -181,3 +186,5 @@ export default function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
         </div>
     );
 }
+
+export default VideoUpload;
