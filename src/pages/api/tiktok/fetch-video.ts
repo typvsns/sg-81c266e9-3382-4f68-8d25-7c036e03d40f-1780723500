@@ -1,7 +1,7 @@
 // src/pages/api/tiktok/fetch-video.ts
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type FetchVideoResponse = {
+type Ok = {
     success: true;
     platform: "tiktok";
     videoUrl: string;
@@ -10,41 +10,14 @@ type FetchVideoResponse = {
     thumbnail: string | null;
     duration: number | null;
     description: string | null;
-    debug?: any;
 };
 
-type ErrorResponse = {
+type Err = {
     error: string;
     details?: string;
-    debug?: any;
+    code?: "TIKTOK_RATE_LIMITED" | "TIKTOK_BLOCKED" | "TIKTOK_FETCH_FAILED";
+    retryAfterSeconds?: number;
 };
-
-function pickVideoUrl(data: any): string | null {
-    const video = data?.video || {};
-    const candidates: Array<any> = [
-        video?.hdplay,
-        video?.play,
-        video?.playAddr,
-        video?.downloadAddr,
-        video?.download,
-        video?.playUrl,
-        video?.play_url,
-        video?.url,
-        video?.urls,
-        video?.bitrateInfo?.[0]?.PlayAddr?.UrlList?.[0],
-        video?.bitrateInfo?.[0]?.PlayAddr?.UrlList?.[1],
-        video?.bitrateInfo?.[0]?.PlayAddr?.UrlList?.[2],
-    ];
-
-    for (const c of candidates) {
-        if (typeof c === "string" && c.startsWith("http")) return c;
-        if (Array.isArray(c)) {
-            const u = c.find((x) => typeof x === "string" && x.startsWith("http"));
-            if (u) return u;
-        }
-    }
-    return null;
-}
 
 function getTikTokScraper(): any {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -52,10 +25,14 @@ function getTikTokScraper(): any {
     return mod?.default || mod;
 }
 
-export default async function handler(
-    req: NextApiRequest,
-    res: NextApiResponse<FetchVideoResponse | ErrorResponse>
-) {
+function extractStatusCode(msg: string): number | null {
+    const m = msg.match(/status code (\d{3})/i);
+    if (!m) return null;
+    const n = Number(m[1]);
+    return Number.isFinite(n) ? n : null;
+}
+
+export default async function handler(req: NextApiRequest, res: NextApiResponse<Ok | Err>) {
     if (req.method !== "POST") {
         res.setHeader("Allow", "POST");
         return res.status(405).json({ error: "Method not allowed" });
@@ -65,28 +42,36 @@ export default async function handler(
 
     try {
         const { url } = req.body as { url?: string };
-
-        if (!url || typeof url !== "string") {
-            return res.status(400).json({ error: "Video URL is required" });
-        }
+        if (!url || typeof url !== "string") return res.status(400).json({ error: "Video URL is required" });
 
         const Tiktok = getTikTokScraper();
         if (typeof Tiktok !== "function") {
             return res.status(500).json({
                 error: "TikTok scraper module load failed",
+                code: "TIKTOK_FETCH_FAILED",
                 details: isProd ? undefined : "Module did not export a function.",
             });
         }
 
         const data = await Tiktok(url, { parse: true });
 
-        if (!data) {
-            return res.status(404).json({ error: "Video not found" });
+        const videoUrl =
+            data?.video?.hdplay ||
+            data?.video?.play ||
+            data?.video?.playAddr ||
+            data?.video?.downloadAddr ||
+            null;
+
+        if (!videoUrl || typeof videoUrl !== "string") {
+            return res.status(500).json({
+                error: "Could not extract video URL from TikTok",
+                code: "TIKTOK_FETCH_FAILED",
+                details: isProd ? undefined : "Scraper returned data but no playable mp4 URL fields.",
+            });
         }
 
-        const videoUrl = pickVideoUrl(data);
-
         const description = typeof data?.desc === "string" ? data.desc : null;
+
         const author =
             data?.author?.nickname ||
             data?.author?.unique_id ||
@@ -103,20 +88,6 @@ export default async function handler(
                 ? Math.round(data.video.duration)
                 : null;
 
-        if (!videoUrl) {
-            return res.status(500).json({
-                error: "Could not extract video URL from TikTok",
-                details: isProd ? undefined : "No playable URL fields found in scraper response.",
-                debug: isProd
-                    ? undefined
-                    : {
-                        topKeys: Object.keys(data || {}),
-                        videoKeys: data?.video ? Object.keys(data.video) : [],
-                        video: data?.video || null,
-                    },
-            });
-        }
-
         return res.status(200).json({
             success: true,
             platform: "tiktok",
@@ -126,12 +97,31 @@ export default async function handler(
             thumbnail,
             duration,
             description,
-            debug: isProd ? undefined : { videoKeys: data?.video ? Object.keys(data.video) : [] },
         });
     } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
+        const status = extractStatusCode(message);
+
+        if (status === 429) {
+            return res.status(429).json({
+                error: "TikTok rate limited this server IP. Use upload or try later.",
+                code: "TIKTOK_RATE_LIMITED",
+                retryAfterSeconds: 3600,
+                details: isProd ? undefined : message,
+            });
+        }
+
+        if (status === 403) {
+            return res.status(403).json({
+                error: "TikTok blocked this server IP. Use upload or a proxy API.",
+                code: "TIKTOK_BLOCKED",
+                details: isProd ? undefined : message,
+            });
+        }
+
         return res.status(500).json({
             error: "Failed to fetch TikTok video",
+            code: "TIKTOK_FETCH_FAILED",
             details: isProd ? undefined : message,
         });
     }
