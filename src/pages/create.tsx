@@ -9,22 +9,26 @@ import { ScriptEditor } from "@/components/ScriptEditor";
 import StyleCustomizer from "@/components/StyleCustomizer";
 import VideoPreview from "@/components/VideoPreview";
 import VideoGenerator from "@/components/VideoGenerator";
-import HookScriptSelector from "@/components/HookScriptSelector";
+import { HookScriptSelector } from "@/components/HookScriptSelector";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { Sparkles, Layout, LogOut, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getUserBalance, canGenerateVideo } from "@/services/tokenService";
 import type { UserBalance } from "@/types";
-import type {
-    VideoAnalysisResult,
-    Scene,
-    StyleOptions,
-} from "@/types";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { VideoAnalysisResult, VideoGenerationRequest, Scene, StyleOptions } from "@/types";
 import { VideoUpload } from "@/components/VideoUpload";
 
 export default function Create() {
     const router = useRouter();
     const { toast } = useToast();
-
     const [step, setStep] = useState(0);
     const [analysisResult, setAnalysisResult] = useState < VideoAnalysisResult | null > (null);
     const [scenes, setScenes] = useState < Scene[] > ([]);
@@ -53,16 +57,15 @@ export default function Create() {
                 enabled: true,
                 color: "#000000",
                 blur: 4,
-                offset: 2,
+                offset: 2
             },
             stroke: {
                 enabled: true,
                 color: "#000000",
-                width: 2,
-            },
-        },
+                width: 2
+            }
+        }
     });
-
     const [user, setUser] = useState < any > (null);
     const [tokenBalance, setTokenBalance] = useState < UserBalance | null > (null);
     const [loadingBalance, setLoadingBalance] = useState(false);
@@ -70,14 +73,16 @@ export default function Create() {
     useEffect(() => {
         supabase.auth.getSession().then(({ data: { session } }) => {
             setUser(session?.user ?? null);
-            if (session?.user) loadTokenBalance();
+            if (session?.user) {
+                loadTokenBalance();
+            }
         });
 
-        const {
-            data: { subscription },
-        } = supabase.auth.onAuthStateChange((_event, session) => {
+        const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
             setUser(session?.user ?? null);
-            if (session?.user) loadTokenBalance();
+            if (session?.user) {
+                loadTokenBalance();
+            }
         });
 
         return () => subscription.unsubscribe();
@@ -95,9 +100,14 @@ export default function Create() {
         }
     };
 
+    const handleSignOut = async () => {
+        await supabase.auth.signOut();
+        router.push("/auth/signin");
+    };
+
     const handleAnalysisComplete = (result: VideoAnalysisResult) => {
         setAnalysisResult(result);
-        setStyleOptions((prev) => ({
+        setStyleOptions(prev => ({
             ...prev,
             imageStyle: result.imageStyle,
             videoType: result.videoType,
@@ -122,19 +132,16 @@ export default function Create() {
                 description: selectedHook,
                 duration: 5,
                 narration: selectedHook,
-                movement: "static",
+                movement: "static"
             },
-            ...selectedScript
-                .split(". ")
-                .slice(0, 4)
-                .map((sentence, idx) => ({
-                    id: String(idx + 2),
-                    index: idx + 1,
-                    description: sentence,
-                    duration: 5,
-                    narration: sentence,
-                    movement: "static",
-                })),
+            ...selectedScript.split('. ').slice(0, 4).map((sentence, idx) => ({
+                id: String(idx + 2),
+                index: idx + 1,
+                description: sentence,
+                duration: 5,
+                narration: sentence,
+                movement: "static"
+            }))
         ];
 
         setScenes(initialScenes);
@@ -152,13 +159,21 @@ export default function Create() {
         setStep(4);
     };
 
+    const handleGenerationComplete = (url: string) => {
+        console.log("Video generated:", url);
+        toast({
+            title: "Success!",
+            description: "Your video has been generated successfully.",
+        });
+        loadTokenBalance();
+    };
+
     const handleProceedToGeneration = async () => {
         const canGenerate = await canGenerateVideo();
         if (!canGenerate) {
             toast({
                 title: "Insufficient Videos",
-                description:
-                    "You don't have enough videos remaining. Please upgrade your plan or purchase a token pack.",
+                description: "You don't have enough videos remaining. Please upgrade your plan or purchase a token pack.",
                 variant: "destructive",
             });
             router.push("/pricing");
@@ -176,7 +191,7 @@ export default function Create() {
             </Head>
 
             <div className="landing-page">
-                <div className="bg-gradient" />
+                <div className="bg-gradient"></div>
 
                 <nav className="landing-nav">
                     <Link href="/" className="logo" aria-label="Revidify home">
@@ -205,23 +220,13 @@ export default function Create() {
                                     writes a new viral script, and generates a fresh video in minutes.
                                 </p>
                             </div>
+                            <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
 
-                            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 md:p-8 border border-white/20">
-                                <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
-
-                                <div className="mt-6">
-                                    <div className="flex items-center gap-3">
-                                        <div className="h-px flex-1 bg-white/15" />
-                                        <div className="text-white/50 text-xs uppercase tracking-widest">
-                                            Or upload a video
-                                        </div>
-                                        <div className="h-px flex-1 bg-white/15" />
-                                    </div>
-
-                                    <div className="mt-4">
-                                        <VideoUpload onAnalysisComplete={handleAnalysisComplete} />
-                                    </div>
+                            <div className="mt-8">
+                                <div className="text-center mb-6">
+                                    <p className="text-white/50 text-sm uppercase tracking-wide">— OR —</p>
                                 </div>
+                                <VideoUpload onAnalysisComplete={handleAnalysisComplete} />
                             </div>
                         </div>
                     )}
