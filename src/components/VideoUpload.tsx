@@ -8,10 +8,9 @@ import type { VideoAnalysisResult } from "@/types";
 
 interface VideoUploadProps {
     onAnalysisComplete: (result: VideoAnalysisResult) => void;
-    className?: string;
 }
 
-export function VideoUpload({ onAnalysisComplete, className }: VideoUploadProps) {
+export function VideoUpload({ onAnalysisComplete }: VideoUploadProps) {
     const { toast } = useToast();
     const inputRef = useRef < HTMLInputElement | null > (null);
 
@@ -20,39 +19,34 @@ export function VideoUpload({ onAnalysisComplete, className }: VideoUploadProps)
 
     const isBusy = busy !== "idle";
 
-    const validTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"];
+    const handlePick = () => inputRef.current?.click();
 
-    const handlePickClick = () => {
-        inputRef.current?.click();
-    };
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const f = e.target.files?.[0] || null;
+        if (!f) return;
 
-    const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const selectedFile = event.target.files?.[0] || null;
-
-        if (!selectedFile) return;
-
-        if (!validTypes.includes(selectedFile.type)) {
+        const valid = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"];
+        if (!valid.includes(f.type)) {
             toast({
                 title: "Invalid file type",
                 description: "Upload MP4, MOV, AVI, or WEBM.",
                 variant: "destructive",
             });
-            event.target.value = "";
+            e.target.value = "";
             return;
         }
 
-        const maxSize = 500 * 1024 * 1024;
-        if (selectedFile.size > maxSize) {
+        if (f.size > 500 * 1024 * 1024) {
             toast({
                 title: "File too large",
-                description: "Upload a video under 500MB.",
+                description: "Max file size is 500MB.",
                 variant: "destructive",
             });
-            event.target.value = "";
+            e.target.value = "";
             return;
         }
 
-        setFile(selectedFile);
+        setFile(f);
     };
 
     const handleRemove = () => {
@@ -66,57 +60,31 @@ export function VideoUpload({ onAnalysisComplete, className }: VideoUploadProps)
         try {
             setBusy("uploading");
 
-            const { data: userResp, error: userErr } = await supabase.auth.getUser();
-            if (userErr) throw userErr;
+            const { data } = await supabase.auth.getUser();
+            if (!data.user) throw new Error("Not signed in");
 
-            const user = userResp.user;
-            if (!user) {
-                toast({
-                    title: "Sign in required",
-                    description: "Please sign in to upload videos.",
-                    variant: "destructive",
-                });
-                return;
-            }
-
-            const ownerKey = user.id;
-
-            const { url, error } = await uploadVideoFile(file, ownerKey, "general");
-            if (error || !url) {
-                const details =
-                    (error as any)?.message ||
-                    (error as any)?.error_description ||
-                    JSON.stringify(error);
-
-                toast({
-                    title: "Upload failed",
-                    description: details || "Supabase Storage rejected the upload.",
-                    variant: "destructive",
-                });
-
-                console.error("Supabase upload error object:", error);
-                return;
-            }
+            const { url, error } = await uploadVideoFile(file, data.user.id);
+            if (error || !url) throw error || new Error("Upload failed");
 
             setBusy("analyzing");
 
-            const transcribeResponse = await fetch("/api/transcribe-audio", {
+            const resp = await fetch("/api/transcribe-audio", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ videoUrl: url, platform: "upload" }),
             });
 
-            if (!transcribeResponse.ok) {
-                const errJson = await transcribeResponse.json().catch(() => null);
-                throw new Error(errJson?.details || errJson?.error || "Failed to transcribe video");
+            if (!resp.ok) {
+                const j = await resp.json().catch(() => null);
+                throw new Error(j?.details || j?.error || "Transcription failed");
             }
 
-            const { transcript, duration } = await transcribeResponse.json();
+            const { transcript, duration } = await resp.json();
 
-            const { data: project, error: projectError } = await supabase
+            const { data: project } = await supabase
                 .from("projects")
                 .insert({
-                    user_id: user.id,
+                    user_id: data.user.id,
                     title: file.name,
                     original_url: url,
                     status: "draft",
@@ -125,13 +93,11 @@ export function VideoUpload({ onAnalysisComplete, className }: VideoUploadProps)
                 .select()
                 .single();
 
-            if (projectError || !project) {
-                throw new Error(projectError?.message || "Failed to create project");
-            }
+            if (!project) throw new Error("Project creation failed");
 
-            const analysisResult: VideoAnalysisResult = {
+            onAnalysisComplete({
                 projectId: project.id,
-                originalScript: transcript || "No transcript available",
+                originalScript: transcript || "",
                 platform: "upload",
                 aspectRatio: "9:16",
                 imageStyle: "cinematic",
@@ -142,22 +108,18 @@ export function VideoUpload({ onAnalysisComplete, className }: VideoUploadProps)
                 scriptOptions: [],
                 scenes: [],
                 contentInstructions: "",
-            };
-
-            onAnalysisComplete(analysisResult);
+            });
 
             toast({
                 title: "Upload complete",
                 description: "Your video is ready.",
             });
 
-            setFile(null);
-            if (inputRef.current) inputRef.current.value = "";
-        } catch (error) {
-            console.error("Upload/analyze error:", error);
+            handleRemove();
+        } catch (err) {
             toast({
                 title: "Upload failed",
-                description: error instanceof Error ? error.message : "Upload failed",
+                description: err instanceof Error ? err.message : "Upload error",
                 variant: "destructive",
             });
         } finally {
@@ -165,87 +127,66 @@ export function VideoUpload({ onAnalysisComplete, className }: VideoUploadProps)
         }
     };
 
-    const formatSize = (bytes: number) => {
-        const mb = bytes / (1024 * 1024);
-        if (mb < 1) return `${Math.round(bytes / 1024)} KB`;
-        return `${mb.toFixed(1)} MB`;
-    };
-
     return (
-        <div className={className}>
-            <div className="flex flex-col gap-3 rounded-lg border border-white/20 bg-white/5 p-4">
-                <div className="flex items-center justify-between gap-3">
-                    <div className="text-sm text-white/80">
+        <div className="mt-4 flex items-center gap-3 rounded-lg border border-white/20 bg-white/5 px-4 py-3">
+            <input
+                ref={inputRef}
+                type="file"
+                accept="video/*"
+                className="hidden"
+                onChange={handleFileSelect}
+                disabled={isBusy}
+            />
+
+            {!file ? (
+                <>
+                    <span className="text-sm text-white/60 flex-1">
                         Or upload a video instead.
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        <input
-                            ref={inputRef}
-                            type="file"
-                            accept="video/*"
-                            className="hidden"
-                            onChange={handleFileSelect}
-                            disabled={isBusy}
-                        />
-
-                        {!file ? (
-                            <Button
-                                type="button"
-                                variant="secondary"
-                                onClick={handlePickClick}
-                                disabled={isBusy}
-                                className="bg-white/10 text-white hover:bg-white/15"
-                            >
-                                <Upload className="w-4 h-4 mr-2" />
-                                Choose file
-                            </Button>
-                        ) : (
-                            <>
-                                <Button
-                                    type="button"
-                                    onClick={handleUploadAndAnalyze}
-                                    disabled={isBusy}
-                                    className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white"
-                                >
-                                    {isBusy ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                                            {busy === "uploading" ? "Uploading" : "Analyzing"}
-                                        </>
-                                    ) : (
-                                        "Upload and analyze"
-                                    )}
-                                </Button>
-
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={handleRemove}
-                                    disabled={isBusy}
-                                    className="text-white/70 hover:text-white hover:bg-white/10"
-                                    aria-label="Remove file"
-                                >
-                                    <X className="w-4 h-4" />
-                                </Button>
-                            </>
-                        )}
-                    </div>
-                </div>
-
-                {file && (
-                    <div className="flex items-center gap-2 text-xs text-white/70">
+                    </span>
+                    <Button
+                        type="button"
+                        onClick={handlePick}
+                        disabled={isBusy}
+                        className="bg-white/10 text-white hover:bg-white/20"
+                    >
+                        <Upload className="w-4 h-4 mr-2" />
+                        Upload video
+                    </Button>
+                </>
+            ) : (
+                <>
+                    <div className="flex items-center gap-2 flex-1 text-sm text-white/80 truncate">
                         <FileIcon className="w-4 h-4 text-cyan-300" />
-                        <div className="truncate">
-                            {file.name} ({formatSize(file.size)})
-                        </div>
+                        {file.name}
                     </div>
-                )}
 
-                <div className="text-xs text-white/50">
-                    MP4, MOV, AVI, or WEBM. Max 500MB.
-                </div>
-            </div>
+                    <Button
+                        type="button"
+                        onClick={handleUploadAndAnalyze}
+                        disabled={isBusy}
+                        className="bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-700 hover:to-cyan-700 text-white"
+                    >
+                        {isBusy ? (
+                            <>
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                {busy === "uploading" ? "Uploading" : "Analyzing"}
+                            </>
+                        ) : (
+                            "Upload & Analyze"
+                        )}
+                    </Button>
+
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={handleRemove}
+                        disabled={isBusy}
+                        className="text-white/70 hover:text-white hover:bg-white/10"
+                    >
+                        <X className="w-4 h-4" />
+                    </Button>
+                </>
+            )}
         </div>
     );
 }
