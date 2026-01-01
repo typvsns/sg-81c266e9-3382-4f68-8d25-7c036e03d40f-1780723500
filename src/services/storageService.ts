@@ -1,65 +1,62 @@
-import { getSupabaseEnv } from "@/integrations/supabase/client";
+// src/services/StorageService.ts
+import { supabase } from "@/integrations/supabase/client";
 
-type UploadResult = {
-    bucket: string;
-    path: string;
-    publicUrl?: string;
+export type StorageUploadResult = {
+    url: string | null;
+    path: string | null;
+    error: Error | null;
 };
 
-function sanitizeFilename(name: string) {
-    return name.replace(/[^\w.\-]+/g, "_");
-}
+function buildSafeFilename(originalName: string) {
+    const ext = originalName.includes(".") ? originalName.split(".").pop() : "";
+    const base = originalName.replace(/\.[^/.]+$/, "");
+    const safeBase = base
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/(^-|-$)+/g, "")
+        .slice(0, 60);
 
-function makeObjectPath(originalName: string) {
-    const safe = sanitizeFilename(originalName || "upload.bin");
-    const stamp = new Date().toISOString().replace(/[:.]/g, "");
-    const rand = Math.random().toString(36).slice(2, 10);
-    return `uploads/${stamp}_${rand}_${safe}`;
-}
-
-export function getPublicUrl(bucket: string, path: string) {
-    const { SUPABASE_URL } = getSupabaseEnv();
-    return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
+    const safeExt = (ext || "mp4").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    return { safeBase: safeBase || "video", safeExt };
 }
 
 export async function uploadVideoToSupabaseStorage(
-    bucket: string,
     file: File,
-    onProgress?: (pct: number) => void
-): Promise<UploadResult> {
-    const { SUPABASE_URL, SUPABASE_ANON_KEY } = getSupabaseEnv();
+    bucket: string,
+    userFolder: string
+): Promise<StorageUploadResult> {
+    try {
+        if (!file) return { url: null, path: null, error: new Error("No file provided") };
+        if (!bucket) return { url: null, path: null, error: new Error("No bucket provided") };
+        if (!userFolder) return { url: null, path: null, error: new Error("No user folder provided") };
 
-    const path = makeObjectPath(file.name);
-    const url = `${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`;
+        const { safeBase, safeExt } = buildSafeFilename(file.name);
+        const unique = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const path = `${userFolder}/${safeBase}-${unique}.${safeExt}`;
 
-    await new Promise < void> ((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", url, true);
+        const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, {
+            upsert: false,
+            contentType: file.type || undefined,
+            cacheControl: "3600",
+        });
 
-        xhr.setRequestHeader("Authorization", `Bearer ${SUPABASE_ANON_KEY}`);
-        xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
-        xhr.setRequestHeader("x-upsert", "true");
-        if (file.type) xhr.setRequestHeader("Content-Type", file.type);
+        if (uploadError) return { url: null, path: null, error: uploadError };
 
-        xhr.upload.onprogress = (e) => {
-            if (!onProgress) return;
-            if (!e.lengthComputable) return;
-            const pct = Math.round((e.loaded / e.total) * 100);
-            onProgress(Math.max(0, Math.min(100, pct)));
-        };
+        const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+        const url = data?.publicUrl || null;
 
-        xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) resolve();
-            else reject(new Error(`Upload failed (${xhr.status}): ${xhr.responseText || "No body"}`));
-        };
+        return { url, path, error: null };
+    } catch (e) {
+        const err = e instanceof Error ? e : new Error("Upload failed");
+        return { url: null, path: null, error: err };
+    }
+}
 
-        xhr.onerror = () => reject(new Error("Upload failed (network error)."));
-        xhr.send(file);
-    });
-
-    return {
-        bucket,
-        path,
-        publicUrl: getPublicUrl(bucket, path),
-    };
+/*
+  Compatibility export.
+  Your uploaded VideoUpload.tsx uses uploadVideoFile.  [oai_citation:0‡videoupload.txt](sediment://file_000000007a98722f9721189753059479)
+  This keeps both names working.
+*/
+export async function uploadVideoFile(file: File, username: string) {
+    return uploadVideoToSupabaseStorage(file, "videos", username);
 }
