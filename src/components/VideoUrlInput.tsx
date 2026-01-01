@@ -290,7 +290,7 @@ export function VideoUrlInput(props: Props) {
     const instructions = props.instructions ?? localInstructions;
     const setInstructions = props.setInstructions ?? setLocalInstructions;
 
-    const bucket = props.bucket || "videos";
+    const bucket = props.bucket || "general";
 
     const effectiveUrl = useMemo(() => {
         if (activeMode === "upload") return uploadedVideoUrl || "";
