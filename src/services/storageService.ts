@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 export function getPublicUrl(path: string, bucket: string = "general"): string {
+    if (!supabase) return "";
     const { data } = supabase.storage.from(bucket).getPublicUrl(path);
     return data.publicUrl;
 }
@@ -12,6 +13,16 @@ export async function uploadVideoFile(
     onProgress?: (pct: number) => void
 ): Promise<{ url: string | null; path: string | null; error: Error | null }> {
     try {
+        if (!supabase) {
+            return {
+                url: null,
+                path: null,
+                error: new Error(
+                    "Supabase is not configured. Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY."
+                ),
+            };
+        }
+
         if (!file) return { url: null, path: null, error: new Error("No file provided") };
         if (!userId) return { url: null, path: null, error: new Error("Missing userId") };
 
