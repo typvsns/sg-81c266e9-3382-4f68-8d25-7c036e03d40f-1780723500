@@ -1,11 +1,19 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import Head from "next/head";
 import { useRouter } from "next/router";
+import Image from "next/image";
+import Link from "next/link";
+import { Check, Zap, Star, Sparkles, Crown, Building, ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import LandingNavigation from "@/components/LandingNavigation";
 
+// IMPORTANT: these are named exports in your original files
 import { VideoUrlInput } from "@/components/VideoUrlInput";
 import { HookScriptSelector } from "@/components/HookScriptSelector";
 import { ScriptEditor } from "@/components/ScriptEditor";
+
+// These are default exports in your original files
 import StyleCustomizer from "@/components/StyleCustomizer";
 import VideoPreview from "@/components/VideoPreview";
 import VideoGenerator from "@/components/VideoGenerator";
@@ -13,6 +21,9 @@ import VideoGenerator from "@/components/VideoGenerator";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { canGenerateVideo } from "@/services/tokenService";
+
+// KEEP EVERYTHING ELSE IN YOUR CURRENT create.tsx BELOW THIS LINE.
+// Do not remove your extra create settings.
 
 export default function CreatePage() {
     const router = useRouter();
