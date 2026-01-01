@@ -1,40 +1,65 @@
-import { supabase } from "@/integrations/supabase/client";
+// src/services/StorageService.ts
+import { getSupabasePublicClient } from "@/integrations/supabase/client";
 
-export type UploadProgressCallback = (pct: number) => void;
+export type UploadResult = {
+    path: string;
+    publicUrl: string;
+};
+
+function safeExtFromType(type: string) {
+    if (type === "video/mp4") return "mp4";
+    if (type === "video/quicktime") return "mov";
+    if (type === "video/webm") return "webm";
+    return "mp4";
+}
 
 export async function uploadVideoToSupabaseStorage(args: {
-    file: File;
     bucket: string;
+    file: File;
     folder?: string;
-    onProgress?: UploadProgressCallback;
-}): Promise<{ path: string; publicUrl: string }> {
-    const { file, bucket, folder = "uploads", onProgress } = args;
+    fileName?: string;
+    upsert?: boolean;
+}): Promise<UploadResult> {
+    const supabase = getSupabasePublicClient();
 
-    // Supabase JS upload does not expose progress events.
-    // We still support a callback so the UI can show activity.
-    onProgress?.(5);
+    const { bucket, file } = args;
+    const folder = (args.folder ?? "uploads").replace(/^\/+|\/+$/g, "");
+    const upsert = args.upsert ?? false;
 
-    const safeName = file.name.replace(/[^\w.\-]+/g, "_");
-    const filePath = `${folder}/${Date.now()}_${safeName}`;
+    const ext = safeExtFromType(file.type);
+    const baseName =
+        (args.fileName ?? `${crypto.randomUUID?.() ?? String(Date.now())}.${ext}`)
+            .replace(/[^\w.\-]/g, "_");
 
-    const { data, error } = await supabase.storage
+    const path = `${folder}/${baseName}`;
+
+    const { error } = await supabase.storage
         .from(bucket)
-        .upload(filePath, file, { upsert: true });
+        .upload(path, file, {
+            upsert,
+            contentType: file.type || "video/mp4",
+            cacheControl: "3600",
+        });
 
-    if (error || !data?.path) {
-        throw new Error(error?.message || "Upload failed.");
-    }
+    if (error) throw new Error(error.message);
 
-    onProgress?.(90);
+    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    const publicUrl = data?.publicUrl || "";
 
-    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(data.path);
-    const publicUrl = pub?.publicUrl;
+    return { path, publicUrl };
+}
 
-    if (!publicUrl) {
-        throw new Error("Could not create a public URL for the uploaded file.");
-    }
+export async function removeFromSupabaseStorage(args: {
+    bucket: string;
+    paths: string[];
+}): Promise<void> {
+    const supabase = getSupabasePublicClient();
+    const { error } = await supabase.storage.from(args.bucket).remove(args.paths);
+    if (error) throw new Error(error.message);
+}
 
-    onProgress?.(100);
-
-    return { path: data.path, publicUrl };
+export function getSupabasePublicUrl(args: { bucket: string; path: string }) {
+    const supabase = getSupabasePublicClient();
+    const { data } = supabase.storage.from(args.bucket).getPublicUrl(args.path);
+    return data?.publicUrl || "";
 }
