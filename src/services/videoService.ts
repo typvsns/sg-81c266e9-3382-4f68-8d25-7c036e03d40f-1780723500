@@ -1,17 +1,7 @@
 // src/services/videoService.ts
-import type { Scene, StyleOptions, VideoAnalysisResult } from "@/types";
+import type { Scene, VideoAnalysisResult } from "@/types";
 
-type GenerateVideoArgs = {
-    analysis: VideoAnalysisResult;
-    styleOptions: StyleOptions;
-    scriptOverride?: string;
-};
-
-type GenerateVideoResponse = {
-    scenes: Scene[];
-};
-
-async function postJson<T>(url: string, body: unknown): Promise<T> {
+async function postJSON<T>(url: string, body: unknown): Promise<T> {
     const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -19,30 +9,39 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     });
 
     if (!res.ok) {
-        const txt = await res.text().catch(() => "");
-        throw new Error(txt || `Request failed: ${res.status}`);
+        const text = await res.text().catch(() => "");
+        throw new Error(text || `Request failed: ${res.status}`);
     }
 
     return (await res.json()) as T;
 }
 
-export async function generateVideo(args: GenerateVideoArgs): Promise<GenerateVideoResponse> {
-    // You can wire this to your real API route later.
-    // For now, keep the contract stable so the UI compiles.
-    return await postJson < GenerateVideoResponse > ("/api/video/generate", args);
-}
-
-export async function regenerateScene(args: {
+export async function generateVideo(payload: {
     analysis: VideoAnalysisResult;
-    styleOptions: StyleOptions;
-    sceneId: string;
-}): Promise<{ scene: Scene }> {
-    return await postJson < { scene: Scene } > ("/api/video/regenerate-scene", args);
+    scenes: Scene[];
+    script: string;
+    aspectRatio: string;
+    imageStyle?: string;
+    videoType?: string;
+    tone?: string;
+}): Promise<{ videoUrl?: string; scenes?: Scene[]; jobId?: string }> {
+    return postJSON("/api/video/generate", payload);
 }
 
-export async function updateSceneScript(args: {
+export async function regenerateScene(payload: {
+    projectId: string;
     sceneId: string;
     script: string;
-}): Promise<{ ok: true }> {
-    return await postJson < { ok: true } > ("/api/video/update-scene-script", args);
+    imageStyle?: string;
+    aspectRatio?: string;
+}): Promise<{ scene?: Scene }> {
+    return postJSON("/api/video/regenerate-scene", payload);
+}
+
+export async function updateSceneScript(payload: {
+    projectId: string;
+    sceneId: string;
+    script: string;
+}): Promise<{ ok: boolean }> {
+    return postJSON("/api/video/update-scene-script", payload);
 }
