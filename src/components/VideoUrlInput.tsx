@@ -32,7 +32,6 @@ import {
 
 import VideoUpload from "@/components/VideoUpload";
 import { analyzeScriptFromVideoUrl } from "@/services/analyze-script";
-import { fetchVideoDetails } from "@/services/fetch-video";
 
 type AnalysisResult = {
     transcript?: string;
@@ -165,20 +164,11 @@ export function VideoUrlInput({ onAnalysisComplete, bucket = "videos" }: Props) 
         []
     );
 
-    const onUploaded = (args: { publicUrl: string; storagePath: string }) => {
-        setUploadedVideoUrl(args.publicUrl);
-        setStatus("ready");
-        setErrorMsg(null);
-        toast({ title: "Upload complete", description: "Video uploaded and ready to analyze." });
-    };
-
     const analyze = async () => {
         setLoading(true);
         setErrorMsg(null);
 
         try {
-            await fetchVideoDetails({ url: effectiveUrl, platform: platformLabel });
-
             const result = await analyzeScriptFromVideoUrl({
                 url: effectiveUrl,
                 platform: platformLabel,
@@ -297,7 +287,10 @@ export function VideoUrlInput({ onAnalysisComplete, bucket = "videos" }: Props) 
                                     folder="uploads"
                                     onUploaded={(args) => {
                                         setActiveMode("upload");
-                                        onUploaded(args);
+                                        setUploadedVideoUrl(args.publicUrl);
+                                        setStatus("ready");
+                                        setErrorMsg(null);
+                                        toast({ title: "Upload complete", description: "Video uploaded and ready to analyze." });
                                     }}
                                     label="Choose File"
                                 />
@@ -490,9 +483,7 @@ export function VideoUrlInput({ onAnalysisComplete, bucket = "videos" }: Props) 
                                 ) : null}
                             </div>
 
-                            <div className="text-xs text-white/40">
-                                Mode: {activeMode === "url" ? "URL" : "Upload"}
-                            </div>
+                            <div className="text-xs text-white/40">Mode: {activeMode === "url" ? "URL" : "Upload"}</div>
                         </div>
                     </div>
                 </div>
