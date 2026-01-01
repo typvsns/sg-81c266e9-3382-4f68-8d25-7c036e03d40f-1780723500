@@ -1,6 +1,7 @@
 // src/components/VideoUrlInput.tsx
 import React, { useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
+import { YouTubeIcon, InstagramIcon, TikTokIcon } from "@alexfrih/social-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,7 +69,7 @@ type Props = {
 type PlatformOption = {
     id: string;
     label: string;
-    icon: string;
+    icon: React.ReactNode;
 };
 
 type AspectOption = {
@@ -91,10 +92,26 @@ type ChipOption = {
 };
 
 const PLATFORM_OPTIONS: PlatformOption[] = [
-    { id: "youtube", label: "YouTube", icon: "YouTubeIcon size={28} color="#FF0000"" },
-    { id: "instagram", label: "Instagram", icon: "InstagramIcon size={28} color="#E1306C"" },
-    { id: "tiktok", label: "TikTok", icon: "TikTokIcon size={32} color="#000"" },
-    { id: "youtube_shorts", label: "YouTube Shorts", icon: "YouTubeIcon size={28} color="#FF0000"" },
+    {
+        id: "youtube",
+        label: "YouTube",
+        icon: <YouTubeIcon size={28} color="#FF0000" /> // Red
+    },
+    {
+        id: "instagram",
+        label: "Instagram",
+        icon: <InstagramIcon size={28} color="#E1306C" /> // Pink
+    },
+    {
+        id: "tiktok",
+        label: "TikTok",
+        icon: <TikTokIcon size={28} color="#FFFFFF" /> // White
+    },
+    {
+        id: "youtube_shorts",
+        label: "YouTube Shorts",
+        icon: <YouTubeIcon size={28} color="#FF0000" /> // Red
+    },
 ];
 
 const ASPECT_OPTIONS: AspectOption[] = [
@@ -422,7 +439,7 @@ export function VideoUrlInput(props: Props) {
                                                 : "border-white/10 bg-white/5 hover:bg-white/10",
                                         ].join(" ")}
                                     >
-                                        <Icon icon={p.icon} width={20} height={20} />
+                                        {p.icon}
                                         <span className="text-white/90">{p.label}</span>
                                     </button>
                                 );
