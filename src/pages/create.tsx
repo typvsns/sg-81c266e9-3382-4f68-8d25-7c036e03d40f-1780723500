@@ -1,58 +1,30 @@
+// src/pages/create.tsx
 import React, { useState } from "react";
-import Head from "next/head";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { VideoUrlInput, CreateInputPayload } from "@/components/VideoUrlInput";
 import LandingNavigation from "@/components/LandingNavigation";
+import VideoUrlInput from "@/components/VideoUrlInput";
+import type { VideoAnalysisResult } from "@/types";
 
 export default function CreatePage() {
-    const [payload, setPayload] = useState < CreateInputPayload | null > (null);
+    const [analysis, setAnalysis] = useState < VideoAnalysisResult | null > (null);
 
     return (
-        <>
-            <Head>
-                <title>Create</title>
-            </Head>
+        <div className="min-h-screen">
+            <LandingNavigation />
 
-            <div className="min-h-screen bg-background">
-                <LandingNavigation />
+            <main className="mx-auto w-full max-w-6xl px-4 py-6">
+                <VideoUrlInput onAnalysisComplete={(data) => setAnalysis(data)} />
 
-                <main className="mx-auto w-full max-w-5xl px-4 py-8">
-                    <div className="space-y-6">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Create</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <VideoUrlInput
-                                    bucket="videos"
-                                    onSubmit={(p) => setPayload(p)}
-                                />
-                            </CardContent>
-                        </Card>
-
-                        {payload ? (
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle>Current selection</CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-2 text-sm">
-                                    <div>Source type: {payload.sourceType}</div>
-                                    <div>Platform: {payload.platform}</div>
-                                    <div>Style: {payload.stylePreset}</div>
-                                    <div className="break-all">URL: {payload.url}</div>
-
-                                    <Alert>
-                                        <AlertDescription>
-                                            If images were missing before, this version does not rely on public PNG or SVG files.
-                                        </AlertDescription>
-                                    </Alert>
-                                </CardContent>
-                            </Card>
-                        ) : null}
+                {/* Your Create page “extra options” UI lives inside VideoUrlInput and whatever it renders after analysis.
+            This wrapper restores the unified header and prevents Create from looking like a standalone blank page. */}
+                {analysis ? (
+                    <div className="mt-6">
+                        {/* If you had additional Create controls here before, reinsert that component here.
+                Example:
+                <CreateFlow analysis={analysis} />
+            */}
                     </div>
-                </main>
-            </div>
-        </>
+                ) : null}
+            </main>
+        </div>
     );
 }
