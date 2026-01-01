@@ -1,344 +1,167 @@
 // src/pages/create.tsx
-import React, { useEffect, useState } from 'react';
+import { useState, useEffect } from "react";
+import Head from "next/head";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/router";
+
 import LandingNavigation from "@/components/LandingNavigation";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { VideoUrlInput } from "@/components/VideoUrlInput";
 import { HookScriptSelector } from "@/components/HookScriptSelector";
 import { ScriptEditor } from "@/components/ScriptEditor";
+
 import StyleCustomizer from "@/components/StyleCustomizer";
 import VideoPreview from "@/components/VideoPreview";
 import VideoGenerator from "@/components/VideoGenerator";
+
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { canGenerateVideo } from "@/services/tokenService";
+import { getUserBalance, canGenerateVideo } from "@/services/tokenService";
+
+import type { UserBalance } from "@/types";
 import type { VideoAnalysisResult, Scene, StyleOptions } from "@/types";
-import { generateVideo, regenerateScene, updateSceneScript } from "@/services/videoService";
-import { cn } from "@/lib/utils";
 
 export default function CreatePage() {
+    const router = useRouter();
     const { toast } = useToast();
-    const [activeTab, setActiveTab] = useState("upload");
-    const [analysisResult, setAnalysisResult] = useState < VideoAnalysisResult | null > (null);
-    const [selectedHook, setSelectedHook] = useState < string | null > (null);
-    const [selectedScript, setSelectedScript] = useState < string > ("");
-    const [customScript, setCustomScript] = useState < string > ("");
+
+    const [videoUrl, setVideoUrl] = useState("");
+    const [analysis, setAnalysis] = useState < VideoAnalysisResult | null > (null);
+    const [scenes, setScenes] = useState < Scene[] > ([]);
     const [styleOptions, setStyleOptions] = useState < StyleOptions > ({
-        imageStyle: "cinematic",
-        videoType: "faceless",
-        tone: "casual",
         aspectRatio: "9:16",
-        targetDuration: 60,
-        musicStyle: "upbeat",
-        voiceStyle: "natural",
-        captions: true,
-        transitionStyle: "smooth"
+        aesthetic: "cinematic",
+        videoType: "fun-facts",
+        tone: "friendly",
+        duration: 60,
     });
-    const [isGenerating, setIsGenerating] = useState(false);
-    const [generatedScenes, setGeneratedScenes] = useState < Scene[] > ([]);
-    const [finalVideoUrl, setFinalVideoUrl] = useState < string | null > (null);
-    const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [authLoading, setAuthLoading] = useState(true);
+
+    const [balance, setBalance] = useState < UserBalance | null > (null);
+    const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        const checkAuth = async () => {
-            setAuthLoading(true);
-            const { data } = await supabase.auth.getSession();
-            setIsAuthenticated(!!data.session);
+        const loadBalance = async () => {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return;
 
-            const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-                setIsAuthenticated(!!session);
-            });
-
-            setAuthLoading(false);
-            return () => {
-                authListener.subscription.unsubscribe();
-            };
+            const userBalance = await getUserBalance(user.id);
+            setBalance(userBalance);
         };
 
-        checkAuth();
+        loadBalance();
     }, []);
 
-    const handleAnalysisComplete = async (result: VideoAnalysisResult) => {
-        const canGen = await canGenerateVideo();
-        if (!canGen) {
+    const handleAnalyze = async () => {
+        if (!videoUrl) {
             toast({
-                title: "Upgrade Required",
-                description: "You need more credits to generate videos. Please upgrade your plan.",
+                title: "Missing video",
+                description: "Please paste a video URL or upload a file.",
                 variant: "destructive",
             });
             return;
         }
 
-        setAnalysisResult(result);
-        setActiveTab("scripts");
-
-        const defaultHook = result.hookOptions?.[0] || "";
-        const defaultScript = result.scriptOptions?.[0]?.content || "";
-
-        setSelectedHook(defaultHook);
-        setSelectedScript(defaultScript);
-        setCustomScript(defaultScript);
-
-        toast({
-            title: "Analysis Complete",
-            description: "Video has been analyzed. You can now customize your script.",
-        });
-    };
-
-    const handleHookSelect = (hook: string) => {
-        setSelectedHook(hook);
-        if (selectedScript) {
-            setCustomScript(`${hook}\n\n${selectedScript}`);
-        }
-    };
-
-    const handleScriptSelect = (script: string) => {
-        setSelectedScript(script);
-        if (selectedHook) {
-            setCustomScript(`${selectedHook}\n\n${script}`);
-        } else {
-            setCustomScript(script);
-        }
-    };
-
-    const handleScriptChange = (newScript: string) => {
-        setCustomScript(newScript);
-    };
-
-    const handleStyleUpdate = (newOptions: Partial<StyleOptions>) => {
-        setStyleOptions(prev => ({ ...prev, ...newOptions }));
-
-        if (analysisResult) {
-            setAnalysisResult(prev => prev ? { ...prev, ...newOptions } as VideoAnalysisResult : null);
-        }
-    };
-
-    const handleGenerate = async () => {
-        if (!analysisResult || !customScript) {
+        if (!balance || !canGenerateVideo(balance)) {
             toast({
-                title: "Missing Information",
-                description: "Please complete video analysis and script selection first.",
+                title: "Insufficient tokens",
+                description: "You do not have enough tokens to generate a video.",
                 variant: "destructive",
             });
             return;
         }
 
-        setIsGenerating(true);
-        setFinalVideoUrl(null);
-
+        setLoading(true);
         try {
-            const response = await generateVideo({
-                analysis: analysisResult,
-                scenes: analysisResult.scenes || [],
-                script: customScript,
-                aspectRatio: styleOptions.aspectRatio,
-                imageStyle: styleOptions.imageStyle,
-                videoType: styleOptions.videoType,
-                tone: styleOptions.tone,
+            const response = await fetch("/api/analyze-video", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    videoUrl,
+                    styleOptions,
+                }),
             });
 
-            if (response.scenes) {
-                setGeneratedScenes(response.scenes);
-            }
-
-            if (response.videoUrl) {
-                setFinalVideoUrl(response.videoUrl);
-                setActiveTab("preview");
-                toast({
-                    title: "Video Generated",
-                    description: "Your video has been generated successfully.",
-                });
-            } else {
-                setActiveTab("preview");
-                toast({
-                    title: "Generation Started",
-                    description: "Your video generation job has started. Preview will appear when ready.",
-                });
-            }
-        } catch (error: any) {
+            const result = await response.json();
+            setAnalysis(result.analysis);
+            setScenes(result.scenes);
+        } catch (err) {
             toast({
-                title: "Generation Failed",
-                description: error?.message || "Failed to generate video. Please try again.",
+                title: "Analysis failed",
+                description: "Something went wrong analyzing the video.",
                 variant: "destructive",
             });
         } finally {
-            setIsGenerating(false);
+            setLoading(false);
         }
     };
-
-    const handleRegenerateScene = async (sceneId: string) => {
-        if (!analysisResult) return;
-
-        try {
-            const response = await regenerateScene({
-                projectId: analysisResult.projectId,
-                sceneId,
-                script: customScript,
-                imageStyle: styleOptions.imageStyle,
-                aspectRatio: styleOptions.aspectRatio,
-            });
-
-            if (response.scene) {
-                setGeneratedScenes(prev =>
-                    prev.map(s => (s.id === sceneId ? response.scene! : s))
-                );
-
-                toast({
-                    title: "Scene Regenerated",
-                    description: "The selected scene has been regenerated.",
-                });
-            }
-        } catch (error: any) {
-            toast({
-                title: "Regeneration Failed",
-                description: error?.message || "Failed to regenerate scene.",
-                variant: "destructive",
-            });
-        }
-    };
-
-    const handleUpdateSceneScript = async (sceneId: string, newScript: string) => {
-        if (!analysisResult) return;
-
-        try {
-            await updateSceneScript({
-                projectId: analysisResult.projectId,
-                sceneId,
-                script: newScript,
-            });
-
-            setGeneratedScenes(prev =>
-                prev.map(s => (s.id === sceneId ? { ...s, script: newScript } : s))
-            );
-
-            toast({
-                title: "Scene Updated",
-                description: "Scene script updated successfully.",
-            });
-        } catch (error: any) {
-            toast({
-                title: "Update Failed",
-                description: error?.message || "Failed to update scene script.",
-                variant: "destructive",
-            });
-        }
-    };
-
-    if (authLoading) {
-        return (
-            <div className="min-h-screen bg-gradient-to-br from-background to-muted flex items-center justify-center">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-                    <p className="text-muted-foreground">Loading...</p>
-                </div>
-            </div>
-        );
-    }
-
-    if (!isAuthenticated) {
-        return (
-            <div className="min-h-screen bg-gradient-to-br from-background to-muted">
-                <LandingNavigation />
-                <div className="container mx-auto px-4 py-16">
-                    <Card className="max-w-md mx-auto">
-                        <CardHeader>
-                            <CardTitle>Sign In Required</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <Alert>
-                                <AlertDescription>
-                                    Please sign in to create videos.
-                                </AlertDescription>
-                            </Alert>
-                            <Button
-                                className="w-full"
-                                onClick={() => (window.location.href = "/auth")}
-                            >
-                                Sign In
-                            </Button>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-        );
-    }
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-background to-muted">
+        <>
+            <Head>
+                <title>Create Video | Softgen</title>
+            </Head>
+
             <LandingNavigation />
 
-            <div className="container mx-auto px-4 py-8">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold mb-2">Create Your Video</h1>
-                    <p className="text-muted-foreground">
-                        Upload a video or paste a URL to generate an AI-powered faceless video.
+            <main className="relative min-h-screen bg-gradient-to-br from-purple-950 via-purple-900 to-indigo-900 text-white">
+                <div className="mx-auto max-w-7xl px-6 py-12">
+
+                    <h1 className="text-4xl font-bold mb-2">Create Your Video</h1>
+                    <p className="text-purple-200 mb-8">
+                        Paste a YouTube, Instagram, or TikTok URL. Our AI analyzes the content,
+                        writes a new viral script, and generates a fresh video in minutes.
                     </p>
-                </div>
 
-                <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-                    <TabsList className="grid w-full grid-cols-5">
-                        <TabsTrigger value="upload" disabled={isGenerating}>1. Upload/URL</TabsTrigger>
-                        <TabsTrigger value="scripts" disabled={!analysisResult || isGenerating}>2. Scripts</TabsTrigger>
-                        <TabsTrigger value="edit" disabled={!analysisResult || isGenerating}>3. Edit</TabsTrigger>
-                        <TabsTrigger value="style" disabled={!analysisResult || isGenerating}>4. Style</TabsTrigger>
-                        <TabsTrigger value="preview" disabled={!analysisResult}>5. Generate</TabsTrigger>
-                    </TabsList>
+                    <div className="space-y-8">
 
-                    <TabsContent value="upload" className="space-y-6">
-                        <VideoUrlInput onAnalysisComplete={handleAnalysisComplete} />
-                    </TabsContent>
+                        <VideoUrlInput
+                            value={videoUrl}
+                            onChange={setVideoUrl}
+                        />
 
-                    <TabsContent value="scripts" className="space-y-6">
-                        {analysisResult && (
-                            <HookScriptSelector
-                                hookOptions={analysisResult.hookOptions || []}
-                                scriptOptions={analysisResult.scriptOptions || []}
-                                selectedHook={selectedHook}
-                                selectedScript={selectedScript}
-                                onHookSelect={handleHookSelect}
-                                onScriptSelect={handleScriptSelect}
+                        <StyleCustomizer
+                            value={styleOptions}
+                            onChange={setStyleOptions}
+                        />
+
+                        <HookScriptSelector
+                            scenes={scenes}
+                            setScenes={setScenes}
+                        />
+
+                        <ScriptEditor
+                            scenes={scenes}
+                            onChange={setScenes}
+                        />
+
+                        {analysis && (
+                            <VideoPreview
+                                analysis={analysis}
+                                scenes={scenes}
+                                styleOptions={styleOptions}
                             />
                         )}
-                    </TabsContent>
 
-                    <TabsContent value="edit" className="space-y-6">
-                        <ScriptEditor
-                            script={customScript}
-                            onChange={handleScriptChange}
-                        />
-                    </TabsContent>
+                        <div className="flex justify-end">
+                            <button
+                                onClick={handleAnalyze}
+                                disabled={loading}
+                                className="w-full md:w-auto rounded-lg bg-indigo-600 px-8 py-3 font-semibold hover:bg-indigo-500 disabled:opacity-50"
+                            >
+                                {loading ? "Analyzing…" : "Analyze Video & Generate Script"}
+                            </button>
+                        </div>
 
-                    <TabsContent value="style" className="space-y-6">
-                        <StyleCustomizer
-                            options={styleOptions}
-                            onUpdate={handleStyleUpdate}
-                        />
-                    </TabsContent>
-
-                    <TabsContent value="preview" className="space-y-6">
-                        <VideoGenerator
-                            isGenerating={isGenerating}
-                            onGenerate={handleGenerate}
-                            disabled={!analysisResult || !customScript}
-                        />
-
-                        {(generatedScenes.length > 0 || finalVideoUrl) && (
-                            <div className="space-y-6">
-                                <VideoPreview
-                                    scenes={generatedScenes}
-                                    videoUrl={finalVideoUrl}
-                                    aspectRatio={styleOptions.aspectRatio}
-                                    onRegenerateScene={handleRegenerateScene}
-                                    onUpdateSceneScript={handleUpdateSceneScript}
-                                />
-                            </div>
+                        {analysis && (
+                            <VideoGenerator
+                                analysis={analysis}
+                                scenes={scenes}
+                                styleOptions={styleOptions}
+                            />
                         )}
-                    </TabsContent>
-                </Tabs>
-            </div>
-        </div>
+                    </div>
+                </div>
+            </main>
+        </>
     );
 }
