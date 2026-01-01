@@ -1,4 +1,4 @@
-import { getSupabaseEnv, supabase } from "@/integrations/supabase/client";
+import { getSupabaseEnv } from "@/integrations/supabase/client";
 
 type UploadResult = {
     bucket: string;
@@ -22,18 +22,14 @@ export function getPublicUrl(bucket: string, path: string) {
     return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
 }
 
-/*
-  Uses XHR to support real upload progress (fixes “stuck at 10%” fake progress).
-  This hits Supabase Storage directly.
-*/
 export async function uploadVideoToSupabaseStorage(
     bucket: string,
     file: File,
     onProgress?: (pct: number) => void
 ): Promise<UploadResult> {
     const { SUPABASE_URL, SUPABASE_ANON_KEY } = getSupabaseEnv();
-    const path = makeObjectPath(file.name);
 
+    const path = makeObjectPath(file.name);
     const url = `${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`;
 
     await new Promise < void> ((resolve, reject) => {
@@ -54,13 +50,7 @@ export async function uploadVideoToSupabaseStorage(
 
         xhr.onload = () => {
             if (xhr.status >= 200 && xhr.status < 300) resolve();
-            else {
-                reject(
-                    new Error(
-                        `Upload failed (${xhr.status}). ${xhr.responseText || "No response body"}`
-                    )
-                );
-            }
+            else reject(new Error(`Upload failed (${xhr.status}): ${xhr.responseText || "No body"}`));
         };
 
         xhr.onerror = () => reject(new Error("Upload failed (network error)."));
@@ -72,20 +62,4 @@ export async function uploadVideoToSupabaseStorage(
         path,
         publicUrl: getPublicUrl(bucket, path),
     };
-}
-
-/* Backward compatible name used in some components */
-export async function uploadVideoFile(
-    bucket: string,
-    file: File,
-    onProgress?: (pct: number) => void
-) {
-    return uploadVideoToSupabaseStorage(bucket, file, onProgress);
-}
-
-/* Optional helper if your bucket is private */
-export async function createSignedUrl(bucket: string, path: string, expiresInSeconds = 3600) {
-    const { data, error } = await supabase.storage.from(bucket).createSignedUrl(path, expiresInSeconds);
-    if (error) throw error;
-    return data.signedUrl;
 }
