@@ -1,62 +1,40 @@
-// src/services/StorageService.ts
 import { supabase } from "@/integrations/supabase/client";
 
-export type StorageUploadResult = {
-    url: string | null;
-    path: string | null;
-    error: Error | null;
-};
+export type UploadProgressCallback = (pct: number) => void;
 
-function buildSafeFilename(originalName: string) {
-    const ext = originalName.includes(".") ? originalName.split(".").pop() : "";
-    const base = originalName.replace(/\.[^/.]+$/, "");
-    const safeBase = base
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)+/g, "")
-        .slice(0, 60);
+export async function uploadVideoToSupabaseStorage(args: {
+    file: File;
+    bucket: string;
+    folder?: string;
+    onProgress?: UploadProgressCallback;
+}): Promise<{ path: string; publicUrl: string }> {
+    const { file, bucket, folder = "uploads", onProgress } = args;
 
-    const safeExt = (ext || "mp4").toLowerCase().replace(/[^a-z0-9]+/g, "");
-    return { safeBase: safeBase || "video", safeExt };
-}
+    // Supabase JS upload does not expose progress events.
+    // We still support a callback so the UI can show activity.
+    onProgress?.(5);
 
-export async function uploadVideoToSupabaseStorage(
-    file: File,
-    bucket: string,
-    userFolder: string
-): Promise<StorageUploadResult> {
-    try {
-        if (!file) return { url: null, path: null, error: new Error("No file provided") };
-        if (!bucket) return { url: null, path: null, error: new Error("No bucket provided") };
-        if (!userFolder) return { url: null, path: null, error: new Error("No user folder provided") };
+    const safeName = file.name.replace(/[^\w.\-]+/g, "_");
+    const filePath = `${folder}/${Date.now()}_${safeName}`;
 
-        const { safeBase, safeExt } = buildSafeFilename(file.name);
-        const unique = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
-        const path = `${userFolder}/${safeBase}-${unique}.${safeExt}`;
+    const { data, error } = await supabase.storage
+        .from(bucket)
+        .upload(filePath, file, { upsert: true });
 
-        const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, {
-            upsert: false,
-            contentType: file.type || undefined,
-            cacheControl: "3600",
-        });
-
-        if (uploadError) return { url: null, path: null, error: uploadError };
-
-        const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-        const url = data?.publicUrl || null;
-
-        return { url, path, error: null };
-    } catch (e) {
-        const err = e instanceof Error ? e : new Error("Upload failed");
-        return { url: null, path: null, error: err };
+    if (error || !data?.path) {
+        throw new Error(error?.message || "Upload failed.");
     }
-}
 
-/*
-  Compatibility export.
-  Your uploaded VideoUpload.tsx uses uploadVideoFile.  [oai_citation:0‡videoupload.txt](sediment://file_000000007a98722f9721189753059479)
-  This keeps both names working.
-*/
-export async function uploadVideoFile(file: File, username: string) {
-    return uploadVideoToSupabaseStorage(file, "videos", username);
+    onProgress?.(90);
+
+    const { data: pub } = supabase.storage.from(bucket).getPublicUrl(data.path);
+    const publicUrl = pub?.publicUrl;
+
+    if (!publicUrl) {
+        throw new Error("Could not create a public URL for the uploaded file.");
+    }
+
+    onProgress?.(100);
+
+    return { path: data.path, publicUrl };
 }
