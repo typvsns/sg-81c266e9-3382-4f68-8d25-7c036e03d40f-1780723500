@@ -811,3 +811,4 @@ export function ScriptEditor({
     </>
   );
 }
+export default ScriptEditor;
