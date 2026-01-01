@@ -91,10 +91,10 @@ type ChipOption = {
 };
 
 const PLATFORM_OPTIONS: PlatformOption[] = [
-    { id: "youtube", label: "YouTube", icon: "twemoji:play-button" },
-    { id: "instagram", label: "Instagram", icon: "twemoji:camera" },
-    { id: "tiktok", label: "TikTok", icon: "twemoji:musical-note" },
-    { id: "youtube_shorts", label: "YouTube Shorts", icon: "twemoji:movie-camera" },
+    { id: "youtube", label: "YouTube", icon: "YouTubeIcon size={28} color="#FF0000"" },
+    { id: "instagram", label: "Instagram", icon: "InstagramIcon size={28} color="#E1306C"" },
+    { id: "tiktok", label: "TikTok", icon: "TikTokIcon size={32} color="#000"" },
+    { id: "youtube_shorts", label: "YouTube Shorts", icon: "YouTubeIcon size={28} color="#FF0000"" },
 ];
 
 const ASPECT_OPTIONS: AspectOption[] = [
