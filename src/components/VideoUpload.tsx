@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { uploadVideoFile } from "@/services/storageService";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase, getSupabaseConfigStatus } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,6 +19,7 @@ export function VideoUpload({ disabled, bucket = "general", onUploaded }: Props)
     const [error, setError] = useState < string > ("");
 
     const fileLabel = useMemo(() => (file ? file.name : "No file chosen"), [file]);
+    const configStatus = getSupabaseConfigStatus();
 
     async function pickFile() {
         inputRef.current?.click();
@@ -34,8 +35,18 @@ export function VideoUpload({ disabled, bucket = "general", onUploaded }: Props)
     async function doUpload() {
         setError("");
 
+        if (!configStatus.ok) {
+            setError(configStatus.message);
+            return;
+        }
+
         if (!file) {
             setError("Pick a video file first.");
+            return;
+        }
+
+        if (!supabase) {
+            setError(configStatus.message);
             return;
         }
 
@@ -49,6 +60,7 @@ export function VideoUpload({ disabled, bucket = "general", onUploaded }: Props)
                 setBusy(false);
                 return;
             }
+
             const userId = data.user?.id;
             if (!userId) {
                 setError("You are not signed in.");
@@ -85,6 +97,12 @@ export function VideoUpload({ disabled, bucket = "general", onUploaded }: Props)
 
     return (
         <div className="space-y-3">
+            {!configStatus.ok ? (
+                <Alert variant="destructive">
+                    <AlertDescription>{configStatus.message}</AlertDescription>
+                </Alert>
+            ) : null}
+
             <input
                 ref={inputRef}
                 type="file"
@@ -103,7 +121,7 @@ export function VideoUpload({ disabled, bucket = "general", onUploaded }: Props)
             <Button
                 type="button"
                 onClick={doUpload}
-                disabled={disabled || busy || !file}
+                disabled={disabled || busy || !file || !configStatus.ok}
                 className="w-full"
             >
                 {busy ? "Uploading..." : "Upload Video"}
