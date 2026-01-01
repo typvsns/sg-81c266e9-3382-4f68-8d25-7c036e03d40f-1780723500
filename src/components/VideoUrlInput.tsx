@@ -1,6 +1,6 @@
 // src/components/VideoUrlInput.tsx
 import React, { useMemo, useState } from "react";
-import Image from "next/image";
+import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,27 +11,11 @@ import {
     Loader2,
     CheckCircle2,
     AlertTriangle,
-    Youtube,
-    Instagram,
-    Sparkles,
-    Film,
-    Landmark,
-    Palette,
-    FlaskConical,
-    Lightbulb,
-    Dumbbell,
-    ClipboardList,
-    Plane,
-    Zap,
-    UtensilsCrossed,
-    GraduationCap,
-    Laugh,
-    Ghost,
-    Brain,
 } from "lucide-react";
 
 import VideoUpload from "@/components/VideoUpload";
 import { analyzeScriptFromVideoUrl } from "@/services/analyze-script";
+import { fetchVideoDetails } from "@/services/fetch-video";
 
 type AnalysisResult = {
     transcript?: string;
@@ -39,54 +23,258 @@ type AnalysisResult = {
     script?: string;
     title?: string;
     scenes?: any[];
+    imageStyle?: string;
+    videoType?: string;
+    videoTone?: string;
+    aspectRatio?: string;
+    targetDuration?: string;
+    contentInstructions?: string;
+    projectId?: string;
+    originalScript?: string;
     [key: string]: any;
 };
 
 type Props = {
     onAnalysisComplete: (result: AnalysisResult) => void;
+
+    // Optional controlled props (if you ever want Create.tsx to control these)
+    platform?: string;
+    videoUrl?: string;
+    setVideoUrl?: (v: string) => void;
+
+    uploadedVideoUrl?: string | null;
+    setUploadedVideoUrl?: (v: string | null) => void;
+
+    style?: string;
+    setStyle?: (v: string) => void;
+
+    videoType?: string;
+    setVideoType?: (v: string) => void;
+
+    tone?: string;
+    setTone?: (v: string) => void;
+
+    duration?: string;
+    setDuration?: (v: string) => void;
+
+    instructions?: string;
+    setInstructions?: (v: string) => void;
+
+    aspectRatio?: string;
+    setAspectRatio?: (v: string) => void;
+
     bucket?: string;
 };
 
-type Platform = "youtube" | "instagram" | "tiktok" | "youtube_shorts";
-type Aspect = "9:16" | "16:9" | "1:1";
+type PlatformOption = {
+    id: string;
+    label: string;
+    icon: string;
+};
 
-const TiktokIcon = ({ className }: { className?: string }) => (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
-        <path
-            fill="currentColor"
-            d="M34.2 7.7c1.8 3.2 4.6 5.3 8 5.6v7.1c-3.3.1-6.6-1-9.4-3.1v14.3c0 8-6.5 14.5-14.5 14.5S3.8 39.1 3.8 31.1 10.3 16.6 18.3 16.6c.9 0 1.7.1 2.5.2v7.7c-.8-.3-1.6-.5-2.5-.5-3.9 0-7.1 3.2-7.1 7.1s3.2 7.1 7.1 7.1 7.1-3.2 7.1-7.1V1.9h6.8c.2 2.1.6 4 2 5.8Z"
-        />
-    </svg>
-);
+type AspectOption = {
+    id: string;
+    label: string;
+    sub: string;
+};
 
-const ShortsIcon = ({ className }: { className?: string }) => (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
-        <path
-            fill="currentColor"
-            d="M19.6 9.4c2.7-1.6 6.1-1.6 8.8 0l7.5 4.4c2.7 1.6 4.4 4.5 4.4 7.6v5.2c0 3.1-1.7 6-4.4 7.6l-7.5 4.4c-2.7 1.6-6.1 1.6-8.8 0l-7.5-4.4c-2.7-1.6-4.4-4.5-4.4-7.6v-5.2c0-3.1 1.7-6 4.4-7.6l7.5-4.4Zm1.7 10.5v13.9l12-6.9-12-7Z"
-        />
-    </svg>
-);
+type VisualOption = {
+    id: string;
+    label: string;
+    sub: string;
+    previewUrl: string;
+};
 
-export function VideoUrlInput({ onAnalysisComplete, bucket = "videos" }: Props) {
+type ChipOption = {
+    id: string;
+    label: string;
+    icon: string;
+};
+
+const PLATFORM_OPTIONS: PlatformOption[] = [
+    { id: "youtube", label: "YouTube", icon: "twemoji:play-button" },
+    { id: "instagram", label: "Instagram", icon: "twemoji:camera" },
+    { id: "tiktok", label: "TikTok", icon: "twemoji:musical-note" },
+    { id: "youtube_shorts", label: "YouTube Shorts", icon: "twemoji:movie-camera" },
+];
+
+const ASPECT_OPTIONS: AspectOption[] = [
+    { id: "9:16", label: "Vertical (9:16)", sub: "TikTok, Reels" },
+    { id: "16:9", label: "Horizontal (16:9)", sub: "YouTube" },
+    { id: "1:1", label: "Square (1:1)", sub: "Instagram" },
+];
+
+const VISUAL_OPTIONS: VisualOption[] = [
+    {
+        id: "cinematic",
+        label: "Cinematic",
+        sub: "Movie quality visuals with dramatic lighting",
+        previewUrl:
+            "https://images.unsplash.com/photo-1526455590571-18256e5bb9ff?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "minimal",
+        label: "Minimal",
+        sub: "Clean, modern aesthetic with simplicity",
+        previewUrl:
+            "https://images.unsplash.com/photo-1526481280695-3c687fd643ed?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "vibrant",
+        label: "Vibrant",
+        sub: "Bold, energetic colors that pop",
+        previewUrl:
+            "https://images.unsplash.com/photo-1520975958225-88f90e6ea2f1?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "documentary",
+        label: "Documentary",
+        sub: "Authentic, realistic style like photography",
+        previewUrl:
+            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "animated",
+        label: "Animated",
+        sub: "3D rendered look with animation feel",
+        previewUrl:
+            "https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "artistic",
+        label: "Artistic",
+        sub: "Creative, expressive visuals with flair",
+        previewUrl:
+            "https://images.unsplash.com/photo-1526318472351-c75fcf070305?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "anime",
+        label: "Anime",
+        sub: "Bold lines and vibrant animation style",
+        previewUrl:
+            "https://images.unsplash.com/photo-1519638399535-1b036603ac77?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "scary",
+        label: "Scary",
+        sub: "Dark, horror inspired visuals with shadows",
+        previewUrl:
+            "https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "watercolor",
+        label: "Watercolor",
+        sub: "Soft, painted watercolor look",
+        previewUrl:
+            "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "pixel",
+        label: "Pixel Art",
+        sub: "Retro 8 bit style video game look",
+        previewUrl:
+            "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "tattoo",
+        label: "Tattoo Flash",
+        sub: "Bold traditional tattoo art with outlines",
+        previewUrl:
+            "https://images.unsplash.com/photo-1520975682031-a5c33c60d8a2?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "classic",
+        label: "Classic Movie",
+        sub: "Vintage cinema aesthetic with film grain",
+        previewUrl:
+            "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70",
+    },
+];
+
+const VIDEO_TYPE_OPTIONS: ChipOption[] = [
+    { id: "history", label: "History", icon: "twemoji:classical-building" },
+    { id: "art", label: "Art", icon: "twemoji:artist-palette" },
+    { id: "science", label: "Science", icon: "twemoji:test-tube" },
+    { id: "fun_facts", label: "Fun Facts", icon: "twemoji:light-bulb" },
+    { id: "motivational", label: "Motivational", icon: "twemoji:flexed-biceps" },
+    { id: "how_to", label: "How To", icon: "twemoji:clipboard" },
+    { id: "travel", label: "Travel", icon: "twemoji:airplane" },
+    { id: "life_hacks", label: "Life Hacks", icon: "twemoji:zap" },
+    { id: "fitness", label: "Fitness", icon: "twemoji:person-lifting-weights" },
+    { id: "fantasy", label: "Fantasy", icon: "twemoji:crystal-ball" },
+    { id: "cooking", label: "Cooking", icon: "twemoji:shallow-pan-of-food" },
+];
+
+const TONE_OPTIONS: ChipOption[] = [
+    { id: "friendly", label: "Friendly", icon: "twemoji:slightly-smiling-face" },
+    { id: "interesting", label: "Interesting", icon: "twemoji:thinking-face" },
+    { id: "formal", label: "Formal", icon: "twemoji:necktie" },
+    { id: "educational", label: "Educational", icon: "twemoji:graduation-cap" },
+    { id: "funny", label: "Funny", icon: "twemoji:face-with-tears-of-joy" },
+    { id: "inspirational", label: "Inspirational", icon: "twemoji:sparkles" },
+    { id: "scary", label: "Scary", icon: "twemoji:face-screaming-in-fear" },
+];
+
+const DURATION_OPTIONS = [
+    { id: "30", label: "30 seconds", value: "30 seconds" },
+    { id: "45", label: "45 seconds", value: "45 seconds" },
+    { id: "60", label: "1 min", value: "1 min" },
+    { id: "90", label: "1.5 mins", value: "1.5 mins" },
+    { id: "180", label: "3 mins", value: "3 mins" },
+    { id: "300", label: "5 mins (max)", value: "5 mins (max)" },
+];
+
+export function VideoUrlInput(props: Props) {
     const { toast } = useToast();
 
-    const [platform, setPlatform] = useState < Platform > ("youtube");
+    // Internal state (used when not controlled from parent)
+    const [localPlatform, setLocalPlatform] = useState < string > (props.platform || "youtube");
+    const [localVideoUrl, setLocalVideoUrl] = useState < string > (props.videoUrl || "");
+    const [localUploadedUrl, setLocalUploadedUrl] = useState < string | null > (props.uploadedVideoUrl || null);
+
     const [activeMode, setActiveMode] = useState < "url" | "upload" > ("url");
 
-    const [videoUrl, setVideoUrl] = useState("");
-    const [uploadedVideoUrl, setUploadedVideoUrl] = useState < string | null > (null);
-
-    const [aspectRatio, setAspectRatio] = useState < Aspect > ("9:16");
-    const [imageStyle, setImageStyle] = useState < string > ("cinematic");
-    const [videoType, setVideoType] = useState < string > ("fun_facts");
-    const [tone, setTone] = useState < string > ("friendly");
-    const [duration, setDuration] = useState < string > ("1min");
-    const [instructions, setInstructions] = useState < string > ("");
+    const [localAspect, setLocalAspect] = useState < string > (props.aspectRatio || "9:16");
+    const [localStyle, setLocalStyle] = useState < string > (props.style || "cinematic");
+    const [localVideoType, setLocalVideoType] = useState < string > (props.videoType || "fun_facts");
+    const [localTone, setLocalTone] = useState < string > (props.tone || "friendly");
+    const [localDuration, setLocalDuration] = useState < string > (props.duration || "1 min");
+    const [localInstructions, setLocalInstructions] = useState < string > (props.instructions || "");
 
     const [loading, setLoading] = useState(false);
     const [status, setStatus] = useState < "idle" | "ready" | "error" > ("idle");
     const [errorMsg, setErrorMsg] = useState < string | null > (null);
+
+    const platform = props.platform ?? localPlatform;
+    const setPlatform = (v: string) => {
+        setLocalPlatform(v);
+    };
+
+    const videoUrl = props.videoUrl ?? localVideoUrl;
+    const setVideoUrl = props.setVideoUrl ?? setLocalVideoUrl;
+
+    const uploadedVideoUrl = props.uploadedVideoUrl ?? localUploadedUrl;
+    const setUploadedVideoUrl = props.setUploadedVideoUrl ?? setLocalUploadedUrl;
+
+    const aspectRatio = props.aspectRatio ?? localAspect;
+    const setAspectRatio = props.setAspectRatio ?? setLocalAspect;
+
+    const style = props.style ?? localStyle;
+    const setStyle = props.setStyle ?? setLocalStyle;
+
+    const videoType = props.videoType ?? localVideoType;
+    const setVideoType = props.setVideoType ?? setLocalVideoType;
+
+    const tone = props.tone ?? localTone;
+    const setTone = props.setTone ?? setLocalTone;
+
+    const duration = props.duration ?? localDuration;
+    const setDuration = props.setDuration ?? setLocalDuration;
+
+    const instructions = props.instructions ?? localInstructions;
+    const setInstructions = props.setInstructions ?? setLocalInstructions;
+
+    const bucket = props.bucket || "videos";
 
     const effectiveUrl = useMemo(() => {
         if (activeMode === "upload") return uploadedVideoUrl || "";
@@ -97,82 +285,27 @@ export function VideoUrlInput({ onAnalysisComplete, bucket = "videos" }: Props) 
         return !!effectiveUrl && !loading;
     }, [effectiveUrl, loading]);
 
-    const platformLabel = useMemo(() => {
-        if (platform === "youtube") return "YouTube";
-        if (platform === "instagram") return "Instagram";
-        if (platform === "tiktok") return "TikTok";
-        return "YouTube Shorts";
-    }, [platform]);
-
-    const styleCards = useMemo(
-        () => [
-            { key: "cinematic", title: "Cinematic", desc: "Movie quality visuals with dramatic lighting and composition.", img: "/style-cinematic.png" },
-            { key: "minimal", title: "Minimal", desc: "Clean, modern aesthetic with elegant simplicity.", img: "/style-minimal.png" },
-            { key: "vibrant", title: "Vibrant", desc: "Bold, energetic colors that pop and grab attention.", img: "/style-vibrant.png" },
-            { key: "documentary", title: "Documentary", desc: "Authentic, realistic style like professional photography.", img: "/style-documentary.png" },
-            { key: "animated", title: "Animated", desc: "3D rendered look with Pixar quality animation style.", img: "/style-animated.png" },
-            { key: "artistic", title: "Artistic", desc: "Creative, expressive visuals with unique artistic flair.", img: "/style-artistic.png" },
-            { key: "anime", title: "Anime", desc: "Japanese animation style with bold lines and vibrant colors.", img: "/style-anime.png" },
-            { key: "scary", title: "Scary", desc: "Dark, horror inspired visuals with dramatic shadows.", img: "/style-scary.png" },
-            { key: "watercolor", title: "Watercolor", desc: "Soft, painted watercolor artistic look.", img: "/style-watercolor.png" },
-            { key: "pixel_art", title: "Pixel Art", desc: "Retro 8 bit and 16 bit video game style.", img: "/style-pixel-art.png" },
-            { key: "tattoo_flash", title: "Tattoo Flash", desc: "Bold traditional tattoo art with thick outlines.", img: "/style-tattoo-flash.png" },
-            { key: "classic_movie", title: "Classic Movie", desc: "Vintage cinema aesthetic with film grain.", img: "/style-classic-movie.png" },
-        ],
-        []
-    );
-
-    const videoTypeCards = useMemo(
-        () => [
-            { key: "history", label: "History", icon: Landmark },
-            { key: "art", label: "Art", icon: Palette },
-            { key: "science", label: "Science", icon: FlaskConical },
-            { key: "fun_facts", label: "Fun Facts", icon: Lightbulb },
-            { key: "motivational", label: "Motivational", icon: Dumbbell },
-            { key: "how_to", label: "How To", icon: ClipboardList },
-            { key: "travel", label: "Travel", icon: Plane },
-            { key: "life_hacks", label: "Life Hacks", icon: Zap },
-            { key: "fitness", label: "Fitness", icon: Dumbbell },
-            { key: "fantasy", label: "Fantasy", icon: Sparkles },
-            { key: "cooking", label: "Cooking", icon: UtensilsCrossed },
-        ],
-        []
-    );
-
-    const toneCards = useMemo(
-        () => [
-            { key: "friendly", label: "Friendly", icon: (p: any) => <span {...p}>🙂</span> },
-            { key: "interesting", label: "Interesting", icon: Brain },
-            { key: "formal", label: "Formal", icon: Film },
-            { key: "educational", label: "Educational", icon: GraduationCap },
-            { key: "funny", label: "Funny", icon: Laugh },
-            { key: "inspirational", label: "Inspirational", icon: Sparkles },
-            { key: "scary", label: "Scary", icon: Ghost },
-        ],
-        []
-    );
-
-    const durationPills = useMemo(
-        () => [
-            { key: "30s", label: "30 seconds" },
-            { key: "45s", label: "45 seconds" },
-            { key: "1min", label: "1 min" },
-            { key: "1_5min", label: "1.5 mins" },
-            { key: "3min", label: "3 mins" },
-            { key: "5min", label: "5 mins (max)" },
-        ],
-        []
-    );
+    const onUploaded = (args: { publicUrl: string; storagePath: string }) => {
+        setUploadedVideoUrl(args.publicUrl);
+        setStatus("ready");
+        setErrorMsg(null);
+        toast({
+            title: "Upload complete",
+            description: "Video uploaded and ready to analyze.",
+        });
+    };
 
     const analyze = async () => {
         setLoading(true);
         setErrorMsg(null);
 
         try {
+            await fetchVideoDetails({ url: effectiveUrl, platform });
+
             const result = await analyzeScriptFromVideoUrl({
                 url: effectiveUrl,
-                platform: platformLabel,
-                style: imageStyle,
+                platform,
+                style,
                 videoType,
                 tone,
                 duration,
@@ -181,8 +314,12 @@ export function VideoUrlInput({ onAnalysisComplete, bucket = "videos" }: Props) 
             });
 
             setStatus("ready");
-            onAnalysisComplete(result);
-            toast({ title: "Analysis complete", description: "Script generated successfully." });
+            props.onAnalysisComplete(result);
+
+            toast({
+                title: "Analysis complete",
+                description: "Script generated successfully.",
+            });
         } catch (e: any) {
             const msg = e?.message || "Something went wrong";
             setStatus("error");
@@ -193,297 +330,312 @@ export function VideoUrlInput({ onAnalysisComplete, bucket = "videos" }: Props) 
         }
     };
 
+    const Chip = ({
+        option,
+        selected,
+        onClick,
+    }: {
+        option: ChipOption;
+        selected: boolean;
+        onClick: () => void;
+    }) => {
+        return (
+            <button
+                type="button"
+                onClick={onClick}
+                className={[
+                    "flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition",
+                    selected
+                        ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                        : "border-white/10 bg-white/5 hover:bg-white/10",
+                ].join(" ")}
+            >
+                <Icon icon={option.icon} width={18} height={18} />
+                <span className="text-white/90">{option.label}</span>
+            </button>
+        );
+    };
+
+    const VisualCard = ({
+        option,
+        selected,
+        onClick,
+    }: {
+        option: VisualOption;
+        selected: boolean;
+        onClick: () => void;
+    }) => {
+        return (
+            <button
+                type="button"
+                onClick={onClick}
+                className={[
+                    "relative overflow-hidden rounded-xl border aspect-square text-left transition",
+                    selected
+                        ? "border-cyan-400/70 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                        : "border-white/10 hover:border-white/20",
+                ].join(" ")}
+            >
+                <img
+                    src={option.previewUrl}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
+                    loading="lazy"
+                />
+
+                <div className="absolute inset-0 bg-black/20" />
+
+                <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
+
+                <div className="absolute bottom-0 left-0 right-0 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="text-white font-semibold">{option.label}</div>
+                        {selected ? (
+                            <div className="rounded-full bg-cyan-400/20 px-2 py-1 text-xs text-cyan-200">
+                                Selected
+                            </div>
+                        ) : null}
+                    </div>
+                    <div className="mt-1 text-xs text-white/80">{option.sub}</div>
+                </div>
+            </button>
+        );
+    };
+
     return (
         <div className="w-full">
-            <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur p-6 md:p-7">
-                <div className="space-y-6">
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur">
+                <div className="space-y-8">
+                    {/* Platform */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Select Platform</div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setPlatform("youtube")}
-                                className={`rounded-xl border px-4 py-4 text-left transition ${platform === "youtube" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                    }`}
-                            >
-                                <div className="flex items-center gap-2 text-white">
-                                    <Youtube className="h-5 w-5" />
-                                    <div className="font-medium">YouTube</div>
-                                </div>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setPlatform("instagram")}
-                                className={`rounded-xl border px-4 py-4 text-left transition ${platform === "instagram" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                    }`}
-                            >
-                                <div className="flex items-center gap-2 text-white">
-                                    <Instagram className="h-5 w-5" />
-                                    <div className="font-medium">Instagram</div>
-                                </div>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setPlatform("tiktok")}
-                                className={`rounded-xl border px-4 py-4 text-left transition ${platform === "tiktok" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                    }`}
-                            >
-                                <div className="flex items-center gap-2 text-white">
-                                    <TiktokIcon className="h-5 w-5" />
-                                    <div className="font-medium">TikTok</div>
-                                </div>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setPlatform("youtube_shorts")}
-                                className={`rounded-xl border px-4 py-4 text-left transition ${platform === "youtube_shorts" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                    }`}
-                            >
-                                <div className="flex items-center gap-2 text-white">
-                                    <ShortsIcon className="h-5 w-5" />
-                                    <div className="font-medium">YouTube Shorts</div>
-                                </div>
-                            </button>
+                            {PLATFORM_OPTIONS.map((p) => {
+                                const selected = platform === p.id;
+                                return (
+                                    <button
+                                        key={p.id}
+                                        type="button"
+                                        onClick={() => setPlatform(p.id)}
+                                        className={[
+                                            "flex items-center justify-center gap-2 rounded-xl border px-4 py-4 transition",
+                                            selected
+                                                ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                                                : "border-white/10 bg-white/5 hover:bg-white/10",
+                                        ].join(" ")}
+                                    >
+                                        <Icon icon={p.icon} width={20} height={20} />
+                                        <span className="text-white/90">{p.label}</span>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
 
+                    {/* URL or Upload */}
                     <div>
-                        <div className="text-sm text-white/80 mb-2">Video URL</div>
-                        <Input
-                            value={videoUrl}
-                            onChange={(e) => {
-                                setVideoUrl(e.target.value);
-                                setStatus("idle");
-                                setErrorMsg(null);
-                                setActiveMode("url");
-                            }}
-                            placeholder="Paste your video URL here..."
-                            className="bg-white/5 border-white/10 text-white placeholder:text-white/40"
-                        />
-                        <div className="mt-2 text-xs text-white/50">
-                            Videos longer than 5 minutes will be automatically summarized to fit within the 5 minute maximum output length.
+                        <div className="text-sm text-white/80 mb-3">Video URL</div>
+
+                        <div className="flex w-full overflow-hidden rounded-lg border border-white/10 bg-white/5">
+                            <button
+                                type="button"
+                                className={[
+                                    "flex flex-1 items-center justify-center gap-2 px-3 py-2 text-sm transition",
+                                    activeMode === "url" ? "bg-white/10" : "hover:bg-white/10",
+                                ].join(" ")}
+                                onClick={() => setActiveMode("url")}
+                            >
+                                <LinkIcon className="h-4 w-4" />
+                                Paste URL
+                            </button>
+                            <button
+                                type="button"
+                                className={[
+                                    "flex flex-1 items-center justify-center gap-2 px-3 py-2 text-sm transition",
+                                    activeMode === "upload" ? "bg-white/10" : "hover:bg-white/10",
+                                ].join(" ")}
+                                onClick={() => setActiveMode("upload")}
+                            >
+                                <Upload className="h-4 w-4" />
+                                Upload
+                            </button>
                         </div>
 
-                        <div className="mt-4 flex flex-col gap-3">
-                            <div className="flex items-center justify-between">
-                                <div className="text-sm text-white/80">Or upload a video file</div>
-                                <div className="flex items-center gap-2 text-xs text-white/50">
-                                    <span className={`inline-flex items-center gap-1 ${activeMode === "url" ? "text-white/70" : "text-white/40"}`}>
-                                        <LinkIcon className="h-3.5 w-3.5" /> Mode: URL
-                                    </span>
-                                    <span className="text-white/30">|</span>
-                                    <span className={`inline-flex items-center gap-1 ${activeMode === "upload" ? "text-white/70" : "text-white/40"}`}>
-                                        <Upload className="h-3.5 w-3.5" /> Mode: Upload
-                                    </span>
+                        <div className="mt-4">
+                            {activeMode === "url" ? (
+                                <div className="space-y-2">
+                                    <Input
+                                        value={videoUrl}
+                                        onChange={(e) => {
+                                            setVideoUrl(e.target.value);
+                                            setStatus("idle");
+                                            setErrorMsg(null);
+                                        }}
+                                        placeholder="Paste your video URL here..."
+                                    />
+                                    <div className="text-xs text-white/60">
+                                        Videos longer than 5 minutes will be automatically summarized to fit within the 5 minute maximum output length.
+                                    </div>
                                 </div>
-                            </div>
-
-                            <div className="flex flex-col md:flex-row items-start md:items-center gap-3">
-                                <VideoUpload
-                                    bucket={bucket}
-                                    folder="uploads"
-                                    onUploaded={(args) => {
-                                        setActiveMode("upload");
-                                        setUploadedVideoUrl(args.publicUrl);
-                                        setStatus("ready");
-                                        setErrorMsg(null);
-                                        toast({ title: "Upload complete", description: "Video uploaded and ready to analyze." });
-                                    }}
-                                    label="Choose File"
-                                />
-
-                                {uploadedVideoUrl ? (
-                                    <div className="text-xs text-white/60 break-all">{uploadedVideoUrl}</div>
-                                ) : (
-                                    <div className="text-xs text-white/40">No file chosen</div>
-                                )}
-                            </div>
+                            ) : (
+                                <div className="space-y-3">
+                                    <VideoUpload
+                                        bucket={bucket}
+                                        folder="uploads"
+                                        onUploaded={onUploaded}
+                                        label="Choose File"
+                                    />
+                                    {uploadedVideoUrl ? (
+                                        <div className="text-xs text-white/60 break-all">{uploadedVideoUrl}</div>
+                                    ) : null}
+                                </div>
+                            )}
                         </div>
                     </div>
 
+                    {/* Video Dimensions */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Video Dimensions</div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <button
-                                type="button"
-                                onClick={() => setAspectRatio("9:16")}
-                                className={`rounded-xl border px-4 py-4 text-left transition ${aspectRatio === "9:16" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                    }`}
-                            >
-                                <div className="text-white font-medium">Vertical (9:16)</div>
-                                <div className="text-xs text-white/50 mt-1">TikTok, Reels</div>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setAspectRatio("16:9")}
-                                className={`rounded-xl border px-4 py-4 text-left transition ${aspectRatio === "16:9" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                    }`}
-                            >
-                                <div className="text-white font-medium">Horizontal (16:9)</div>
-                                <div className="text-xs text-white/50 mt-1">YouTube</div>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setAspectRatio("1:1")}
-                                className={`rounded-xl border px-4 py-4 text-left transition ${aspectRatio === "1:1" ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                    }`}
-                            >
-                                <div className="text-white font-medium">Square (1:1)</div>
-                                <div className="text-xs text-white/50 mt-1">Instagram</div>
-                            </button>
+                            {ASPECT_OPTIONS.map((a) => {
+                                const selected = aspectRatio === a.id;
+                                return (
+                                    <button
+                                        key={a.id}
+                                        type="button"
+                                        onClick={() => setAspectRatio(a.id)}
+                                        className={[
+                                            "rounded-xl border p-4 text-left transition",
+                                            selected
+                                                ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                                                : "border-white/10 bg-white/5 hover:bg-white/10",
+                                        ].join(" ")}
+                                    >
+                                        <div className="text-white/90 font-medium">{a.label}</div>
+                                        <div className="text-xs text-white/60 mt-1">{a.sub}</div>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
 
+                    {/* Visual Aesthetic */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Visual Aesthetic for Generated Scenes</div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                            {styleCards.map((s) => {
-                                const selected = imageStyle === s.key;
-                                return (
-                                    <button
-                                        key={s.key}
-                                        type="button"
-                                        onClick={() => setImageStyle(s.key)}
-                                        className={`overflow-hidden rounded-xl border text-left transition ${selected ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                            }`}
-                                    >
-                                        <div className="relative h-24 w-full">
-                                            <Image
-                                                src={s.img}
-                                                alt={s.title}
-                                                fill
-                                                sizes="(min-width: 768px) 25vw, 50vw"
-                                                className="object-cover"
-                                                priority={s.key === "cinematic"}
-                                            />
-                                            {selected ? (
-                                                <div className="absolute top-2 left-2 inline-flex items-center justify-center rounded-full bg-cyan-400/80 text-black h-6 w-6">
-                                                    <CheckCircle2 className="h-4 w-4" />
-                                                </div>
-                                            ) : null}
-                                        </div>
-                                        <div className="p-3">
-                                            <div className="text-white font-medium">{s.title}</div>
-                                            <div className="mt-1 text-xs text-white/55 leading-snug">{s.desc}</div>
-                                        </div>
-                                    </button>
-                                );
-                            })}
+                            {VISUAL_OPTIONS.map((v) => (
+                                <VisualCard
+                                    key={v.id}
+                                    option={v}
+                                    selected={style === v.id}
+                                    onClick={() => setStyle(v.id)}
+                                />
+                            ))}
                         </div>
                     </div>
 
+                    {/* Video Type */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Video Type</div>
-                        <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
-                            {videoTypeCards.map((t) => {
-                                const Icon = t.icon;
-                                const selected = videoType === t.key;
-                                return (
-                                    <button
-                                        key={t.key}
-                                        type="button"
-                                        onClick={() => setVideoType(t.key)}
-                                        className={`rounded-xl border px-3 py-3 text-center transition ${selected ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                            }`}
-                                    >
-                                        <div className="flex flex-col items-center gap-2">
-                                            <Icon className="h-5 w-5 text-white" />
-                                            <div className="text-xs text-white/80">{t.label}</div>
-                                        </div>
-                                    </button>
-                                );
-                            })}
+                        <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+                            {VIDEO_TYPE_OPTIONS.map((o) => (
+                                <Chip
+                                    key={o.id}
+                                    option={o}
+                                    selected={videoType === o.id}
+                                    onClick={() => setVideoType(o.id)}
+                                />
+                            ))}
                         </div>
                     </div>
 
+                    {/* Instructions */}
                     <div>
-                        <div className="text-sm text-white/80 mb-2">Video Content Instructions</div>
+                        <div className="text-sm text-white/80 mb-3">Video Content Instructions</div>
                         <Textarea
                             value={instructions}
                             onChange={(e) => setInstructions(e.target.value)}
                             placeholder="Describe what this video is about or what you'd like to change. Try to explain in detail the content of the video."
-                            className="min-h-[120px] bg-white/5 border-white/10 text-white placeholder:text-white/40"
+                            className="min-h-[120px]"
                             maxLength={2000}
                         />
-                        <div className="mt-1 text-xs text-white/50">{instructions.length}/2000</div>
+                        <div className="mt-2 flex items-center justify-between text-xs text-white/50">
+                            <span>Subject or description of what the video is about or what you would like to change.</span>
+                            <span>{instructions.length}/2000</span>
+                        </div>
                     </div>
 
+                    {/* Tone and Duration */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Tone and Duration</div>
 
-                        <div className="grid grid-cols-2 md:grid-cols-7 gap-3 mb-4">
-                            {toneCards.map((t) => {
-                                const selected = tone === t.key;
-                                const IconAny: any = t.icon;
-                                return (
-                                    <button
-                                        key={t.key}
-                                        type="button"
-                                        onClick={() => setTone(t.key)}
-                                        className={`rounded-xl border px-3 py-3 text-center transition ${selected ? "border-cyan-400/60 bg-cyan-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"
-                                            }`}
-                                    >
-                                        <div className="flex flex-col items-center gap-2">
-                                            {typeof IconAny === "function" && t.key === "friendly" ? (
-                                                <span className="text-lg">🙂</span>
-                                            ) : (
-                                                <IconAny className="h-5 w-5 text-white" />
-                                            )}
-                                            <div className="text-xs text-white/80">{t.label}</div>
-                                        </div>
-                                    </button>
-                                );
-                            })}
+                        <div className="text-xs text-white/60 mb-2">Select the tone of your new video</div>
+                        <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
+                            {TONE_OPTIONS.map((o) => (
+                                <Chip
+                                    key={o.id}
+                                    option={o}
+                                    selected={tone === o.id}
+                                    onClick={() => setTone(o.id)}
+                                />
+                            ))}
                         </div>
 
-                        <div className="text-sm text-white/70 mb-2">Target duration</div>
+                        <div className="mt-6 text-xs text-white/60 mb-2">Target duration</div>
                         <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-                            {durationPills.map((d) => {
-                                const selected = duration === d.key;
+                            {DURATION_OPTIONS.map((d) => {
+                                const selected = duration === d.value;
                                 return (
                                     <button
-                                        key={d.key}
+                                        key={d.id}
                                         type="button"
-                                        onClick={() => setDuration(d.key)}
-                                        className={`rounded-xl border px-3 py-3 text-center text-sm transition ${selected ? "border-cyan-400/60 bg-cyan-400/10 text-white" : "border-white/10 bg-white/5 hover:bg-white/10 text-white/80"
-                                            }`}
+                                        onClick={() => setDuration(d.value)}
+                                        className={[
+                                            "rounded-xl border px-3 py-3 text-sm transition",
+                                            selected
+                                                ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                                                : "border-white/10 bg-white/5 hover:bg-white/10",
+                                        ].join(" ")}
                                     >
-                                        {d.label}
+                                        <span className="text-white/90">{d.label}</span>
                                     </button>
                                 );
                             })}
                         </div>
                     </div>
 
+                    {/* Analyze */}
                     <div className="pt-2">
-                        <Button type="button" disabled={!canAnalyze} onClick={analyze} className="w-full gap-2">
-                            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                            Analyze Video and Generate Script
-                        </Button>
+                        <div className="flex items-center gap-3">
+                            <Button
+                                type="button"
+                                disabled={!canAnalyze}
+                                onClick={analyze}
+                                className="w-full gap-2"
+                            >
+                                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                                Analyze Video and Generate Script
+                            </Button>
+                        </div>
 
-                        <div className="mt-3 flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                {status === "ready" && !errorMsg ? (
-                                    <div className="flex items-center gap-2 text-sm text-emerald-400">
-                                        <CheckCircle2 className="h-4 w-4" />
-                                        Ready
-                                    </div>
-                                ) : null}
+                        <div className="mt-3 flex items-center gap-3">
+                            {status === "ready" && !errorMsg ? (
+                                <div className="flex items-center gap-2 text-sm text-emerald-400">
+                                    <CheckCircle2 className="h-4 w-4" />
+                                    Ready
+                                </div>
+                            ) : null}
 
-                                {status === "error" && errorMsg ? (
-                                    <div className="flex items-center gap-2 text-sm text-red-400">
-                                        <AlertTriangle className="h-4 w-4" />
-                                        {errorMsg}
-                                    </div>
-                                ) : null}
+                            {status === "error" && errorMsg ? (
+                                <div className="flex items-center gap-2 text-sm text-red-400">
+                                    <AlertTriangle className="h-4 w-4" />
+                                    {errorMsg}
+                                </div>
+                            ) : null}
+
+                            <div className="ml-auto text-xs text-white/50">
+                                Mode: {activeMode === "url" ? "URL" : "Upload"}
                             </div>
-
-                            <div className="text-xs text-white/40">Mode: {activeMode === "url" ? "URL" : "Upload"}</div>
                         </div>
                     </div>
                 </div>
