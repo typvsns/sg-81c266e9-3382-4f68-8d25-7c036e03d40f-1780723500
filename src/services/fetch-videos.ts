@@ -1,14 +1,14 @@
-export async function fetchVideoDetails(params: { url: string; platform?: string }) {
-    const res = await fetch("/api/fetch-video", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(params),
-    });
-
-    if (!res.ok) {
-        const text = await res.text().catch(() => "");
-        throw new Error(text || `Fetch failed (${res.status})`);
-    }
-
-    return res.json();
+// src/services/fetch-video.ts
+export async function fetchVideoDetails({
+    url,
+    platform,
+}: {
+    url: string;
+    platform: string;
+}) {
+    // Optional placeholder: you can wire this to a real endpoint later.
+    // For now, just basic validation so the UI flow stays the same.
+    if (!url) throw new Error("Missing video URL");
+    if (!/^https?:\/\//i.test(url)) throw new Error("URL must start with http or https");
+    return { ok: true, url, platform };
 }
