@@ -1,53 +1,43 @@
-import { supabase } from "@/integrations/supabase/client";
+import { getSupabasePublicClient } from "@/lib/supabaseClient";
 
-export function getPublicUrl(path: string, bucket: string = "general"): string {
-    if (!supabase) return "";
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-    return data.publicUrl;
-}
+export type UploadResult = {
+    bucket: string;
+    path: string;
+    publicUrl?: string;
+};
 
-export async function uploadVideoFile(
-    file: File,
-    userId: string,
-    bucket: string = "general",
-    onProgress?: (pct: number) => void
-): Promise<{ url: string | null; path: string | null; error: Error | null }> {
-    try {
-        if (!supabase) {
-            return {
-                url: null,
-                path: null,
-                error: new Error(
-                    "Supabase is not configured. Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY."
-                ),
-            };
-        }
+export async function uploadVideoToSupabaseStorage(params: {
+    file: File;
+    bucket: string;
+    folder?: string;
+    onStatus?: (s: string) => void;
+}): Promise<UploadResult> {
+    const { file, bucket, folder, onStatus } = params;
 
-        if (!file) return { url: null, path: null, error: new Error("No file provided") };
-        if (!userId) return { url: null, path: null, error: new Error("Missing userId") };
+    const supabase = getSupabasePublicClient();
 
-        const safeName = file.name
-            .toLowerCase()
-            .replace(/\s+/g, "-")
-            .replace(/[^a-z0-9.\-_]/g, "");
+    const safeName = file.name.replace(/[^\w.\-() ]+/g, "_").replace(/\s+/g, "_");
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const path = `${folder ? folder.replace(/\/+$/g, "") + "/" : ""}${stamp}_${safeName}`;
 
-        const path = `videos/${userId}/${Date.now()}_${safeName}`;
+    onStatus?.("Uploading to storage...");
 
-        onProgress?.(10);
+    const { error } = await supabase.storage.from(bucket).upload(path, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type || "application/octet-stream",
+    });
 
-        const { error } = await supabase.storage.from(bucket).upload(path, file, {
-            cacheControl: "3600",
-            upsert: true,
-            contentType: file.type || "video/mp4",
-        });
-
-        if (error) return { url: null, path: null, error: error as unknown as Error };
-
-        onProgress?.(100);
-
-        const url = getPublicUrl(path, bucket);
-        return { url, path, error: null };
-    } catch (e) {
-        return { url: null, path: null, error: e as Error };
+    if (error) {
+        // Common causes: bucket missing, RLS denies, size limits, CORS, wrong keys.
+        throw new Error(error.message);
     }
+
+    // Public URL only works if bucket is public.
+    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    const publicUrl = data?.publicUrl;
+
+    onStatus?.("Upload complete.");
+
+    return { bucket, path, publicUrl };
 }
