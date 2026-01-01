@@ -15,7 +15,6 @@ import {
 
 import VideoUpload from "@/components/VideoUpload";
 import { analyzeScriptFromVideoUrl } from "@/services/analyze-script";
-import { fetchVideoDetails } from "@/services/fetch-video";
 
 type AnalysisResult = {
     transcript?: string;
@@ -300,7 +299,6 @@ export function VideoUrlInput(props: Props) {
         setErrorMsg(null);
 
         try {
-            await fetchVideoDetails({ url: effectiveUrl, platform });
 
             const result = await analyzeScriptFromVideoUrl({
                 url: effectiveUrl,
