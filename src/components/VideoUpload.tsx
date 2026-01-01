@@ -1,99 +1,80 @@
-import React, { useMemo, useRef, useState } from "react";
-import { uploadVideoToSupabaseStorage } from "@/services/StorageService";
+import React, { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
+import { Upload } from "lucide-react";
+import { uploadVideoToSupabaseStorage } from "@/services/storageService";
 
 type Props = {
     bucket: string;
-    disabled?: boolean;
-    onUploaded?: (info: { bucket: string; path: string; publicUrl?: string }) => void;
+    onUploaded: (publicUrl: string) => void;
+    folder?: string;
 };
 
-export function VideoUpload({ bucket, disabled, onUploaded }: Props) {
+export function VideoUpload({ bucket, onUploaded, folder }: Props) {
     const inputRef = useRef < HTMLInputElement | null > (null);
-    const [progress, setProgress] = useState < number > (0);
     const [isUploading, setIsUploading] = useState(false);
-    const [fileName, setFileName] = useState < string > ("No file chosen");
-    const [error, setError] = useState < string > ("");
+    const [progress, setProgress] = useState(0);
+    const [errorMsg, setErrorMsg] = useState < string | null > (null);
 
-    const canUpload = useMemo(() => !disabled && !isUploading, [disabled, isUploading]);
-
-    async function handlePickFile(e: React.ChangeEvent<HTMLInputElement>) {
-        setError("");
-        const file = e.target.files?.[0];
-        if (!file) return;
-        setFileName(file.name);
-    }
-
-    async function handleUpload() {
-        setError("");
-        const file = inputRef.current?.files?.[0];
-        if (!file) {
-            setError("Pick a video file first.");
-            return;
-        }
-
+    async function handleFile(file: File) {
+        setErrorMsg(null);
         setIsUploading(true);
         setProgress(0);
 
         try {
-            const res = await uploadVideoToSupabaseStorage(bucket, file, (pct) => setProgress(pct));
-            setProgress(100);
-            onUploaded?.(res);
+            const res = await uploadVideoToSupabaseStorage({
+                file,
+                bucket,
+                folder,
+                onProgress: (pct) => setProgress(pct),
+            });
+
+            onUploaded(res.publicUrl);
         } catch (e: any) {
-            setError(e?.message || "Upload failed.");
+            setErrorMsg(e?.message || "Upload failed.");
         } finally {
             setIsUploading(false);
         }
     }
 
     return (
-        <div className="w-full">
-            <div className="flex items-center gap-3">
-                <input
-                    ref={inputRef}
-                    type="file"
-                    accept="video/*"
-                    disabled={!canUpload}
-                    onChange={handlePickFile}
-                    className="hidden"
-                />
+        <div className="space-y-3">
+            <input
+                ref={inputRef}
+                type="file"
+                accept="video/*"
+                className="hidden"
+                onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) void handleFile(f);
+                    e.currentTarget.value = "";
+                }}
+            />
 
-                <button
-                    type="button"
-                    disabled={!canUpload}
-                    onClick={() => inputRef.current?.click()}
-                    className="px-4 py-2 rounded-md bg-white/10 hover:bg-white/15 text-white border border-white/15"
-                >
-                    Choose File
-                </button>
-
-                <div className="text-white/70 text-sm truncate">{fileName}</div>
-            </div>
-
-            <button
+            <Button
                 type="button"
-                disabled={!canUpload}
-                onClick={handleUpload}
-                className="mt-3 w-full px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
+                variant="secondary"
+                disabled={isUploading}
+                onClick={() => inputRef.current?.click()}
+                className="w-full"
             >
-                {isUploading ? "Uploading..." : "Upload Video"}
-            </button>
+                <Upload className="mr-2 h-4 w-4" />
+                {isUploading ? "Uploading" : "Upload a video file"}
+            </Button>
 
-            <div className="mt-3">
-                <div className="h-2 w-full bg-white/10 rounded">
-                    <div
-                        className="h-2 bg-indigo-500 rounded"
-                        style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
-                    />
+            {isUploading ? (
+                <div className="space-y-2">
+                    <Progress value={progress} />
+                    <div className="text-xs text-muted-foreground">{progress}%</div>
                 </div>
-                <div className="mt-1 text-xs text-white/60">{progress}%</div>
-            </div>
+            ) : null}
 
-            {!!error && <div className="mt-2 text-sm text-red-300">{error}</div>}
-
-            <div className="mt-4 text-xs text-white/50">
-                Uploads go to your Supabase storage bucket. Make sure the bucket is public or you generate
-                signed URLs.
-            </div>
+            {errorMsg ? (
+                <Alert variant="destructive">
+                    <AlertDescription>{errorMsg}</AlertDescription>
+                </Alert>
+            ) : null}
         </div>
     );
 }
