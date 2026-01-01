@@ -1,151 +1,179 @@
-"use client";
-
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Upload, Link as LinkIcon, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { VideoUpload } from "./VideoUpload";
-import { analyzeVideoFromUrl } from "@/services/videoAnalysis";
+import { analyzeVideo } from "@/services/videoAnalysis";
 
 type AnalysisResult = {
     transcript?: string;
-    script?: string;
-    duration?: number;
-    title?: string;
-    thumbnails?: string[];
-    platform?: string;
+    hooks?: string[];
     error?: string;
+    [key: string]: any;
 };
 
 type Props = {
-    value: string;
-    onChange: (value: string) => void;
-    onAnalyzed?: (result: AnalysisResult) => void;
+    bucket: string;
+    onReady: (payload: {
+        sourceType: "upload" | "url";
+        bucket?: string;
+        path?: string;
+        publicUrl?: string;
+        url?: string;
+        transcript?: string;
+        analysis?: AnalysisResult;
+    }) => void;
 };
 
-export function VideoUrlInput({ value, onChange, onAnalyzed }: Props) {
+function isValidUrl(value: string) {
+    try {
+        const u = new URL(value);
+        return u.protocol === "http:" || u.protocol === "https:";
+    } catch {
+        return false;
+    }
+}
+
+export function VideoUrlInput({ bucket, onReady }: Props) {
     const { toast } = useToast();
-    const [loading, setLoading] = useState(false);
-    const [status, setStatus] = useState < "idle" | "ok" | "error" > ("idle");
-    const [lastResult, setLastResult] = useState < AnalysisResult | null > (null);
 
-    const isValidUrl = useMemo(() => {
-        if (!value) return false;
-        try {
-            const u = new URL(value);
-            return u.protocol === "http:" || u.protocol === "https:";
-        } catch {
-            return false;
-        }
-    }, [value]);
+    const [mode, setMode] = useState < "upload" | "url" > ("upload");
+    const [url, setUrl] = useState("");
+    const [isWorking, setIsWorking] = useState(false);
+    const [error, setError] = useState < string | null > (null);
 
-    async function handleAnalyze() {
-        if (!isValidUrl) {
-            toast({
-                title: "Invalid URL",
-                description: "Paste a valid video URL first.",
-                variant: "destructive",
-            });
+    const urlOk = useMemo(() => (mode === "url" ? isValidUrl(url.trim()) : true), [mode, url]);
+
+    const handleAnalyzeUrl = async () => {
+        const clean = url.trim();
+        setError(null);
+
+        if (!isValidUrl(clean)) {
+            setError("Enter a valid video URL.");
             return;
         }
 
-        setLoading(true);
-        setStatus("idle");
-
         try {
-            const result = await analyzeVideoFromUrl(value);
-            setLastResult(result);
-            setStatus(result?.error ? "error" : "ok");
-            onAnalyzed?.(result);
+            setIsWorking(true);
 
-            if (result?.error) {
-                toast({
-                    title: "Analyze failed",
-                    description: result.error,
-                    variant: "destructive",
-                });
-            } else {
-                toast({
-                    title: "Video analyzed",
-                    description: "Transcript and script are ready.",
-                });
-            }
-        } catch (e: any) {
-            setStatus("error");
-            toast({
-                title: "Analyze failed",
-                description: e?.message || "Unknown error",
-                variant: "destructive",
+            // Your existing /api/fetch-video route returns { transcript, ... }
+            const fetchRes = await fetch("/api/fetch-video", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ url: clean }),
             });
+
+            const fetchData = await fetchRes.json().catch(() => ({}));
+
+            if (!fetchRes.ok) {
+                const msg = fetchData?.error || `Fetch failed (${fetchRes.status})`;
+                setError(msg);
+                toast({ title: "Could not fetch video", description: msg, variant: "destructive" });
+                return;
+            }
+
+            const transcript = fetchData?.transcript || "";
+            if (!transcript) {
+                const msg = "No transcript returned.";
+                setError(msg);
+                toast({ title: "No transcript", description: msg, variant: "destructive" });
+                return;
+            }
+
+            const analysis = await analyzeVideo({ transcript });
+
+            if (analysis?.error) {
+                toast({ title: "Analysis failed", description: analysis.error, variant: "destructive" });
+            } else {
+                toast({ title: "Video analyzed", description: "Transcript and analysis ready." });
+            }
+
+            onReady({
+                sourceType: "url",
+                url: clean,
+                transcript,
+                analysis,
+            });
+        } catch (e: any) {
+            const msg = e?.message || "Something went wrong.";
+            setError(msg);
+            toast({ title: "Error", description: msg, variant: "destructive" });
         } finally {
-            setLoading(false);
+            setIsWorking(false);
         }
-    }
+    };
 
     return (
-        <div className="rounded-xl border bg-card p-4 space-y-4">
+        <Card className="p-4 space-y-4">
             <div className="flex items-center gap-2">
-                <LinkIcon className="h-4 w-4" />
-                <div className="font-medium">Video URL</div>
-            </div>
-
-            <div className="flex gap-2">
-                <Input
-                    value={value}
-                    onChange={(e) => onChange(e.target.value)}
-                    placeholder="Paste a TikTok, YouTube, Instagram, or direct video URL"
-                />
-                <Button onClick={handleAnalyze} disabled={!isValidUrl || loading}>
-                    {loading ? (
-                        <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Analyzing
-                        </>
-                    ) : (
-                        "Analyze"
-                    )}
+                <Button
+                    type="button"
+                    variant={mode === "upload" ? "default" : "outline"}
+                    onClick={() => setMode("upload")}
+                    disabled={isWorking}
+                >
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload
+                </Button>
+                <Button
+                    type="button"
+                    variant={mode === "url" ? "default" : "outline"}
+                    onClick={() => setMode("url")}
+                    disabled={isWorking}
+                >
+                    <LinkIcon className="mr-2 h-4 w-4" />
+                    URL
                 </Button>
             </div>
 
-            <div className="flex items-center gap-2 text-sm">
-                {status === "ok" && (
-                    <>
-                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        <span>Analyzed</span>
-                    </>
-                )}
-                {status === "error" && (
-                    <>
-                        <AlertTriangle className="h-4 w-4 text-red-600" />
-                        <span>Could not analyze</span>
-                    </>
-                )}
-            </div>
-
-            <div className="pt-2 border-t">
-                <div className="flex items-center gap-2 mb-3">
-                    <Upload className="h-4 w-4" />
-                    <div className="font-medium">Or upload a video</div>
+            {mode === "upload" ? (
+                <div className="space-y-3">
+                    <Label>Upload a video</Label>
+                    <VideoUpload
+                        bucket={bucket}
+                        onUploaded={({ bucket, path, publicUrl }) => {
+                            onReady({ sourceType: "upload", bucket, path, publicUrl });
+                        }}
+                    />
                 </div>
+            ) : (
+                <div className="space-y-3">
+                    <Label htmlFor="videoUrl">Video URL</Label>
+                    <Input
+                        id="videoUrl"
+                        value={url}
+                        onChange={(e) => setUrl(e.target.value)}
+                        placeholder="https://..."
+                        disabled={isWorking}
+                    />
 
-                <VideoUpload
-                    bucket="general"
-                    onUploaded={(publicUrl) => {
-                        onChange(publicUrl);
-                        toast({
-                            title: "Upload complete",
-                            description: "Video URL set from your upload.",
-                        });
-                    }}
-                />
-            </div>
+                    <div className="flex items-center gap-2">
+                        <Button type="button" onClick={handleAnalyzeUrl} disabled={isWorking || !urlOk}>
+                            {isWorking ? (
+                                <>
+                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                    Working
+                                </>
+                            ) : (
+                                <>
+                                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                                    Analyze
+                                </>
+                            )}
+                        </Button>
 
-            {lastResult?.title ? (
-                <div className="text-sm text-muted-foreground">
-                    Detected title: {lastResult.title}
+                        {error ? (
+                            <div className="flex items-center gap-2 text-sm text-red-600">
+                                <AlertTriangle className="h-4 w-4" />
+                                {error}
+                            </div>
+                        ) : null}
+                    </div>
                 </div>
-            ) : null}
-        </div>
+            )}
+        </Card>
     );
 }
