@@ -1,108 +1,95 @@
 import React, { useMemo, useRef, useState } from "react";
-import { uploadVideoFile } from "@/services/storageService";
-import { supabase, getSupabaseConfigStatus } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { uploadVideoToSupabaseStorage } from "@/services/StorageService";
 
 type Props = {
-    disabled?: boolean;
-    bucket?: string;
-    onUploaded?: (args: { url: string; path: string }) => void;
+    bucket: string;
+    folder?: string;
+    onUploaded?: (r: { bucket: string; path: string; publicUrl?: string }) => void;
 };
 
-export function VideoUpload({ disabled, bucket = "general", onUploaded }: Props) {
+const MAX_BYTES = 500 * 1024 * 1024;
+
+function formatBytes(bytes: number) {
+    const mb = bytes / (1024 * 1024);
+    if (mb < 1024) return `${mb.toFixed(1)} MB`;
+    const gb = mb / 1024;
+    return `${gb.toFixed(2)} GB`;
+}
+
+export default function VideoUpload({ bucket, folder, onUploaded }: Props) {
     const inputRef = useRef < HTMLInputElement | null > (null);
     const [file, setFile] = useState < File | null > (null);
     const [busy, setBusy] = useState(false);
-    const [progress, setProgress] = useState < number > (0);
+    const [status, setStatus] = useState < string > ("");
     const [error, setError] = useState < string > ("");
 
-    const fileLabel = useMemo(() => (file ? file.name : "No file chosen"), [file]);
-    const configStatus = getSupabaseConfigStatus();
+    const fileMeta = useMemo(() => {
+        if (!file) return null;
+        return { name: file.name, size: file.size, type: file.type };
+    }, [file]);
 
-    async function pickFile() {
+    function pickFile() {
+        setError("");
         inputRef.current?.click();
     }
 
-    async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         setError("");
-        const f = e.target.files?.[0] ?? null;
+        const f = e.target.files?.[0] || null;
+        if (!f) {
+            setFile(null);
+            return;
+        }
+
+        if (f.size > MAX_BYTES) {
+            setFile(null);
+            setError(`File too large. Max is ${formatBytes(MAX_BYTES)}.`);
+            return;
+        }
+
         setFile(f);
-        setProgress(0);
+    }
+
+    function clearFile() {
+        setFile(null);
+        setStatus("");
+        setError("");
+        if (inputRef.current) inputRef.current.value = "";
     }
 
     async function doUpload() {
-        setError("");
-
-        if (!configStatus.ok) {
-            setError(configStatus.message);
-            return;
-        }
-
         if (!file) {
-            setError("Pick a video file first.");
-            return;
-        }
-
-        if (!supabase) {
-            setError(configStatus.message);
+            setError("Choose a file first.");
             return;
         }
 
         setBusy(true);
-        setProgress(10);
+        setError("");
+        setStatus("Starting upload...");
 
         try {
-            const { data, error: authErr } = await supabase.auth.getUser();
-            if (authErr) {
-                setError(authErr.message || "Auth error.");
-                setBusy(false);
-                return;
-            }
+            // Supabase Storage upload has no real progress in the browser.
+            // The old “stuck at 10%” happens when UI shows fake progress.
+            // So we show status text instead of a fake percent.
+            const res = await uploadVideoToSupabaseStorage({
+                file,
+                bucket,
+                folder,
+                onStatus: (s) => setStatus(s),
+            });
 
-            const userId = data.user?.id;
-            if (!userId) {
-                setError("You are not signed in.");
-                setBusy(false);
-                return;
-            }
-
-            const res = await uploadVideoFile(file, userId, bucket, (pct) => setProgress(pct));
-
-            if (res.error) {
-                setError(res.error.message || "Upload failed.");
-                setBusy(false);
-                return;
-            }
-
-            if (!res.url || !res.path) {
-                setError("Upload finished but no URL was returned.");
-                setBusy(false);
-                return;
-            }
-
-            setProgress(100);
-
-            if (typeof onUploaded === "function") {
-                onUploaded({ url: res.url, path: res.path });
-            }
-
-            setBusy(false);
-        } catch (e) {
-            setError((e as Error).message || "Upload failed.");
+            onUploaded?.(res);
+            setStatus("Upload complete.");
+        } catch (err: any) {
+            setError(err?.message || "Upload failed.");
+            setStatus("");
+        } finally {
             setBusy(false);
         }
     }
 
     return (
-        <div className="space-y-3">
-            {!configStatus.ok ? (
-                <Alert variant="destructive">
-                    <AlertDescription>{configStatus.message}</AlertDescription>
-                </Alert>
-            ) : null}
-
+        <div className="w-full">
             <input
                 ref={inputRef}
                 type="file"
@@ -111,29 +98,55 @@ export function VideoUpload({ disabled, bucket = "general", onUploaded }: Props)
                 onChange={onFileChange}
             />
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <Button type="button" variant="secondary" onClick={pickFile} disabled={disabled || busy}>
+            <div className="flex items-center gap-3">
+                <button
+                    type="button"
+                    onClick={pickFile}
+                    className="px-3 py-2 rounded-md bg-white/10 text-white text-sm hover:bg-white/15"
+                    disabled={busy}
+                >
                     Choose File
-                </Button>
-                <div className="text-sm text-muted-foreground truncate">{fileLabel}</div>
+                </button>
+
+                <div className="flex-1 min-w-0 text-sm text-white/80">
+                    {fileMeta ? (
+                        <div className="flex items-center gap-2 min-w-0">
+                            <span className="truncate">{fileMeta.name}</span>
+                            <span className="text-white/50 whitespace-nowrap">
+                                {formatBytes(fileMeta.size)}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={clearFile}
+                                className="ml-auto text-white/50 hover:text-white"
+                                disabled={busy}
+                            >
+                                Remove
+                            </button>
+                        </div>
+                    ) : (
+                        <span className="text-white/50">No file chosen</span>
+                    )}
+                </div>
             </div>
 
-            <Button
-                type="button"
-                onClick={doUpload}
-                disabled={disabled || busy || !file || !configStatus.ok}
-                className="w-full"
-            >
-                {busy ? "Uploading..." : "Upload Video"}
-            </Button>
+            <div className="mt-3">
+                <button
+                    type="button"
+                    onClick={doUpload}
+                    disabled={busy || !file}
+                    className="w-full py-2.5 rounded-md bg-indigo-600 text-white text-sm hover:bg-indigo-500 disabled:opacity-50 disabled:hover:bg-indigo-600"
+                >
+                    {busy ? "Uploading..." : "Upload Video"}
+                </button>
 
-            {busy ? <Progress value={progress} /> : progress === 100 ? <Progress value={100} /> : null}
+                {status ? <div className="mt-2 text-xs text-white/60">{status}</div> : null}
+                {error ? <div className="mt-2 text-xs text-red-300">{error}</div> : null}
 
-            {error ? (
-                <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                </Alert>
-            ) : null}
+                <div className="mt-2 text-xs text-white/40">
+                    MP4, MOV, AVI, WEBM. Max 500MB.
+                </div>
+            </div>
         </div>
     );
 }
