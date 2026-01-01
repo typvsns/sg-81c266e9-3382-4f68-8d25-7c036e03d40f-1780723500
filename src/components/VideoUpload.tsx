@@ -1,127 +1,122 @@
-"use client";
-
 import React, { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { Upload, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { uploadVideoFileWithProgress } from "@/services/StorageService";
+import { uploadVideoFile } from "@/services/storageService";
 
 type Props = {
     bucket: string;
-    onUploaded?: (publicUrl: string) => void;
+    onUploaded: (payload: { bucket: string; path: string; publicUrl?: string }) => void;
+    accept?: string;
+    maxSizeMb?: number;
 };
 
-export function VideoUpload({ bucket, onUploaded }: Props) {
+export function VideoUpload({
+    bucket,
+    onUploaded,
+    accept = "video/*",
+    maxSizeMb = 500,
+}: Props) {
     const { toast } = useToast();
     const inputRef = useRef < HTMLInputElement | null > (null);
 
-    const [uploading, setUploading] = useState(false);
+    const [isUploading, setIsUploading] = useState(false);
     const [progress, setProgress] = useState(0);
-    const [status, setStatus] = useState < "idle" | "ok" | "error" > ("idle");
-    const [errorMsg, setErrorMsg] = useState < string | null > (null);
+    const [uploadedPath, setUploadedPath] = useState < string | null > (null);
+    const [error, setError] = useState < string | null > (null);
 
-    const canPick = useMemo(() => !uploading, [uploading]);
+    const maxBytes = useMemo(() => maxSizeMb * 1024 * 1024, [maxSizeMb]);
 
-    async function handlePick() {
-        if (!canPick) return;
-        inputRef.current?.click();
-    }
+    const pickFile = () => inputRef.current?.click();
 
-    async function handleFileSelected(file: File | null) {
+    const onFileSelected = async (file?: File | null) => {
+        setError(null);
+        setUploadedPath(null);
+        setProgress(0);
+
         if (!file) return;
 
-        setUploading(true);
-        setProgress(0);
-        setStatus("idle");
-        setErrorMsg(null);
+        if (file.size > maxBytes) {
+            const msg = `File too large. Max is ${maxSizeMb}MB.`;
+            setError(msg);
+            toast({ title: "Upload failed", description: msg, variant: "destructive" });
+            return;
+        }
 
         try {
-            const { data } = await supabase.auth.getUser();
-            const userId = data.user?.id;
+            setIsUploading(true);
 
+            const session = await supabase.auth.getSession();
+            const userId = session?.data?.session?.user?.id;
             if (!userId) {
-                throw new Error("You must be signed in to upload.");
+                const msg = "You must be logged in to upload.";
+                setError(msg);
+                toast({ title: "Upload failed", description: msg, variant: "destructive" });
+                return;
             }
 
-            const { url, error } = await uploadVideoFileWithProgress(
-                file,
-                userId,
+            const result = await uploadVideoFile(bucket, file, userId, (p) => setProgress(p));
+
+            setUploadedPath(result.path);
+            toast({ title: "Upload complete", description: "Your video is ready." });
+
+            onUploaded({
                 bucket,
-                (pct) => setProgress(pct)
-            );
-
-            if (error || !url) {
-                throw error || new Error("Upload failed.");
-            }
-
-            setProgress(100);
-            setStatus("ok");
-            onUploaded?.(url);
-
-            toast({
-                title: "Upload complete",
-                description: "Your video is ready.",
+                path: result.path,
+                publicUrl: result.publicUrl,
             });
         } catch (e: any) {
-            setStatus("error");
-            setErrorMsg(e?.message || "Upload failed");
-            toast({
-                title: "Upload failed",
-                description: e?.message || "Upload failed",
-                variant: "destructive",
-            });
+            const msg = e?.message || "Upload failed.";
+            setError(msg);
+            toast({ title: "Upload failed", description: msg, variant: "destructive" });
         } finally {
-            setUploading(false);
+            setIsUploading(false);
         }
-    }
+    };
 
     return (
         <div className="space-y-3">
             <input
                 ref={inputRef}
                 type="file"
-                accept="video/*"
+                accept={accept}
                 className="hidden"
-                onChange={(e) => {
-                    const f = e.target.files?.[0] || null;
-                    e.target.value = "";
-                    handleFileSelected(f);
-                }}
+                onChange={(e) => onFileSelected(e.target.files?.[0] || null)}
             />
 
-            <Button type="button" onClick={handlePick} disabled={!canPick} className="w-full">
-                {uploading ? (
-                    <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Uploading
-                    </>
-                ) : (
-                    <>
-                        <Upload className="mr-2 h-4 w-4" />
-                        Choose video
-                    </>
-                )}
-            </Button>
+            <div className="flex items-center gap-2">
+                <Button type="button" onClick={pickFile} disabled={isUploading}>
+                    {isUploading ? (
+                        <>
+                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            Uploading
+                        </>
+                    ) : (
+                        <>
+                            <Upload className="mr-2 h-4 w-4" />
+                            Upload video
+                        </>
+                    )}
+                </Button>
 
-            {uploading ? <Progress value={progress} /> : null}
-
-            <div className="flex items-center gap-2 text-sm">
-                {status === "ok" ? (
-                    <>
-                        <CheckCircle2 className="h-4 w-4 text-green-600" />
-                        <span>Uploaded</span>
-                    </>
+                {uploadedPath ? (
+                    <div className="flex items-center gap-2 text-sm text-green-600">
+                        <CheckCircle2 className="h-4 w-4" />
+                        Uploaded
+                    </div>
                 ) : null}
 
-                {status === "error" ? (
-                    <>
-                        <AlertTriangle className="h-4 w-4 text-red-600" />
-                        <span>{errorMsg || "Upload failed"}</span>
-                    </>
+                {error ? (
+                    <div className="flex items-center gap-2 text-sm text-red-600">
+                        <AlertTriangle className="h-4 w-4" />
+                        {error}
+                    </div>
                 ) : null}
             </div>
+
+            {isUploading ? <Progress value={progress} /> : null}
         </div>
     );
 }
