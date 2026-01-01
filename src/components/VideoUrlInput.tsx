@@ -103,79 +103,91 @@ const ASPECT_OPTIONS: AspectOption[] = [
     { id: "1:1", label: "Square (1:1)", sub: "Instagram" },
 ];
 
-const VISUAL_AESTHETICS = [
-  {
-    id: "cinematic",
-    label: "Cinematic",
-    description: "Movie quality visuals with dramatic lighting and composition",
-    image: "/style-cinematic.png",
-  },
-  {
-    id: "minimal",
-    label: "Minimal",
-    description: "Clean modern aesthetic with elegant simplicity",
-    image: "/style-minimal.png",
-  },
-  {
-    id: "vibrant",
-    label: "Vibrant",
-    description: "Bold energetic colors that pop and grab attention",
-    image: "/style-vibrant.png",
-  },
-  {
-    id: "documentary",
-    label: "Documentary",
-    description: "Authentic realistic style like professional photography",
-    image: "/style-documentary.png",
-  },
-  {
-    id: "animated",
-    label: "Animated",
-    description: "3D rendered look with Pixar quality animation style",
-    image: "/style-animated.png",
-  },
-  {
-    id: "artistic",
-    label: "Artistic",
-    description: "Creative expressive visuals with unique artistic flair",
-    image: "/style-artistic.png",
-  },
-  {
-    id: "anime",
-    label: "Anime",
-    description: "Japanese animation style with bold lines and vibrant colors",
-    image: "/style-anime.png",
-  },
-  {
-    id: "scary",
-    label: "Scary",
-    description: "Dark horror inspired visuals with dramatic shadows",
-    image: "/style-scary.png",
-  },
-  {
-    id: "watercolor",
-    label: "Watercolor",
-    description: "Soft painted watercolor artistic look",
-    image: "/style-watercolor.png",
-  },
-  {
-    id: "pixel-art",
-    label: "Pixel Art",
-    description: "Retro 8 bit 16 bit video game style",
-    image: "/style-pixel-art.png",
-  },
-  {
-    id: "tattoo-flash",
-    label: "Tattoo Flash",
-    description: "Bold traditional tattoo art with thick outlines",
-    image: "/style-tattoo-flash.png",
-  },
-  {
-    id: "classic-movie",
-    label: "Classic Movie",
-    description: "Vintage cinema aesthetic with film grain",
-    image: "/style-classic-movie.png",
-  },
+const VISUAL_OPTIONS: VisualOption[] = [
+    {
+        id: "cinematic",
+        label: "Cinematic",
+        sub: "Movie quality visuals with dramatic lighting",
+        previewUrl:
+            "https://images.unsplash.com/photo-1526455590571-18256e5bb9ff?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "minimal",
+        label: "Minimal",
+        sub: "Clean, modern aesthetic with simplicity",
+        previewUrl:
+            "https://images.unsplash.com/photo-1526481280695-3c687fd643ed?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "vibrant",
+        label: "Vibrant",
+        sub: "Bold, energetic colors that pop",
+        previewUrl:
+            "https://images.unsplash.com/photo-1520975958225-88f90e6ea2f1?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "documentary",
+        label: "Documentary",
+        sub: "Authentic, realistic style like photography",
+        previewUrl:
+            "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "animated",
+        label: "Animated",
+        sub: "3D rendered look with animation feel",
+        previewUrl:
+            "https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "artistic",
+        label: "Artistic",
+        sub: "Creative, expressive visuals with flair",
+        previewUrl:
+            "https://images.unsplash.com/photo-1526318472351-c75fcf070305?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "anime",
+        label: "Anime",
+        sub: "Bold lines and vibrant animation style",
+        previewUrl:
+            "https://images.unsplash.com/photo-1519638399535-1b036603ac77?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "scary",
+        label: "Scary",
+        sub: "Dark, horror inspired visuals with shadows",
+        previewUrl:
+            "https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "watercolor",
+        label: "Watercolor",
+        sub: "Soft, painted watercolor look",
+        previewUrl:
+            "https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "pixel",
+        label: "Pixel Art",
+        sub: "Retro 8 bit style video game look",
+        previewUrl:
+            "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "tattoo",
+        label: "Tattoo Flash",
+        sub: "Bold traditional tattoo art with outlines",
+        previewUrl:
+            "https://images.unsplash.com/photo-1520975682031-a5c33c60d8a2?auto=format&fit=crop&w=800&q=70",
+    },
+    {
+        id: "classic",
+        label: "Classic Movie",
+        sub: "Vintage cinema aesthetic with film grain",
+        previewUrl:
+            "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=800&q=70",
+    },
 ];
 
 const VIDEO_TYPE_OPTIONS: ChipOption[] = [
