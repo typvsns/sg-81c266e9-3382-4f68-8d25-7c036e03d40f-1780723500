@@ -1,187 +1,194 @@
-import React, { useMemo, useState } from "react";
+// src/components/VideoUrlInput.tsx
+import React, { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { VideoUpload } from "@/components/VideoUpload";
-import { Film, Sparkles, Wand2, Link as LinkIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { Upload, Link as LinkIcon, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import VideoUpload from "@/components/VideoUpload";
+import { analyzeScriptFromVideoUrl } from "@/services/analyze-script";
+import { fetchVideoDetails } from "@/services/fetch-video";
 
-export type CreateInputPayload = {
-    sourceType: "url" | "upload";
-    url: string;
-    platform: "tiktok" | "youtube" | "instagram" | "facebook" | "other";
-    stylePreset: "cinematic" | "clean" | "bold" | "documentary";
+type AnalysisResult = {
+    transcript?: string;
+    scenes?: any[];
+    durationSeconds?: number;
+    title?: string;
+    description?: string;
+    language?: string;
+    detectedText?: string[];
+    raw?: any;
 };
 
 type Props = {
     bucket: string;
-    onSubmit: (payload: CreateInputPayload) => void;
+    projectId?: string;
+    aspectRatio?: string;
+    onAnalysisComplete?: (result: AnalysisResult & { videoUrl?: string }) => void;
 };
 
-const platformOptions = [
-    { label: "TikTok", value: "tiktok" },
-    { label: "YouTube", value: "youtube" },
-    { label: "Instagram", value: "instagram" },
-    { label: "Facebook", value: "facebook" },
-    { label: "Other", value: "other" },
-] as const;
+export function VideoUrlInput({ bucket, projectId, aspectRatio, onAnalysisComplete }: Props) {
+    const { toast } = useToast();
 
-export function VideoUrlInput({ bucket, onSubmit }: Props) {
-    const [tab, setTab] = useState < "url" | "upload" > ("url");
-    const [platform, setPlatform] = useState < CreateInputPayload["platform"] > ("tiktok");
-    const [url, setUrl] = useState("");
-    const [stylePreset, setStylePreset] = useState < CreateInputPayload["stylePreset"] > ("cinematic");
-    const [err, setErr] = useState < string | null > (null);
+    const [tab, setTab] = useState < "upload" | "url" > ("upload");
 
-    const canSubmit = useMemo(() => {
-        return url.trim().length > 0;
-    }, [url]);
+    const [videoUrl, setVideoUrl] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
 
-    function submit() {
-        setErr(null);
+    const [uploadedUrl, setUploadedUrl] = useState < string | null > (null);
+    const [status, setStatus] = useState < "idle" | "ready" | "error" | "success" > ("idle");
+    const [statusMessage, setStatusMessage] = useState < string > ("");
 
-        if (!url.trim()) {
-            setErr("Add a URL or upload a video.");
+    const canAnalyze = useMemo(() => {
+        const url = (tab === "upload" ? uploadedUrl : videoUrl).trim();
+        return !!url && !isLoading;
+    }, [tab, uploadedUrl, videoUrl, isLoading]);
+
+    const currentUrl = useMemo(() => {
+        return (tab === "upload" ? uploadedUrl : videoUrl).trim();
+    }, [tab, uploadedUrl, videoUrl]);
+
+    async function handleAnalyze() {
+        const url = currentUrl;
+
+        if (!url) {
+            setStatus("error");
+            setStatusMessage("Please provide a video URL or upload a video first.");
             return;
         }
 
-        onSubmit({
-            sourceType: tab,
-            url: url.trim(),
-            platform,
-            stylePreset,
-        });
+        try {
+            setIsLoading(true);
+            setStatus("ready");
+            setStatusMessage("Analyzing video…");
+
+            const details = await fetchVideoDetails(url).catch(() => null);
+
+            const analysis = await analyzeScriptFromVideoUrl({
+                videoUrl: url,
+                projectId,
+                aspectRatio,
+            });
+
+            setStatus("success");
+            setStatusMessage("Analysis complete.");
+
+            onAnalysisComplete?.({
+                ...(analysis || {}),
+                ...(details || {}),
+                videoUrl: url,
+            });
+
+            toast({
+                title: "Ready",
+                description: "Video analysis complete.",
+            });
+        } catch (err: any) {
+            console.error(err);
+            setStatus("error");
+            setStatusMessage(err?.message || "Failed to analyze video.");
+            toast({
+                title: "Error",
+                description: err?.message || "Failed to analyze video.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsLoading(false);
+        }
     }
 
     return (
-        <div className="space-y-5">
-            <div className="space-y-2">
-                <Label>Platform</Label>
-                <div className="flex flex-wrap gap-2">
-                    {platformOptions.map((p) => (
-                        <Button
-                            key={p.value}
-                            type="button"
-                            variant={platform === p.value ? "default" : "secondary"}
-                            onClick={() => setPlatform(p.value)}
-                            size="sm"
-                        >
-                            {p.label}
-                        </Button>
-                    ))}
-                </div>
+        <div className="w-full">
+            <div className="flex items-center gap-2 mb-4">
+                <Button
+                    type="button"
+                    variant={tab === "upload" ? "default" : "outline"}
+                    onClick={() => setTab("upload")}
+                    className="gap-2"
+                >
+                    <Upload className="h-4 w-4" />
+                    Upload
+                </Button>
+
+                <Button
+                    type="button"
+                    variant={tab === "url" ? "default" : "outline"}
+                    onClick={() => setTab("url")}
+                    className="gap-2"
+                >
+                    <LinkIcon className="h-4 w-4" />
+                    URL
+                </Button>
+
+                {status !== "idle" && (
+                    <Badge variant={status === "error" ? "destructive" : status === "success" ? "default" : "secondary"}>
+                        {status === "ready" && "Working"}
+                        {status === "success" && "Done"}
+                        {status === "error" && "Error"}
+                    </Badge>
+                )}
             </div>
 
-            <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
-                <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="url">
-                        <LinkIcon className="mr-2 h-4 w-4" />
-                        Paste URL
-                    </TabsTrigger>
-                    <TabsTrigger value="upload">
-                        <Film className="mr-2 h-4 w-4" />
-                        Upload
-                    </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="url" className="space-y-2">
-                    <Label>Video URL</Label>
-                    <Input
-                        value={url}
-                        onChange={(e) => setUrl(e.target.value)}
-                        placeholder="Paste a video link"
-                    />
-                </TabsContent>
-
-                <TabsContent value="upload" className="space-y-3">
+            {tab === "upload" ? (
+                <div className="space-y-3">
                     <VideoUpload
                         bucket={bucket}
-                        onUploaded={(publicUrl) => setUrl(publicUrl)}
-                        folder="uploads"
+                        onUploaded={(publicUrl: string) => {
+                            setUploadedUrl(publicUrl);
+                            setStatus("ready");
+                            setStatusMessage("Uploaded. Ready to analyze.");
+                        }}
                     />
-                    {url ? (
-                        <div className="text-xs text-muted-foreground break-all">
-                            Uploaded URL: {url}
+
+                    {uploadedUrl ? (
+                        <div className="text-sm text-muted-foreground break-all">
+                            Uploaded URL: {uploadedUrl}
                         </div>
                     ) : null}
-                </TabsContent>
-            </Tabs>
-
-            <div className="space-y-2">
-                <Label>Style</Label>
-                <div className="grid gap-3 md:grid-cols-2">
-                    <button
-                        type="button"
-                        onClick={() => setStylePreset("cinematic")}
-                        className={`rounded-xl border p-4 text-left ${stylePreset === "cinematic" ? "border-primary" : "border-border"
-                            }`}
-                    >
-                        <div className="flex items-center gap-2">
-                            <Sparkles className="h-4 w-4" />
-                            Cinematic
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
-                            Strong contrast, dramatic pacing.
-                        </div>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => setStylePreset("clean")}
-                        className={`rounded-xl border p-4 text-left ${stylePreset === "clean" ? "border-primary" : "border-border"
-                            }`}
-                    >
-                        <div className="flex items-center gap-2">
-                            <Wand2 className="h-4 w-4" />
-                            Clean
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
-                            Minimal, readable, fast.
-                        </div>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => setStylePreset("bold")}
-                        className={`rounded-xl border p-4 text-left ${stylePreset === "bold" ? "border-primary" : "border-border"
-                            }`}
-                    >
-                        <div className="flex items-center gap-2">
-                            <Sparkles className="h-4 w-4" />
-                            Bold
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
-                            Punchy, high energy, big emphasis.
-                        </div>
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={() => setStylePreset("documentary")}
-                        className={`rounded-xl border p-4 text-left ${stylePreset === "documentary" ? "border-primary" : "border-border"
-                            }`}
-                    >
-                        <div className="flex items-center gap-2">
-                            <Film className="h-4 w-4" />
-                            Documentary
-                        </div>
-                        <div className="mt-1 text-xs text-muted-foreground">
-                            Clear structure, factual tone.
-                        </div>
-                    </button>
                 </div>
+            ) : (
+                <div className="space-y-3">
+                    <label className="text-sm font-medium">Video URL</label>
+                    <input
+                        className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
+                        value={videoUrl}
+                        onChange={(e) => {
+                            setVideoUrl(e.target.value);
+                            setStatus("idle");
+                            setStatusMessage("");
+                        }}
+                        placeholder="Paste a public video URL"
+                    />
+                    <div className="text-xs text-muted-foreground">
+                        Tip: Use a direct public link to an .mp4 when possible.
+                    </div>
+                </div>
+            )}
+
+            <div className="mt-5 flex items-center gap-3">
+                <Button type="button" onClick={handleAnalyze} disabled={!canAnalyze} className="gap-2">
+                    {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <SparklesOrDefault />}
+                    Analyze
+                </Button>
+
+                {statusMessage ? (
+                    <div className="flex items-center gap-2 text-sm">
+                        {status === "success" ? (
+                            <CheckCircle2 className="h-4 w-4 text-green-600" />
+                        ) : status === "error" ? (
+                            <AlertTriangle className="h-4 w-4 text-red-600" />
+                        ) : (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                        )}
+                        <span className={status === "error" ? "text-red-600" : "text-muted-foreground"}>{statusMessage}</span>
+                    </div>
+                ) : null}
             </div>
-
-            {err ? (
-                <Alert variant="destructive">
-                    <AlertDescription>{err}</AlertDescription>
-                </Alert>
-            ) : null}
-
-            <Button type="button" className="w-full" onClick={submit} disabled={!canSubmit}>
-                Continue
-            </Button>
         </div>
     );
 }
+
+function SparklesOrDefault() {
+    return <span className="inline-block h-4 w-4" />;
+}
+
+export default VideoUrlInput;
