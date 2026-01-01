@@ -3,149 +3,96 @@ import { uploadVideoToSupabaseStorage } from "@/services/StorageService";
 
 type Props = {
     bucket: string;
-    folder?: string;
-    onUploaded?: (r: { bucket: string; path: string; publicUrl?: string }) => void;
+    disabled?: boolean;
+    onUploaded?: (info: { bucket: string; path: string; publicUrl?: string }) => void;
 };
 
-const MAX_BYTES = 500 * 1024 * 1024;
-
-function formatBytes(bytes: number) {
-    const mb = bytes / (1024 * 1024);
-    if (mb < 1024) return `${mb.toFixed(1)} MB`;
-    const gb = mb / 1024;
-    return `${gb.toFixed(2)} GB`;
-}
-
-export default function VideoUpload({ bucket, folder, onUploaded }: Props) {
+export function VideoUpload({ bucket, disabled, onUploaded }: Props) {
     const inputRef = useRef < HTMLInputElement | null > (null);
-    const [file, setFile] = useState < File | null > (null);
-    const [busy, setBusy] = useState(false);
-    const [status, setStatus] = useState < string > ("");
+    const [progress, setProgress] = useState < number > (0);
+    const [isUploading, setIsUploading] = useState(false);
+    const [fileName, setFileName] = useState < string > ("No file chosen");
     const [error, setError] = useState < string > ("");
 
-    const fileMeta = useMemo(() => {
-        if (!file) return null;
-        return { name: file.name, size: file.size, type: file.type };
-    }, [file]);
+    const canUpload = useMemo(() => !disabled && !isUploading, [disabled, isUploading]);
 
-    function pickFile() {
+    async function handlePickFile(e: React.ChangeEvent<HTMLInputElement>) {
         setError("");
-        inputRef.current?.click();
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setFileName(file.name);
     }
 
-    function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    async function handleUpload() {
         setError("");
-        const f = e.target.files?.[0] || null;
-        if (!f) {
-            setFile(null);
-            return;
-        }
-
-        if (f.size > MAX_BYTES) {
-            setFile(null);
-            setError(`File too large. Max is ${formatBytes(MAX_BYTES)}.`);
-            return;
-        }
-
-        setFile(f);
-    }
-
-    function clearFile() {
-        setFile(null);
-        setStatus("");
-        setError("");
-        if (inputRef.current) inputRef.current.value = "";
-    }
-
-    async function doUpload() {
+        const file = inputRef.current?.files?.[0];
         if (!file) {
-            setError("Choose a file first.");
+            setError("Pick a video file first.");
             return;
         }
 
-        setBusy(true);
-        setError("");
-        setStatus("Starting upload...");
+        setIsUploading(true);
+        setProgress(0);
 
         try {
-            // Supabase Storage upload has no real progress in the browser.
-            // The old “stuck at 10%” happens when UI shows fake progress.
-            // So we show status text instead of a fake percent.
-            const res = await uploadVideoToSupabaseStorage({
-                file,
-                bucket,
-                folder,
-                onStatus: (s) => setStatus(s),
-            });
-
+            const res = await uploadVideoToSupabaseStorage(bucket, file, (pct) => setProgress(pct));
+            setProgress(100);
             onUploaded?.(res);
-            setStatus("Upload complete.");
-        } catch (err: any) {
-            setError(err?.message || "Upload failed.");
-            setStatus("");
+        } catch (e: any) {
+            setError(e?.message || "Upload failed.");
         } finally {
-            setBusy(false);
+            setIsUploading(false);
         }
     }
 
     return (
         <div className="w-full">
-            <input
-                ref={inputRef}
-                type="file"
-                accept="video/*"
-                className="hidden"
-                onChange={onFileChange}
-            />
-
             <div className="flex items-center gap-3">
+                <input
+                    ref={inputRef}
+                    type="file"
+                    accept="video/*"
+                    disabled={!canUpload}
+                    onChange={handlePickFile}
+                    className="hidden"
+                />
+
                 <button
                     type="button"
-                    onClick={pickFile}
-                    className="px-3 py-2 rounded-md bg-white/10 text-white text-sm hover:bg-white/15"
-                    disabled={busy}
+                    disabled={!canUpload}
+                    onClick={() => inputRef.current?.click()}
+                    className="px-4 py-2 rounded-md bg-white/10 hover:bg-white/15 text-white border border-white/15"
                 >
                     Choose File
                 </button>
 
-                <div className="flex-1 min-w-0 text-sm text-white/80">
-                    {fileMeta ? (
-                        <div className="flex items-center gap-2 min-w-0">
-                            <span className="truncate">{fileMeta.name}</span>
-                            <span className="text-white/50 whitespace-nowrap">
-                                {formatBytes(fileMeta.size)}
-                            </span>
-                            <button
-                                type="button"
-                                onClick={clearFile}
-                                className="ml-auto text-white/50 hover:text-white"
-                                disabled={busy}
-                            >
-                                Remove
-                            </button>
-                        </div>
-                    ) : (
-                        <span className="text-white/50">No file chosen</span>
-                    )}
-                </div>
+                <div className="text-white/70 text-sm truncate">{fileName}</div>
             </div>
 
+            <button
+                type="button"
+                disabled={!canUpload}
+                onClick={handleUpload}
+                className="mt-3 w-full px-4 py-2 rounded-md bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50"
+            >
+                {isUploading ? "Uploading..." : "Upload Video"}
+            </button>
+
             <div className="mt-3">
-                <button
-                    type="button"
-                    onClick={doUpload}
-                    disabled={busy || !file}
-                    className="w-full py-2.5 rounded-md bg-indigo-600 text-white text-sm hover:bg-indigo-500 disabled:opacity-50 disabled:hover:bg-indigo-600"
-                >
-                    {busy ? "Uploading..." : "Upload Video"}
-                </button>
-
-                {status ? <div className="mt-2 text-xs text-white/60">{status}</div> : null}
-                {error ? <div className="mt-2 text-xs text-red-300">{error}</div> : null}
-
-                <div className="mt-2 text-xs text-white/40">
-                    MP4, MOV, AVI, WEBM. Max 500MB.
+                <div className="h-2 w-full bg-white/10 rounded">
+                    <div
+                        className="h-2 bg-indigo-500 rounded"
+                        style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+                    />
                 </div>
+                <div className="mt-1 text-xs text-white/60">{progress}%</div>
+            </div>
+
+            {!!error && <div className="mt-2 text-sm text-red-300">{error}</div>}
+
+            <div className="mt-4 text-xs text-white/50">
+                Uploads go to your Supabase storage bucket. Make sure the bucket is public or you generate
+                signed URLs.
             </div>
         </div>
     );
