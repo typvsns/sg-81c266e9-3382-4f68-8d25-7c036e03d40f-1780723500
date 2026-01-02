@@ -274,10 +274,36 @@ export function VideoUrlInput(props: Props) {
             const msg = e?.message || "Something went wrong";
             setStatus("error");
             setErrorMsg(msg);
-            toast({ title: "Error", description: msg, variant: "destructive" });
+            
+            // Parse error for better user guidance
+            let toastTitle = "Error";
+            let toastDescription = msg;
+            
+            if (msg.includes("rate limited") || msg.includes("429")) {
+                toastTitle = "Rate Limited";
+                toastDescription = "TikTok has temporarily blocked requests. Please use the Upload option or try again later.";
+            } else if (msg.includes("Download blocked") || msg.includes("Received HTML")) {
+                toastTitle = "Download Blocked";
+                toastDescription = "The video cannot be downloaded directly. Please use the Upload option instead.";
+            } else if (msg.includes("private") || msg.includes("age-restricted")) {
+                toastTitle = "Video Unavailable";
+                toastDescription = "This video may be private or restricted. Try uploading it directly.";
+            }
+            
+            toast({ 
+                title: toastTitle, 
+                description: toastDescription, 
+                variant: "destructive" 
+            });
         } finally {
             setLoading(false);
         }
+    };
+
+    const switchToUpload = () => {
+        setActiveMode("upload");
+        setErrorMsg(null);
+        setStatus("idle");
     };
 
     const Chip = ({ option, selected, onClick }: { option: ChipOption; selected: boolean; onClick: () => void }) => {
@@ -509,13 +535,41 @@ export function VideoUrlInput(props: Props) {
                             ) : null}
 
                             {status === "error" && errorMsg ? (
-                                <div className="flex items-center gap-2 text-sm text-red-400">
-                                    <AlertTriangle className="h-4 w-4" />
-                                    {errorMsg}
+                                <div className="flex-1 space-y-2">
+                                    <div className="flex items-start gap-2 text-sm text-red-400">
+                                        <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                                        <div className="flex-1">
+                                            <div className="font-medium">
+                                                {errorMsg.includes("rate limited") || errorMsg.includes("429") 
+                                                    ? "Rate Limited" 
+                                                    : errorMsg.includes("Download blocked") || errorMsg.includes("Received HTML")
+                                                    ? "Download Blocked"
+                                                    : "Error"}
+                                            </div>
+                                            <div className="text-xs text-red-300/80 mt-1">
+                                                {errorMsg}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    {activeMode === "url" && (
+                                        <Button 
+                                            type="button" 
+                                            variant="outline" 
+                                            size="sm" 
+                                            onClick={switchToUpload}
+                                            className="w-full gap-2 border-cyan-400/30 bg-cyan-500/10 hover:bg-cyan-500/20"
+                                        >
+                                            <Upload className="h-4 w-4" />
+                                            Switch to Upload Instead
+                                        </Button>
+                                    )}
                                 </div>
                             ) : null}
 
-                            <div className="ml-auto text-xs text-white/50">Mode: {activeMode === "url" ? "URL" : "Upload"}</div>
+                            {!errorMsg && (
+                                <div className="ml-auto text-xs text-white/50">Mode: {activeMode === "url" ? "URL" : "Upload"}</div>
+                            )}
                         </div>
                     </div>
                 </div>
