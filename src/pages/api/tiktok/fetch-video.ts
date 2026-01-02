@@ -36,77 +36,68 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
     try {
         const { url } = req.body as { url?: string };
-        if (!url || typeof url !== "string") return res.status(400).json({ error: "Video URL is required" });
+        if (!url || typeof url !== "string") {
+            return res.status(400).json({ error: "Video URL is required" });
+        }
 
-        // Dynamic import to satisfy linter and handle ESM/CJS interop
-        const mod = await import("@xct007/tiktok-scraper");
-        const Tiktok = mod.default || mod;
+        // Dynamic import to handle ESM/CJS interop
+        const mod = await import("tiktok-downloader");
+        const tikdown = mod.default || mod;
 
-        if (typeof Tiktok !== "function") {
+        if (typeof tikdown !== "function") {
             return res.status(500).json({
-                error: "TikTok scraper module load failed",
+                error: "TikTok downloader module load failed",
                 code: "TIKTOK_FETCH_FAILED",
                 details: isProd ? undefined : "Module did not export a function.",
             });
         }
 
-        const data: any = await Tiktok(url, { parse: true });
+        // Call the tiktok-downloader function
+        const data: any = await tikdown(url);
 
         // Log the full response structure in development for debugging
         if (!isProd) {
-            console.log("[TikTok] Full scraper response:", JSON.stringify(data, null, 2));
+            console.log("[TikTok] Full downloader response:", JSON.stringify(data, null, 2));
         }
 
-        // Try multiple possible video URL fields from the scraper response
+        // Extract video URL from response (tiktok-downloader structure)
         const videoUrl =
-            data?.video?.hdplay ||
+            data?.video?.noWatermark ||
+            data?.video?.watermark ||
+            data?.video?.download ||
             data?.video?.play ||
-            data?.video?.playAddr ||
-            data?.video?.downloadAddr ||
-            data?.video?.download_addr ||
-            data?.video?.playurl ||
-            data?.video?.url ||
-            data?.video?.play_addr?.url_list?.[0] ||
-            data?.video?.download_addr?.url_list?.[0] ||
-            data?.play ||
-            data?.hdplay ||
             data?.download ||
+            data?.videoUrl ||
+            data?.url ||
             null;
 
         if (!videoUrl || typeof videoUrl !== "string") {
-            // Log available fields to help debug
-            const availableFields = data?.video ? Object.keys(data.video) : [];
-            console.error("[TikTok] No video URL found. Available video fields:", availableFields);
+            const availableFields = data?.video ? Object.keys(data.video) : Object.keys(data || {});
+            console.error("[TikTok] No video URL found. Available fields:", availableFields);
             
             return res.status(500).json({
                 error: "Could not extract video URL from TikTok",
                 code: "TIKTOK_FETCH_FAILED",
                 details: isProd 
                     ? "Unable to find playable video URL. Video may be private or region-restricted." 
-                    : `Scraper returned data but no playable mp4 URL fields. Available fields: ${availableFields.join(", ")}`,
+                    : `Downloader returned data but no playable URL. Available fields: ${availableFields.join(", ")}`,
             });
         }
 
-        const description = typeof data?.desc === "string" ? data.desc : null;
+        // Extract metadata
+        const title = data?.title || data?.desc || data?.description || "TikTok Video";
+        const author = data?.author?.nickname || data?.author?.username || data?.author || "Unknown";
+        const thumbnail = data?.cover || data?.thumbnail || data?.image || null;
+        
+        // Parse duration if available
+        let duration: number | null = null;
+        if (typeof data?.duration === "number" && Number.isFinite(data.duration)) {
+            duration = Math.round(data.duration);
+        } else if (typeof data?.video?.duration === "number" && Number.isFinite(data.video.duration)) {
+            duration = Math.round(data.video.duration);
+        }
 
-        const author =
-            data?.author?.nickname ||
-            data?.author?.unique_id ||
-            data?.author?.uniqueId ||
-            data?.author?.username ||
-            "Unknown";
-
-        const thumbnail =
-            (typeof data?.video?.cover === "string" && data.video.cover) ||
-            (typeof data?.video?.dynamicCover === "string" && data.video.dynamicCover) ||
-            (typeof data?.video?.origin_cover === "string" && data.video.origin_cover) ||
-            (typeof data?.cover === "string" && data.cover) ||
-            null;
-
-        const duration =
-            typeof data?.video?.duration === "number" && Number.isFinite(data.video.duration)
-                ? Math.round(data.video.duration)
-                : null;
+        const description = data?.description || data?.desc || data?.title || null;
 
         console.log("[TikTok] Successfully extracted video URL:", videoUrl);
 
@@ -114,7 +105,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             success: true,
             platform: "tiktok",
             videoUrl,
-            title: description || "TikTok Video",
+            title,
             author,
             thumbnail,
             duration,
