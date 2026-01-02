@@ -1,155 +1,154 @@
 // src/pages/api/tiktok/fetch-video.ts
 import type { NextApiRequest, NextApiResponse } from "next";
 
-type Ok = {
-    success: true;
-    platform: "tiktok";
-    videoUrl: string;
-    title: string;
-    author: string;
-    thumbnail: string | null;
-    duration: number | null;
-    description: string | null;
-};
-
-type Err = {
-    error: string;
-    details?: string;
-    code?: "TIKTOK_RATE_LIMITED" | "TIKTOK_BLOCKED" | "TIKTOK_FETCH_FAILED" | "RAPIDAPI_KEY_MISSING";
-    retryAfterSeconds?: number;
-};
-
-export default async function handler(req: NextApiRequest, res: NextApiResponse<Ok | Err>) {
+export default async function handler(
+    req: NextApiRequest,
+    res: NextApiResponse
+) {
+    const isDev = process.env.NODE_ENV === "development";
+    
     if (req.method !== "POST") {
-        res.setHeader("Allow", "POST");
         return res.status(405).json({ error: "Method not allowed" });
     }
 
-    const isProd = process.env.NODE_ENV === "production";
-    const rapidApiKey = process.env.RAPIDAPI_KEY || process.env.RAPID_API_KEY;
+    const { url } = req.body;
 
-    if (!rapidApiKey) {
-        return res.status(500).json({
-            error: "RapidAPI key not configured",
-            code: "RAPIDAPI_KEY_MISSING",
-            details: isProd ? undefined : "RAPIDAPI_KEY or RAPID_API_KEY environment variable is required",
+    if (!url || typeof url !== "string") {
+        return res.status(400).json({ 
+            error: "Invalid request. URL is required.",
+            code: "INVALID_REQUEST" 
+        });
+    }
+
+    const tiktokPattern = /tiktok\.com\/@[\w.-]+\/video\/\d+|vm\.tiktok\.com\/[\w]+|vt\.tiktok\.com\/[\w]+/i;
+    if (!tiktokPattern.test(url)) {
+        return res.status(400).json({ 
+            error: "Invalid TikTok URL format",
+            code: "INVALID_URL" 
         });
     }
 
     try {
-        const { url } = req.body as { url?: string };
-        if (!url || typeof url !== "string") {
-            return res.status(400).json({ error: "Video URL is required" });
-        }
-
-        console.log("[TikTok] Fetching video via RapidAPI:", url);
-
-        // Use RapidAPI TikTok Scraper
-        const response = await fetch("https://tiktok-video-no-watermark2.p.rapidapi.com/", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-RapidAPI-Key": rapidApiKey,
-                "X-RapidAPI-Host": "tiktok-video-no-watermark2.p.rapidapi.com",
-            },
-            body: JSON.stringify({ url }),
-        });
-
-        if (!response.ok) {
-            const errorText = await response.text();
-            console.error("[TikTok] RapidAPI error:", response.status, errorText);
-
-            if (response.status === 429) {
-                return res.status(429).json({
-                    error: "TikTok API rate limited. Please try again later.",
-                    code: "TIKTOK_RATE_LIMITED",
-                    retryAfterSeconds: 3600,
-                    details: isProd ? undefined : errorText,
-                });
-            }
-
-            if (response.status === 403) {
-                return res.status(403).json({
-                    error: "TikTok API access denied. Please check your API key.",
-                    code: "TIKTOK_BLOCKED",
-                    details: isProd ? undefined : errorText,
-                });
-            }
-
-            return res.status(500).json({
-                error: "Failed to fetch TikTok video",
-                code: "TIKTOK_FETCH_FAILED",
-                details: isProd ? undefined : `RapidAPI error: ${errorText}`,
-            });
-        }
-
-        const data = await response.json();
-
-        // Log the full response structure in development for debugging
-        if (!isProd) {
-            console.log("[TikTok] RapidAPI response:", JSON.stringify(data, null, 2));
-        }
-
-        // Extract video URL from RapidAPI response
-        // RapidAPI TikTok scraper typically returns: data.play or data.download or data.data.play
-        const videoUrl =
-            data?.data?.play ||
-            data?.data?.download ||
-            data?.data?.hdplay ||
-            data?.play ||
-            data?.download ||
-            data?.hdplay ||
-            data?.data?.video?.playAddr ||
-            data?.video?.playAddr ||
-            null;
-
-        if (!videoUrl || typeof videoUrl !== "string") {
-            const availableFields = Object.keys(data?.data || data || {});
-            console.error("[TikTok] No video URL found. Available fields:", availableFields);
-            
-            return res.status(500).json({
-                error: "Could not extract video URL from TikTok",
-                code: "TIKTOK_FETCH_FAILED",
-                details: isProd 
-                    ? "Unable to find playable video URL. Video may be private or region-restricted." 
-                    : `API returned data but no playable URL. Available fields: ${availableFields.join(", ")}`,
-            });
-        }
-
-        // Extract metadata from RapidAPI response
-        const metadata = data?.data || data || {};
-        const title = metadata?.title || metadata?.desc || metadata?.description || "TikTok Video";
-        const author = metadata?.author?.nickname || metadata?.author?.uniqueId || metadata?.author || "Unknown";
-        const thumbnail = metadata?.cover || metadata?.origin_cover || metadata?.dynamic_cover || null;
+        console.log("🎬 Fetching TikTok video:", url);
         
-        // Parse duration if available
-        let duration: number | null = null;
-        if (typeof metadata?.duration === "number" && Number.isFinite(metadata.duration)) {
-            duration = Math.round(metadata.duration);
+        // Fix: Import ab-downloader dynamically to handle CommonJS
+        const { ttdl } = await import("ab-downloader");
+        
+        const result = await ttdl(url);
+        
+        // COMPREHENSIVE LOGGING
+        console.log("📦 Full ab-downloader response:", JSON.stringify(result, null, 2));
+        
+        // Safe access to properties
+        const videoUrls = result?.video;
+        
+        if (!videoUrls || (Array.isArray(videoUrls) && videoUrls.length === 0)) {
+            console.error("❌ No video URLs in response");
+            return res.status(404).json({ 
+                error: "No video found in TikTok response",
+                code: "NO_VIDEO_FOUND",
+                details: isDev ? result : undefined
+            });
         }
 
-        const description = metadata?.description || metadata?.desc || metadata?.title || null;
+        // Normalize to array
+        const videosToTest = Array.isArray(videoUrls) ? videoUrls : [videoUrls];
 
-        console.log("[TikTok] Successfully extracted video URL via RapidAPI:", videoUrl);
+        // Try each video URL until we find one that works
+        let workingVideoUrl = null;
+        let lastError = null;
 
-        return res.status(200).json({
-            success: true,
-            platform: "tiktok",
-            videoUrl,
-            title,
-            author,
-            thumbnail,
-            duration,
-            description,
-        });
-    } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        console.error("[TikTok] Error:", message);
+        for (let i = 0; i < videosToTest.length; i++) {
+            const testUrl = videosToTest[i];
+            console.log(`🔍 Testing video URL ${i + 1}/${videosToTest.length}:`, testUrl);
 
-        return res.status(500).json({
+            try {
+                // Use a short timeout for the HEAD request to avoid hanging
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+                const headResponse = await fetch(testUrl, { 
+                    method: "HEAD",
+                    headers: {
+                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                        "Referer": "https://www.tiktok.com/"
+                    },
+                    signal: controller.signal
+                });
+                
+                clearTimeout(timeoutId);
+
+                const contentType = headResponse.headers.get("content-type");
+                const contentLength = headResponse.headers.get("content-length");
+                
+                console.log(`   Status: ${headResponse.status}`);
+                console.log(`   Content-Type: ${contentType}`);
+
+                if (headResponse.ok && (contentType?.includes("video") || contentType?.includes("octet-stream"))) {
+                    console.log(`✅ Found working video URL at index ${i}`);
+                    workingVideoUrl = testUrl;
+                    break;
+                } else if (contentType?.includes("text/html")) {
+                    console.log(`   ⚠️ URL returns HTML, not video (likely redirect/blocked)`);
+                    lastError = "URL redirects to webpage";
+                } else {
+                    console.log(`   ⚠️ Unexpected content type: ${contentType}`);
+                    lastError = `Invalid content type: ${contentType}`;
+                }
+            } catch (error: any) {
+                console.log(`   ❌ URL test failed:`, error.message);
+                lastError = error.message;
+            }
+        }
+
+        if (!workingVideoUrl) {
+            console.error("❌ None of the video URLs work!");
+            return res.status(403).json({ 
+                error: "All video URLs are blocked or invalid",
+                code: "TIKTOK_BLOCKED",
+                details: isDev ? {
+                    urls_tested: videosToTest,
+                    last_error: lastError
+                } : undefined
+            });
+        }
+
+        const response = {
+            videoUrl: workingVideoUrl,
+            title: result.title || result.title_audio || "TikTok Video",
+            thumbnail: result.thumbnail,
+            author: result.developer,
+            description: result.title_audio
+        };
+
+        console.log("✅ Returning successful response:", response);
+        return res.status(200).json(response);
+
+    } catch (error: any) {
+        console.error("❌ TikTok fetch error:", error);
+        
+        const message = error.message || "Unknown error occurred";
+        const isProd = process.env.NODE_ENV === "production";
+
+        if (message.includes("rate limit")) {
+            return res.status(429).json({ 
+                error: "TikTok API rate limited. Please try again later.",
+                code: "RATE_LIMITED",
+                retryAfter: 3600
+            });
+        }
+
+        if (message.includes("forbidden") || message.includes("403")) {
+            return res.status(403).json({ 
+                error: "TikTok video access denied. The video may be private or region-locked.",
+                code: "TIKTOK_BLOCKED"
+            });
+        }
+
+        return res.status(500).json({ 
             error: "Failed to fetch TikTok video",
             code: "TIKTOK_FETCH_FAILED",
-            details: isProd ? undefined : message,
+            details: isDev ? message : undefined,
         });
     }
 }
