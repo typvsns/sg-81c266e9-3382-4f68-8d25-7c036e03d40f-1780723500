@@ -15,16 +15,9 @@ type Ok = {
 type Err = {
     error: string;
     details?: string;
-    code?: "TIKTOK_RATE_LIMITED" | "TIKTOK_BLOCKED" | "TIKTOK_FETCH_FAILED";
+    code?: "TIKTOK_RATE_LIMITED" | "TIKTOK_BLOCKED" | "TIKTOK_FETCH_FAILED" | "RAPIDAPI_KEY_MISSING";
     retryAfterSeconds?: number;
 };
-
-function extractStatusCode(msg: string): number | null {
-    const m = msg.match(/status code (\d{3})/i);
-    if (!m) return null;
-    const n = Number(m[1]);
-    return Number.isFinite(n) ? n : null;
-}
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse<Ok | Err>) {
     if (req.method !== "POST") {
@@ -33,6 +26,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
     }
 
     const isProd = process.env.NODE_ENV === "production";
+    const rapidApiKey = process.env.RAPIDAPI_KEY || process.env.RAPID_API_KEY;
+
+    if (!rapidApiKey) {
+        return res.status(500).json({
+            error: "RapidAPI key not configured",
+            code: "RAPIDAPI_KEY_MISSING",
+            details: isProd ? undefined : "RAPIDAPI_KEY or RAPID_API_KEY environment variable is required",
+        });
+    }
 
     try {
         const { url } = req.body as { url?: string };
@@ -40,40 +42,69 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             return res.status(400).json({ error: "Video URL is required" });
         }
 
-        // Dynamic import to handle ESM/CJS interop
-        const mod = await import("tiktok-downloader");
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const tikdown = (mod.default || mod) as any;
+        console.log("[TikTok] Fetching video via RapidAPI:", url);
 
-        if (typeof tikdown !== "function") {
+        // Use RapidAPI TikTok Scraper
+        const response = await fetch("https://tiktok-video-no-watermark2.p.rapidapi.com/", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-RapidAPI-Key": rapidApiKey,
+                "X-RapidAPI-Host": "tiktok-video-no-watermark2.p.rapidapi.com",
+            },
+            body: JSON.stringify({ url }),
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error("[TikTok] RapidAPI error:", response.status, errorText);
+
+            if (response.status === 429) {
+                return res.status(429).json({
+                    error: "TikTok API rate limited. Please try again later.",
+                    code: "TIKTOK_RATE_LIMITED",
+                    retryAfterSeconds: 3600,
+                    details: isProd ? undefined : errorText,
+                });
+            }
+
+            if (response.status === 403) {
+                return res.status(403).json({
+                    error: "TikTok API access denied. Please check your API key.",
+                    code: "TIKTOK_BLOCKED",
+                    details: isProd ? undefined : errorText,
+                });
+            }
+
             return res.status(500).json({
-                error: "TikTok downloader module load failed",
+                error: "Failed to fetch TikTok video",
                 code: "TIKTOK_FETCH_FAILED",
-                details: isProd ? undefined : "Module did not export a function.",
+                details: isProd ? undefined : `RapidAPI error: ${errorText}`,
             });
         }
 
-        // Call the tiktok-downloader function
-        const data: any = await tikdown(url);
+        const data = await response.json();
 
         // Log the full response structure in development for debugging
         if (!isProd) {
-            console.log("[TikTok] Full downloader response:", JSON.stringify(data, null, 2));
+            console.log("[TikTok] RapidAPI response:", JSON.stringify(data, null, 2));
         }
 
-        // Extract video URL from response (tiktok-downloader structure)
+        // Extract video URL from RapidAPI response
+        // RapidAPI TikTok scraper typically returns: data.play or data.download or data.data.play
         const videoUrl =
-            data?.video?.noWatermark ||
-            data?.video?.watermark ||
-            data?.video?.download ||
-            data?.video?.play ||
+            data?.data?.play ||
+            data?.data?.download ||
+            data?.data?.hdplay ||
+            data?.play ||
             data?.download ||
-            data?.videoUrl ||
-            data?.url ||
+            data?.hdplay ||
+            data?.data?.video?.playAddr ||
+            data?.video?.playAddr ||
             null;
 
         if (!videoUrl || typeof videoUrl !== "string") {
-            const availableFields = data?.video ? Object.keys(data.video) : Object.keys(data || {});
+            const availableFields = Object.keys(data?.data || data || {});
             console.error("[TikTok] No video URL found. Available fields:", availableFields);
             
             return res.status(500).json({
@@ -81,26 +112,25 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
                 code: "TIKTOK_FETCH_FAILED",
                 details: isProd 
                     ? "Unable to find playable video URL. Video may be private or region-restricted." 
-                    : `Downloader returned data but no playable URL. Available fields: ${availableFields.join(", ")}`,
+                    : `API returned data but no playable URL. Available fields: ${availableFields.join(", ")}`,
             });
         }
 
-        // Extract metadata
-        const title = data?.title || data?.desc || data?.description || "TikTok Video";
-        const author = data?.author?.nickname || data?.author?.username || data?.author || "Unknown";
-        const thumbnail = data?.cover || data?.thumbnail || data?.image || null;
+        // Extract metadata from RapidAPI response
+        const metadata = data?.data || data || {};
+        const title = metadata?.title || metadata?.desc || metadata?.description || "TikTok Video";
+        const author = metadata?.author?.nickname || metadata?.author?.uniqueId || metadata?.author || "Unknown";
+        const thumbnail = metadata?.cover || metadata?.origin_cover || metadata?.dynamic_cover || null;
         
         // Parse duration if available
         let duration: number | null = null;
-        if (typeof data?.duration === "number" && Number.isFinite(data.duration)) {
-            duration = Math.round(data.duration);
-        } else if (typeof data?.video?.duration === "number" && Number.isFinite(data.video.duration)) {
-            duration = Math.round(data.video.duration);
+        if (typeof metadata?.duration === "number" && Number.isFinite(metadata.duration)) {
+            duration = Math.round(metadata.duration);
         }
 
-        const description = data?.description || data?.desc || data?.title || null;
+        const description = metadata?.description || metadata?.desc || metadata?.title || null;
 
-        console.log("[TikTok] Successfully extracted video URL:", videoUrl);
+        console.log("[TikTok] Successfully extracted video URL via RapidAPI:", videoUrl);
 
         return res.status(200).json({
             success: true,
@@ -114,26 +144,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
         });
     } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        const status = extractStatusCode(message);
-
         console.error("[TikTok] Error:", message);
-
-        if (status === 429) {
-            return res.status(429).json({
-                error: "TikTok rate limited this server IP. Use upload or try later.",
-                code: "TIKTOK_RATE_LIMITED",
-                retryAfterSeconds: 3600,
-                details: isProd ? undefined : message,
-            });
-        }
-
-        if (status === 403) {
-            return res.status(403).json({
-                error: "TikTok blocked this server IP. Use upload or a proxy API.",
-                code: "TIKTOK_BLOCKED",
-                details: isProd ? undefined : message,
-            });
-        }
 
         return res.status(500).json({
             error: "Failed to fetch TikTok video",
