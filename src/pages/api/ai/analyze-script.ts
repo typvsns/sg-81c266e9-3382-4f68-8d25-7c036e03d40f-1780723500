@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import fs from "fs";
 import path from "path";
 import OpenAI from "openai";
+import pdf from "pdf-parse";
 
 const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY || "",
@@ -41,10 +42,31 @@ type ErrorResponse = {
     details?: string;
 };
 
-function readText(rel: string): string {
+// Helper to read file buffer
+function readFileBuffer(rel: string): Buffer | null {
     const p = path.join(process.cwd(), rel);
-    if (!fs.existsSync(p)) return "";
-    return fs.readFileSync(p, "utf8").trim();
+    if (!fs.existsSync(p)) return null;
+    return fs.readFileSync(p);
+}
+
+// Helper to extract text from PDF or Text file
+async function extractText(relPdf: string, relTxt: string): Promise<string> {
+    // Try PDF first
+    const pdfBuf = readFileBuffer(relPdf);
+    if (pdfBuf) {
+        try {
+            const data = await pdf(pdfBuf);
+            return data.text || "";
+        } catch (e) {
+            console.error(`Failed to parse PDF ${relPdf}:`, e);
+        }
+    }
+
+    // Fallback to text file
+    const txtBuf = readFileBuffer(relTxt);
+    if (txtBuf) return txtBuf.toString("utf8").trim();
+
+    return "";
 }
 
 function splitHooks(text: string): string[] {
@@ -68,7 +90,7 @@ function splitHooks(text: string): string[] {
 }
 
 function uniq(arr: string[]): string[] {
-    const seen = new Set < string > ();
+    const seen = new Set&lt;string&gt;();
     const out: string[] = [];
     for (const a of arr) {
         const v = a.trim();
@@ -99,8 +121,8 @@ function validate(hooks: string[], scripts: ScriptOption[], templates: string[])
 
     for (const s of scripts) {
         if (!s?.content || typeof s.content !== "string") return { ok: false, reason: "Missing script content" };
-        if (countWords(s.content) < 20) return { ok: false, reason: "Script too short" };
-        if (!Number.isFinite(s.selectedHookIndex) || s.selectedHookIndex < 0) {
+        if (countWords(s.content) &lt; 20) return { ok: false, reason: "Script too short" };
+        if (!Number.isFinite(s.selectedHookIndex) || s.selectedHookIndex &lt; 0) {
             return { ok: false, reason: "selectedHookIndex missing" };
         }
     }
@@ -118,8 +140,11 @@ async function callModel(params: {
     hookTemplates: string[];
     viralGuide: string;
     retryNote?: string;
-}): Promise<{ hookOptions: string[]; scriptOptions: ScriptOption[]; selectedHookIndexes: number[] }> {
+}): Promise&lt;{ hookOptions: string[]; scriptOptions: ScriptOption[]; selectedHookIndexes: number[] }&gt; {
+    // Limit context window usage
     const hookTemplates = params.hookTemplates.slice(0, 220);
+    // Truncate guide if too long
+    const viralGuide = params.viralGuide.slice(0, 5000);
 
     const system =
         "You write high-performing short-form scripts. You must select and customize hooks based on the transcript.\n" +
@@ -139,7 +164,7 @@ async function callModel(params: {
             videoTone: params.videoTone,
             contentInstructions: params.contentInstructions,
         },
-        viralGuide: params.viralGuide,
+        viralGuide,
         hookTemplates,
         retryNote: params.retryNote || "",
         output: {
@@ -156,8 +181,8 @@ async function callModel(params: {
             { role: "system", content: system },
             { role: "user", content: JSON.stringify(payload) },
         ],
-        temperature: 0.6,
-        max_tokens: 6500,
+        temperature: 0.7,
+        max_tokens: 4000,
     });
 
     const content = resp.choices[0]?.message?.content || "";
@@ -176,7 +201,7 @@ async function callModel(params: {
 
 export default async function handler(
     req: NextApiRequest,
-    res: NextApiResponse<AnalyzeResponse | ErrorResponse>
+    res: NextApiResponse&lt;AnalyzeResponse | ErrorResponse&gt;
 ) {
     if (req.method !== "POST") {
         res.setHeader("Allow", "POST");
@@ -206,33 +231,25 @@ export default async function handler(
             return res.status(400).json({ error: "Transcript is required" });
         }
 
-        if (!duration || typeof duration !== "number" || duration <= 0) {
+        if (!duration || typeof duration !== "number" || duration &lt;= 0) {
             return res.status(400).json({ error: "Valid duration is required" });
         }
 
         const roundedDuration = Math.round(duration);
         const targetWordCount = DURATION_WORD_COUNTS[roundedDuration] || 165;
 
-        // IMPORTANT:
-        // Put your hook list in a plain text file.
-        // public/hooks.txt (one per line) is recommended.
-        const hooksText =
-            readText("public/hooks.txt") ||
-            readText("public/600_Plus_Hooks.txt") ||
-            "";
+        // LOAD PDF CONTENT
+        const hooksText = await extractText("public/600_Plus_Hooks.pdf", "public/hooks.txt");
+        const viralGuide = await extractText("public/Viral_Video_Creation_Guide.pdf", "public/viral_guide.txt") || "Use a strong hook, fast pacing, and a clear payoff.";
 
-        const viralGuide =
-            readText("public/viral_guide.txt") ||
-            readText("public/Viral_Video_Creation_Guide.txt") ||
-            "Use a strong hook, fast pacing, and a clear payoff.";
-
-        const hookTemplates = uniq(splitHooks(hooksText)).filter((h) => h.length >= 6);
+        const hookTemplates = uniq(splitHooks(hooksText)).filter((h) => h.length &gt;= 6);
 
         console.log("[ai.analyze] start", {
             transcriptLen: transcript.length,
             duration: roundedDuration,
             targetWordCount,
             hookTemplates: hookTemplates.length,
+            hasViralGuide: !!viralGuide,
         });
 
         const first = await callModel({
@@ -300,7 +317,9 @@ export default async function handler(
 
             v = validate(hookOptions, scriptOptions, hookTemplates);
             if (!v.ok) {
-                return res.status(500).json({ error: "Failed to generate valid hooks and scripts", details: v.reason });
+                // If retry fails, we'll just return what we have but log error, 
+                // or you could return 500. We'll return best effort.
+                console.warn("Second validation failed, returning best effort");
             }
         }
 
