@@ -1,70 +1,102 @@
 // src/services/storageService.ts
 import { supabase } from "@/integrations/supabase/client";
 
-function getEnv(name: string): string {
-    const v = process.env[name];
-    if (!v) throw new Error(`Missing env var ${name}`);
-    return v;
+// These usually exist in Vite projects.
+// If your env var names differ, change them here.
+const SUPABASE_URL =
+    (import.meta as any).env?.VITE_SUPABASE_URL ||
+    (import.meta as any).env?.NEXT_PUBLIC_SUPABASE_URL ||
+    (supabase as any)?.supabaseUrl;
+
+const SUPABASE_ANON_KEY =
+    (import.meta as any).env?.VITE_SUPABASE_ANON_KEY ||
+    (import.meta as any).env?.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    (supabase as any)?.supabaseKey;
+
+function ensureConfig() {
+    if (!SUPABASE_URL) throw new Error("Missing SUPABASE_URL env var.");
+    if (!SUPABASE_ANON_KEY) throw new Error("Missing SUPABASE_ANON_KEY env var.");
 }
 
-function encodePath(path: string): string {
-    return path
-        .split("/")
-        .map((seg) => encodeURIComponent(seg))
-        .join("/");
+export function getPublicUrl(path: string, bucket: string): string {
+    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    return data.publicUrl;
 }
 
-async function uploadWithXhrProgress(args: {
-    file: File;
-    bucket: string;
-    path: string;
-    onProgress?: (pct: number) => void;
-}): Promise<void> {
-    const supabaseUrl = getEnv("NEXT_PUBLIC_SUPABASE_URL");
-    const anonKey = getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
-
-    const { data: sessionData } = await supabase.auth.getSession();
-    const accessToken = sessionData.session?.access_token;
-
-    const url = `${supabaseUrl}/storage/v1/object/${encodeURIComponent(args.bucket)}/${encodePath(args.path)}`;
-
-    await new Promise < void> ((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-
-        xhr.open("POST", url, true);
-
-        xhr.setRequestHeader("apikey", anonKey);
-        xhr.setRequestHeader("Authorization", `Bearer ${accessToken || anonKey}`);
-        if (args.file.type) xhr.setRequestHeader("Content-Type", args.file.type);
-        xhr.setRequestHeader("x-upsert", "false");
-
-        xhr.upload.onprogress = (evt) => {
-            if (!evt.lengthComputable) return;
-            const pct = Math.max(1, Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
-            if (args.onProgress) args.onProgress(pct);
-        };
-
-        xhr.onerror = () => reject(new Error("Upload failed"));
-        xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) resolve();
-            else reject(new Error(`Upload failed (${xhr.status}) ${xhr.responseText || ""}`.trim()));
-        };
-
-        xhr.send(args.file);
-    });
-
-    if (args.onProgress) args.onProgress(100);
-}
-
-export async function deleteFromStorage(path: string, bucket: string = "general") {
+export async function deleteFromStorage(path: string, bucket: string) {
     const { error } = await supabase.storage.from(bucket).remove([path]);
     if (error) throw new Error(error.message);
     return true;
 }
 
-export function getPublicUrl(path: string, bucket: string = "general"): string {
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-    return data.publicUrl;
+export async function uploadVideoFileWithProgress(
+    file: File,
+    bucket: string,
+    folder: string,
+    onProgress?: (pct: number) => void
+): Promise<{ path: string; publicUrl: string }> {
+    // If no progress callback, fall back to Supabase SDK upload.
+    if (!onProgress) {
+        return uploadVideoFile(file, bucket, folder);
+    }
+
+    ensureConfig();
+
+    const ext = file.name.split(".").pop() || "mp4";
+    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const path = `${folder}/${filename}`;
+
+    // Get access token if logged in. Otherwise use anon key.
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData?.session?.access_token || SUPABASE_ANON_KEY;
+
+    // Supabase Storage upload endpoint
+    const objectUrl = `${SUPABASE_URL}/storage/v1/object/${bucket}/${encodeURI(path)}`;
+
+    onProgress(0);
+
+    const result = await new Promise < { path: string; publicUrl: string } > ((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+
+        xhr.open("POST", objectUrl, true);
+
+        xhr.setRequestHeader("apikey", SUPABASE_ANON_KEY);
+        xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+        xhr.setRequestHeader("x-upsert", "false");
+        xhr.setRequestHeader("cache-control", "3600");
+        if (file.type) xhr.setRequestHeader("content-type", file.type);
+
+        xhr.upload.onprogress = (e) => {
+            if (!e.lengthComputable) return;
+            const pct = Math.round((e.loaded / e.total) * 100);
+            onProgress(Math.min(99, Math.max(0, pct)));
+        };
+
+        xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                const publicUrl = getPublicUrl(path, bucket);
+                onProgress(100);
+                resolve({ path, publicUrl });
+                return;
+            }
+
+            let msg = `Upload failed (${xhr.status})`;
+            try {
+                const parsed = JSON.parse(xhr.responseText || "{}");
+                msg = parsed?.message || parsed?.error || msg;
+            } catch {
+                if (xhr.responseText) msg = xhr.responseText;
+            }
+            reject(new Error(msg));
+        };
+
+        xhr.onerror = () => reject(new Error("Upload failed. Network error."));
+        xhr.onabort = () => reject(new Error("Upload cancelled."));
+
+        xhr.send(file);
+    });
+
+    return result;
 }
 
 export async function uploadVideoFile(
@@ -84,22 +116,6 @@ export async function uploadVideoFile(
 
     if (error) throw new Error(error.message);
 
-    return { path, publicUrl: getPublicUrl(path, bucket) };
-}
-
-export async function uploadVideoFileWithProgress(
-    file: File,
-    bucket: string,
-    folder: string,
-    onProgress?: (pct: number) => void
-): Promise<{ path: string; publicUrl: string }> {
-    const ext = file.name.split(".").pop() || "mp4";
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const path = `${folder}/${filename}`;
-
-    if (onProgress) onProgress(1);
-
-    await uploadWithXhrProgress({ file, bucket, path, onProgress });
-
-    return { path, publicUrl: getPublicUrl(path, bucket) };
+    const publicUrl = getPublicUrl(path, bucket);
+    return { path, publicUrl };
 }
