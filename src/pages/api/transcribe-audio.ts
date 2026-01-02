@@ -5,7 +5,7 @@ import os from "os";
 import crypto from "crypto";
 import { spawn } from "child_process";
 import OpenAI from "openai";
-import ytdl from "@distube/ytdl-core";
+import * as ytdl from "@distube/ytdl-core";
 
 // Initialize OpenAI
 const openai = new OpenAI({
@@ -59,9 +59,25 @@ async function downloadMedia(url: string, outPath: string): Promise<{ bytes: num
     if (ytdl.validateURL(url)) {
         console.log("[download] Detected YouTube URL");
         return new Promise((resolve, reject) => {
-            const stream = ytdl(url, {
+            // Add cookies and better options to bypass bot detection
+            const agent = ytdl.createAgent([
+                {
+                    jar: ytdl.createCookieJar(),
+                    localAddress: undefined,
+                }
+            ]);
+
+            const stream = ytdl.default(url, {
                 quality: "lowestaudio",
                 filter: "audioonly",
+                requestOptions: {
+                    headers: {
+                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                        "Accept-Language": "en-US,en;q=0.9",
+                        "Accept": "*/*",
+                    },
+                },
+                agent,
             });
 
             const fileStream = fs.createWriteStream(outPath);
@@ -74,25 +90,29 @@ async function downloadMedia(url: string, outPath: string): Promise<{ bytes: num
             stream.pipe(fileStream);
 
             fileStream.on("finish", () => {
+                console.log(`[download] YouTube download complete: ${bytes} bytes`);
                 resolve({ bytes, contentType: "audio/webm", isYouTube: true });
             });
 
             stream.on("error", (err) => {
+                console.error("[download] YouTube stream error:", err.message);
                 reject(new Error(`YouTube download failed: ${err.message}`));
             });
 
             fileStream.on("error", (err) => {
+                console.error("[download] File write error:", err.message);
                 reject(new Error(`File write failed: ${err.message}`));
             });
         });
     }
 
-    // 2. Standard Fetch for other URLs (Direct MP4, etc.)
-    console.log("[download] Starting standard fetch");
+    // 2. Standard Fetch for other URLs (Direct MP4, Instagram, TikTok, etc.)
+    console.log("[download] Starting standard fetch for:", url);
     const headers: Record<string, string> = {
-        "User-Agent":
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36",
-        Accept: "*/*",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Accept": "*/*",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://www.tiktok.com/",
     };
 
     const resp = await fetch(url, { method: "GET", headers, redirect: "follow" });
@@ -107,12 +127,13 @@ async function downloadMedia(url: string, outPath: string): Promise<{ bytes: num
 
     // Basic check for HTML/blockers
     if (contentType && contentType.includes("text/html")) {
-        throw new Error("Download blocked: Received HTML instead of video.");
+        throw new Error("Download blocked: Received HTML instead of video. The video may be private, region-restricted, or require authentication.");
     }
     if (isProbablyHtml(buf)) {
-        throw new Error("Download blocked: Content appears to be HTML.");
+        throw new Error("Download blocked: Content appears to be HTML. The video may be private, region-restricted, or require authentication.");
     }
 
+    console.log(`[download] Standard fetch complete: ${buf.length} bytes, content-type: ${contentType}`);
     fs.writeFileSync(outPath, buf);
     return { bytes: buf.length, contentType, isYouTube: false };
 }
@@ -143,9 +164,17 @@ function runFfmpegToWav(inputPath: string, outputWav: string): Promise<void> {
             stderr += d.toString();
         });
 
-        p.on("error", (e) => reject(e));
+        p.on("error", (e) => {
+            console.error("[ffmpeg] Process error:", e.message);
+            reject(e);
+        });
+        
         p.on("close", (code) => {
-            if (code === 0) return resolve();
+            if (code === 0) {
+                console.log("[ffmpeg] Conversion successful");
+                return resolve();
+            }
+            console.error("[ffmpeg] Failed with code", code, "stderr:", stderr.slice(0, 500));
             reject(new Error(`ffmpeg failed code ${code}. ${stderr.slice(0, 500)}`));
         });
     });
@@ -204,7 +233,7 @@ export default async function handler(
         
         const inputStat = fs.statSync(inputPath);
         if (inputStat.size < 1000) {
-            throw new Error(`Downloaded file is too small (${inputStat.size} bytes). Likely invalid.`);
+            throw new Error(`Downloaded file is too small (${inputStat.size} bytes). Likely invalid or blocked.`);
         }
         console.log("[transcribe] download complete", { bytes: dlResult.bytes, isYouTube: dlResult.isYouTube });
 
@@ -251,6 +280,23 @@ export default async function handler(
 
         const message = err instanceof Error ? err.message : "Unknown error";
         console.error("[transcribe] fatal error:", message);
-        return res.status(500).json({ error: "Failed to transcribe audio", details: message });
+        
+        // Provide helpful error messages
+        let userMessage = "Failed to transcribe audio";
+        let details = message;
+        
+        if (message.includes("HTML")) {
+            userMessage = "Video download blocked. The video may be private, age-restricted, or region-locked.";
+            details = "Try using a different video or upload the file directly.";
+        } else if (message.includes("YouTube")) {
+            userMessage = "YouTube video could not be downloaded. Try a different video or upload the file.";
+        } else if (message.includes("too small")) {
+            userMessage = "Downloaded video is invalid or empty. The video may be private or restricted.";
+        }
+        
+        return res.status(500).json({ 
+            error: userMessage, 
+            details: process.env.NODE_ENV === "production" ? details : message 
+        });
     }
 }
