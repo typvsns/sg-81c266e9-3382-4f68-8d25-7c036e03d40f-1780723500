@@ -90,7 +90,7 @@ function splitHooks(text: string): string[] {
 }
 
 function uniq(arr: string[]): string[] {
-    const seen = new Set&lt;string&gt;();
+    const seen = new Set<string>();
     const out: string[] = [];
     for (const a of arr) {
         const v = a.trim();
@@ -121,8 +121,8 @@ function validate(hooks: string[], scripts: ScriptOption[], templates: string[])
 
     for (const s of scripts) {
         if (!s?.content || typeof s.content !== "string") return { ok: false, reason: "Missing script content" };
-        if (countWords(s.content) &lt; 20) return { ok: false, reason: "Script too short" };
-        if (!Number.isFinite(s.selectedHookIndex) || s.selectedHookIndex &lt; 0) {
+        if (countWords(s.content) < 20) return { ok: false, reason: "Script too short" };
+        if (!Number.isFinite(s.selectedHookIndex) || s.selectedHookIndex < 0) {
             return { ok: false, reason: "selectedHookIndex missing" };
         }
     }
@@ -140,7 +140,7 @@ async function callModel(params: {
     hookTemplates: string[];
     viralGuide: string;
     retryNote?: string;
-}): Promise&lt;{ hookOptions: string[]; scriptOptions: ScriptOption[]; selectedHookIndexes: number[] }&gt; {
+}): Promise<{ hookOptions: string[]; scriptOptions: ScriptOption[]; selectedHookIndexes: number[] }> {
     // Limit context window usage
     const hookTemplates = params.hookTemplates.slice(0, 220);
     // Truncate guide if too long
@@ -201,7 +201,7 @@ async function callModel(params: {
 
 export default async function handler(
     req: NextApiRequest,
-    res: NextApiResponse&lt;AnalyzeResponse | ErrorResponse&gt;
+    res: NextApiResponse<AnalyzeResponse | ErrorResponse>
 ) {
     if (req.method !== "POST") {
         res.setHeader("Allow", "POST");
@@ -231,7 +231,7 @@ export default async function handler(
             return res.status(400).json({ error: "Transcript is required" });
         }
 
-        if (!duration || typeof duration !== "number" || duration &lt;= 0) {
+        if (!duration || typeof duration !== "number" || duration <= 0) {
             return res.status(400).json({ error: "Valid duration is required" });
         }
 
@@ -242,7 +242,7 @@ export default async function handler(
         const hooksText = await extractText("public/600_Plus_Hooks.pdf", "public/hooks.txt");
         const viralGuide = await extractText("public/Viral_Video_Creation_Guide.pdf", "public/viral_guide.txt") || "Use a strong hook, fast pacing, and a clear payoff.";
 
-        const hookTemplates = uniq(splitHooks(hooksText)).filter((h) => h.length &gt;= 6);
+        const hookTemplates = uniq(splitHooks(hooksText)).filter((h) => h.length >= 6);
 
         console.log("[ai.analyze] start", {
             transcriptLen: transcript.length,
