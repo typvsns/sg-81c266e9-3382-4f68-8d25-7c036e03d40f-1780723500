@@ -42,7 +42,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
 
         // Dynamic import to handle ESM/CJS interop
         const mod = await import("tiktok-downloader");
-        const tikdown = mod.default || mod;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const tikdown = (mod.default || mod) as any;
 
         if (typeof tikdown !== "function") {
             return res.status(500).json({
