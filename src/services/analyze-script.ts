@@ -6,8 +6,10 @@ export async function analyzeScriptFromVideoUrl(params: {
     tone?: string;
     duration?: string;
     instructions?: string;
+    aspectRatio?: string;
 }) {
-    const res = await fetch("/api/analyze-script", {
+    // UPDATED: Pointing to the correct API route
+    const res = await fetch("/api/ai/analyze-script", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(params),

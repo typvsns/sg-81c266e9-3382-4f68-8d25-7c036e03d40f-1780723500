@@ -1,7 +1,6 @@
 // src/components/VideoUrlInput.tsx
 import React, { useMemo, useState } from "react";
 import { Icon } from "@iconify/react";
-import { YouTubeIcon, InstagramIcon, TikTokIcon } from "@alexfrih/social-icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,10 +11,49 @@ import {
     Loader2,
     CheckCircle2,
     AlertTriangle,
+    X,
 } from "lucide-react";
 
 import VideoUpload from "@/components/VideoUpload";
 import { analyzeScriptFromVideoUrl } from "@/services/analyze-script";
+import { deleteFromStorage } from "@/services/storageService";
+
+// --- Custom Colorful Icons ---
+
+const YouTubeIcon = ({ size = 24, color = "#FF0000" }: { size?: number; color?: string }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} xmlns="http://www.w3.org/2000/svg">
+        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
+    </svg>
+);
+
+const InstagramIcon = ({ size = 24 }: { size?: number }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <linearGradient id="instaGrad" x1="2" y1="21" x2="22" y2="3" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#f09433" />
+                <stop offset="0.25" stopColor="#e6683c" />
+                <stop offset="0.5" stopColor="#dc2743" />
+                <stop offset="0.75" stopColor="#cc2366" />
+                <stop offset="1" stopColor="#bc1888" />
+            </linearGradient>
+        </defs>
+        <path
+            d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0z"
+            fill="url(#instaGrad)"
+        />
+        <path d="M12 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8z" fill="url(#instaGrad)" />
+        <path d="M18.406 4.155a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z" fill="url(#instaGrad)" />
+    </svg>
+);
+
+const TikTokIcon = ({ size = 24 }: { size?: number }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="#000000" xmlns="http://www.w3.org/2000/svg">
+        <path
+            d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"
+            fill="#FFFFFF"
+        />
+    </svg>
+);
 
 type AnalysisResult = {
     transcript?: string;
@@ -37,7 +75,6 @@ type AnalysisResult = {
 type Props = {
     onAnalysisComplete: (result: AnalysisResult) => void;
 
-    // Optional controlled props (if you ever want Create.tsx to control these)
     platform?: string;
     videoUrl?: string;
     setVideoUrl?: (v: string) => void;
@@ -92,26 +129,10 @@ type ChipOption = {
 };
 
 const PLATFORM_OPTIONS: PlatformOption[] = [
-    {
-        id: "youtube",
-        label: "YouTube",
-        icon: <YouTubeIcon size={28} color="#FF0000" /> // Red
-    },
-    {
-        id: "instagram",
-        label: "Instagram",
-        icon: <InstagramIcon size={28} color="#E1306C" /> // Pink
-    },
-    {
-        id: "tiktok",
-        label: "TikTok",
-        icon: <TikTokIcon size={28} color="#FFFFFF" /> // White
-    },
-    {
-        id: "youtube_shorts",
-        label: "YouTube Shorts",
-        icon: <YouTubeIcon size={28} color="#FF0000" /> // Red
-    },
+    { id: "youtube", label: "YouTube", icon: <YouTubeIcon size={28} /> },
+    { id: "instagram", label: "Instagram", icon: <InstagramIcon size={28} /> },
+    { id: "tiktok", label: "TikTok", icon: <TikTokIcon size={28} /> },
+    { id: "youtube_shorts", label: "YouTube Shorts", icon: <YouTubeIcon size={28} /> },
 ];
 
 const ASPECT_OPTIONS: AspectOption[] = [
@@ -121,90 +142,18 @@ const ASPECT_OPTIONS: AspectOption[] = [
 ];
 
 const VISUAL_OPTIONS: VisualOption[] = [
-    {
-        id: "cinematic",
-        label: "Cinematic",
-        sub: "Movie quality visuals with dramatic lighting",
-        previewUrl:
-            "/style-cinematic.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "minimal",
-        label: "Minimal",
-        sub: "Clean, modern aesthetic with simplicity",
-        previewUrl:
-            "/style-minimal.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "vibrant",
-        label: "Vibrant",
-        sub: "Bold, energetic colors that pop",
-        previewUrl:
-            "/style-vibrant.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "documentary",
-        label: "Documentary",
-        sub: "Authentic, realistic style like photography",
-        previewUrl:
-            "/style-documentary.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "animated",
-        label: "Animated",
-        sub: "3D rendered look with animation feel",
-        previewUrl:
-            "/style-animated.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "artistic",
-        label: "Artistic",
-        sub: "Creative, expressive visuals with flair",
-        previewUrl:
-            "/style-artistic.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "anime",
-        label: "Anime",
-        sub: "Bold lines and vibrant animation style",
-        previewUrl:
-            "/style-anime.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "scary",
-        label: "Scary",
-        sub: "Dark, horror inspired visuals with shadows",
-        previewUrl:
-            "/style-scary.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "watercolor",
-        label: "Watercolor",
-        sub: "Soft, painted watercolor look",
-        previewUrl:
-            "/style-watercolor.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "pixel",
-        label: "Pixel Art",
-        sub: "Retro 8 bit style video game look",
-        previewUrl:
-            "/style-pixel-art.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "tattoo",
-        label: "Tattoo Flash",
-        sub: "Bold traditional tattoo art with outlines",
-        previewUrl:
-            "/style-tattoo-flash.png?auto=format&fit=crop&w=800&q=70",
-    },
-    {
-        id: "classic",
-        label: "Classic Movie",
-        sub: "Vintage cinema aesthetic with film grain",
-        previewUrl:
-            "/style-classic-movie.png?auto=format&fit=crop&w=800&q=70",
-    },
+    { id: "cinematic", label: "Cinematic", sub: "Movie quality visuals with dramatic lighting", previewUrl: "/style-cinematic.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "minimal", label: "Minimal", sub: "Clean, modern aesthetic with simplicity", previewUrl: "/style-minimal.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "vibrant", label: "Vibrant", sub: "Bold, energetic colors that pop", previewUrl: "/style-vibrant.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "documentary", label: "Documentary", sub: "Authentic, realistic style like photography", previewUrl: "/style-documentary.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "animated", label: "Animated", sub: "3D rendered look with animation feel", previewUrl: "/style-animated.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "artistic", label: "Artistic", sub: "Creative, expressive visuals with flair", previewUrl: "/style-artistic.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "anime", label: "Anime", sub: "Bold lines and vibrant animation style", previewUrl: "/style-anime.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "scary", label: "Scary", sub: "Dark, horror inspired visuals with shadows", previewUrl: "/style-scary.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "watercolor", label: "Watercolor", sub: "Soft, painted watercolor look", previewUrl: "/style-watercolor.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "pixel", label: "Pixel Art", sub: "Retro 8 bit style video game look", previewUrl: "/style-pixel-art.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "tattoo", label: "Tattoo Flash", sub: "Bold traditional tattoo art with outlines", previewUrl: "/style-tattoo-flash.png?auto=format&fit=crop&w=800&q=70" },
+    { id: "classic", label: "Classic Movie", sub: "Vintage cinema aesthetic with film grain", previewUrl: "/style-classic-movie.png?auto=format&fit=crop&w=800&q=70" },
 ];
 
 const VIDEO_TYPE_OPTIONS: ChipOption[] = [
@@ -243,7 +192,6 @@ const DURATION_OPTIONS = [
 export function VideoUrlInput(props: Props) {
     const { toast } = useToast();
 
-    // Internal state (used when not controlled from parent)
     const [localPlatform, setLocalPlatform] = useState < string > (props.platform || "youtube");
     const [localVideoUrl, setLocalVideoUrl] = useState < string > (props.videoUrl || "");
     const [localUploadedUrl, setLocalUploadedUrl] = useState < string | null > (props.uploadedVideoUrl || null);
@@ -261,10 +209,13 @@ export function VideoUrlInput(props: Props) {
     const [status, setStatus] = useState < "idle" | "ready" | "error" > ("idle");
     const [errorMsg, setErrorMsg] = useState < string | null > (null);
 
+    // NEW: keep clean display name and allow delete/reset
+    const [uploadedFileName, setUploadedFileName] = useState < string | null > (null);
+    const [uploadedStoragePath, setUploadedStoragePath] = useState < string | null > (null);
+    const [isRemovingUpload, setIsRemovingUpload] = useState(false);
+
     const platform = props.platform ?? localPlatform;
-    const setPlatform = (v: string) => {
-        setLocalPlatform(v);
-    };
+    const setPlatform = (v: string) => setLocalPlatform(v);
 
     const videoUrl = props.videoUrl ?? localVideoUrl;
     const setVideoUrl = props.setVideoUrl ?? setLocalVideoUrl;
@@ -290,6 +241,7 @@ export function VideoUrlInput(props: Props) {
     const instructions = props.instructions ?? localInstructions;
     const setInstructions = props.setInstructions ?? setLocalInstructions;
 
+    // Default bucket
     const bucket = props.bucket || "general";
 
     const effectiveUrl = useMemo(() => {
@@ -303,12 +255,34 @@ export function VideoUrlInput(props: Props) {
 
     const onUploaded = (args: { publicUrl: string; storagePath: string }) => {
         setUploadedVideoUrl(args.publicUrl);
+        setUploadedStoragePath(args.storagePath);
+        setUploadedFileName(args.storagePath.split("/").pop() || "uploaded video");
         setStatus("ready");
         setErrorMsg(null);
+
         toast({
             title: "Upload complete",
             description: "Video uploaded and ready to analyze.",
         });
+    };
+
+    const removeUpload = async () => {
+        setIsRemovingUpload(true);
+        try {
+            // Optional delete, keeps storage clean.
+            if (uploadedStoragePath) {
+                await deleteFromStorage(uploadedStoragePath, bucket);
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setUploadedVideoUrl(null);
+            setUploadedStoragePath(null);
+            setUploadedFileName(null);
+            setStatus("idle");
+            setErrorMsg(null);
+            setIsRemovingUpload(false);
+        }
     };
 
     const analyze = async () => {
@@ -316,7 +290,6 @@ export function VideoUrlInput(props: Props) {
         setErrorMsg(null);
 
         try {
-
             const result = await analyzeScriptFromVideoUrl({
                 url: effectiveUrl,
                 platform,
@@ -391,24 +364,14 @@ export function VideoUrlInput(props: Props) {
                         : "border-white/10 hover:border-white/20",
                 ].join(" ")}
             >
-                <img
-                    src={option.previewUrl}
-                    alt=""
-                    className="absolute inset-0 h-full w-full object-cover"
-                    loading="lazy"
-                />
-
+                <img src={option.previewUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                 <div className="absolute inset-0 bg-black/20" />
-
                 <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/45 to-transparent" />
-
                 <div className="absolute bottom-0 left-0 right-0 p-3">
                     <div className="flex items-center justify-between gap-2">
                         <div className="text-white font-semibold">{option.label}</div>
                         {selected ? (
-                            <div className="rounded-full bg-cyan-400/20 px-2 py-1 text-xs text-cyan-200">
-                                Selected
-                            </div>
+                            <div className="rounded-full bg-cyan-400/20 px-2 py-1 text-xs text-cyan-200">Selected</div>
                         ) : null}
                     </div>
                     <div className="mt-1 text-xs text-white/80">{option.sub}</div>
@@ -489,19 +452,31 @@ export function VideoUrlInput(props: Props) {
                                         placeholder="Paste your video URL here..."
                                     />
                                     <div className="text-xs text-white/60">
-                                        Videos longer than 5 minutes will be automatically summarized to fit within the 5 minute maximum output length.
+                                        Videos longer than 5 minutes will be automatically summarized to fit within the 5 minute maximum output
+                                        length.
                                     </div>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
-                                    <VideoUpload
-                                        bucket={bucket}
-                                        folder="uploads"
-                                        onUploaded={onUploaded}
-                                        label="Choose File"
-                                    />
+                                    <VideoUpload bucket={bucket} folder="uploads" onUploaded={onUploaded} label="Choose File" />
+
+                                    {/* IMPORTANT: do not show the full public URL. Show filename + red X */}
                                     {uploadedVideoUrl ? (
-                                        <div className="text-xs text-white/60 break-all">{uploadedVideoUrl}</div>
+                                        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                                            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                                            <div className="text-xs text-white/80 truncate">{uploadedFileName || "Uploaded"}</div>
+
+                                            <button
+                                                type="button"
+                                                onClick={removeUpload}
+                                                disabled={isRemovingUpload}
+                                                className="ml-auto inline-flex items-center justify-center rounded-md p-1 text-red-400 hover:bg-white/10 disabled:opacity-50"
+                                                aria-label="Remove uploaded file"
+                                                title="Remove uploaded file"
+                                            >
+                                                {isRemovingUpload ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+                                            </button>
+                                        </div>
                                     ) : null}
                                 </div>
                             )}
@@ -539,12 +514,7 @@ export function VideoUrlInput(props: Props) {
                         <div className="text-sm text-white/80 mb-3">Visual Aesthetic for Generated Scenes</div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                             {VISUAL_OPTIONS.map((v) => (
-                                <VisualCard
-                                    key={v.id}
-                                    option={v}
-                                    selected={style === v.id}
-                                    onClick={() => setStyle(v.id)}
-                                />
+                                <VisualCard key={v.id} option={v} selected={style === v.id} onClick={() => setStyle(v.id)} />
                             ))}
                         </div>
                     </div>
@@ -554,12 +524,7 @@ export function VideoUrlInput(props: Props) {
                         <div className="text-sm text-white/80 mb-3">Video Type</div>
                         <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
                             {VIDEO_TYPE_OPTIONS.map((o) => (
-                                <Chip
-                                    key={o.id}
-                                    option={o}
-                                    selected={videoType === o.id}
-                                    onClick={() => setVideoType(o.id)}
-                                />
+                                <Chip key={o.id} option={o} selected={videoType === o.id} onClick={() => setVideoType(o.id)} />
                             ))}
                         </div>
                     </div>
@@ -587,12 +552,7 @@ export function VideoUrlInput(props: Props) {
                         <div className="text-xs text-white/60 mb-2">Select the tone of your new video</div>
                         <div className="grid grid-cols-2 md:grid-cols-7 gap-3">
                             {TONE_OPTIONS.map((o) => (
-                                <Chip
-                                    key={o.id}
-                                    option={o}
-                                    selected={tone === o.id}
-                                    onClick={() => setTone(o.id)}
-                                />
+                                <Chip key={o.id} option={o} selected={tone === o.id} onClick={() => setTone(o.id)} />
                             ))}
                         </div>
 
@@ -622,12 +582,7 @@ export function VideoUrlInput(props: Props) {
                     {/* Analyze */}
                     <div className="pt-2">
                         <div className="flex items-center gap-3">
-                            <Button
-                                type="button"
-                                disabled={!canAnalyze}
-                                onClick={analyze}
-                                className="w-full gap-2"
-                            >
+                            <Button type="button" disabled={!canAnalyze} onClick={analyze} className="w-full gap-2">
                                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                                 Analyze Video and Generate Script
                             </Button>
@@ -648,9 +603,7 @@ export function VideoUrlInput(props: Props) {
                                 </div>
                             ) : null}
 
-                            <div className="ml-auto text-xs text-white/50">
-                                Mode: {activeMode === "url" ? "URL" : "Upload"}
-                            </div>
+                            <div className="ml-auto text-xs text-white/50">Mode: {activeMode === "url" ? "URL" : "Upload"}</div>
                         </div>
                     </div>
                 </div>
