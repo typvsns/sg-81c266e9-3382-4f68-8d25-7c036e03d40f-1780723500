@@ -2,7 +2,8 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import fs from "fs";
 import path from "path";
 import OpenAI from "openai";
-import pdf from "pdf-parse";
+// @ts-ignore
+const pdf = require("pdf-parse");
 
 const openai = new OpenAI({
     apiKey: process.env.OPENAI_API_KEY || "",

@@ -24,17 +24,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // Upload to Supabase Storage
     const result = await uploadToStorage(file, bucketPath, "general");
 
-    if (result.url) {
-      return res.status(200).json({
-        success: true,
-        publicUrl: result.url
-      });
-    } else {
-      return res.status(500).json({
-        success: false,
-        error: result.error?.message || "Upload failed"
-      });
-    }
+    return res.status(200).json({
+      success: true,
+      publicUrl: result.publicUrl
+    });
   } catch (error) {
     console.error("Upload to storage error:", error);
     return res.status(500).json({

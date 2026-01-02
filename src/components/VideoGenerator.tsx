@@ -10,6 +10,7 @@ interface VideoGeneratorProps {
   projectId: string;
   onStartNew: () => void;
   onViewProjects: () => void;
+  onComplete?: (url: string) => void;
 }
 
 const GENERATION_STEPS = [
@@ -27,6 +28,7 @@ export default function VideoGenerator({
   projectId,
   onStartNew,
   onViewProjects,
+  onComplete,
 }: VideoGeneratorProps) {
   const router = useRouter();
   const [generationStatus, setGenerationStatus] = useState<VideoGenerationProgress>({
@@ -60,6 +62,9 @@ export default function VideoGenerator({
           fileSize: data.fileSize,
           duration: data.duration,
         });
+        if (data.videoUrl && onComplete) {
+            onComplete(data.videoUrl);
+        }
       } else if (data.status === "failed") {
         setGenerationStatus({
           status: "failed",

@@ -85,30 +85,29 @@ export default async function handler(
         continue;
       }
 
-      // Upload to Supabase Storage
-      const filename = `style-previews/style-${style.name.toLowerCase().replace(/\s+/g, "-")}.png`;
-      const uploadResult = await uploadImageFromUrl(
-        imageResult.imageUrl,
-        filename,
-        "general"
-      );
+      try {
+        // Upload to Supabase Storage
+        const filename = `style-previews/style-${style.name.toLowerCase().replace(/\s+/g, "-")}.png`;
+        const uploadResult = await uploadImageFromUrl(
+          imageResult.imageUrl,
+          filename,
+          "general"
+        );
 
-      if (!uploadResult.url) {
-        console.error(`Failed to upload ${style.name}:`, uploadResult.error);
+        console.log(`✅ ${style.name} uploaded: ${uploadResult.publicUrl}`);
+        results.push({
+          style: style.name,
+          success: true,
+          url: uploadResult.publicUrl,
+        });
+      } catch (err) {
+        console.error(`Failed to upload ${style.name}:`, err);
         results.push({
           style: style.name,
           success: false,
-          error: uploadResult.error?.message,
+          error: err instanceof Error ? err.message : "Upload failed",
         });
-        continue;
       }
-
-      console.log(`✅ ${style.name} uploaded: ${uploadResult.url}`);
-      results.push({
-        style: style.name,
-        success: true,
-        url: uploadResult.url,
-      });
     }
 
     return res.status(200).json({
