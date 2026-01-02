@@ -5,10 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Upload, Link as LinkIcon, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import {
+    Upload,
+    Link as LinkIcon,
+    Loader2,
+    CheckCircle2,
+    AlertTriangle,
+    X,
+} from "lucide-react";
 
 import VideoUpload from "@/components/VideoUpload";
 import { analyzeScriptFromVideoUrl } from "@/services/analyze-script";
+import { deleteFromStorage } from "@/services/storageService";
 
 // --- Custom Colorful Icons ---
 
@@ -66,30 +74,59 @@ type AnalysisResult = {
 
 type Props = {
     onAnalysisComplete: (result: AnalysisResult) => void;
+
     platform?: string;
     videoUrl?: string;
     setVideoUrl?: (v: string) => void;
+
     uploadedVideoUrl?: string | null;
     setUploadedVideoUrl?: (v: string | null) => void;
+
     style?: string;
     setStyle?: (v: string) => void;
+
     videoType?: string;
     setVideoType?: (v: string) => void;
+
     tone?: string;
     setTone?: (v: string) => void;
+
     duration?: string;
     setDuration?: (v: string) => void;
+
     instructions?: string;
     setInstructions?: (v: string) => void;
+
     aspectRatio?: string;
     setAspectRatio?: (v: string) => void;
+
     bucket?: string;
 };
 
-type PlatformOption = { id: string; label: string; icon: React.ReactNode };
-type AspectOption = { id: string; label: string; sub: string };
-type VisualOption = { id: string; label: string; sub: string; previewUrl: string };
-type ChipOption = { id: string; label: string; icon: string };
+type PlatformOption = {
+    id: string;
+    label: string;
+    icon: React.ReactNode;
+};
+
+type AspectOption = {
+    id: string;
+    label: string;
+    sub: string;
+};
+
+type VisualOption = {
+    id: string;
+    label: string;
+    sub: string;
+    previewUrl: string;
+};
+
+type ChipOption = {
+    id: string;
+    label: string;
+    icon: string;
+};
 
 const PLATFORM_OPTIONS: PlatformOption[] = [
     { id: "youtube", label: "YouTube", icon: <YouTubeIcon size={28} /> },
@@ -172,6 +209,11 @@ export function VideoUrlInput(props: Props) {
     const [status, setStatus] = useState < "idle" | "ready" | "error" > ("idle");
     const [errorMsg, setErrorMsg] = useState < string | null > (null);
 
+    // NEW: keep clean display name and allow delete/reset
+    const [uploadedFileName, setUploadedFileName] = useState < string | null > (null);
+    const [uploadedStoragePath, setUploadedStoragePath] = useState < string | null > (null);
+    const [isRemovingUpload, setIsRemovingUpload] = useState(false);
+
     const platform = props.platform ?? localPlatform;
     const setPlatform = (v: string) => setLocalPlatform(v);
 
@@ -199,6 +241,7 @@ export function VideoUrlInput(props: Props) {
     const instructions = props.instructions ?? localInstructions;
     const setInstructions = props.setInstructions ?? setLocalInstructions;
 
+    // Default bucket
     const bucket = props.bucket || "general";
 
     const effectiveUrl = useMemo(() => {
@@ -210,8 +253,10 @@ export function VideoUrlInput(props: Props) {
         return !!effectiveUrl && !loading;
     }, [effectiveUrl, loading]);
 
-    const onUploaded = (args: { publicUrl: string; storagePath: string; originalName: string }) => {
+    const onUploaded = (args: { publicUrl: string; storagePath: string }) => {
         setUploadedVideoUrl(args.publicUrl);
+        setUploadedStoragePath(args.storagePath);
+        setUploadedFileName(args.storagePath.split("/").pop() || "uploaded video");
         setStatus("ready");
         setErrorMsg(null);
 
@@ -221,10 +266,23 @@ export function VideoUrlInput(props: Props) {
         });
     };
 
-    const onCleared = () => {
-        setUploadedVideoUrl(null);
-        setStatus("idle");
-        setErrorMsg(null);
+    const removeUpload = async () => {
+        setIsRemovingUpload(true);
+        try {
+            // Optional delete, keeps storage clean.
+            if (uploadedStoragePath) {
+                await deleteFromStorage(uploadedStoragePath, bucket);
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setUploadedVideoUrl(null);
+            setUploadedStoragePath(null);
+            setUploadedFileName(null);
+            setStatus("idle");
+            setErrorMsg(null);
+            setIsRemovingUpload(false);
+        }
     };
 
     const analyze = async () => {
@@ -260,14 +318,24 @@ export function VideoUrlInput(props: Props) {
         }
     };
 
-    const Chip = ({ option, selected, onClick }: { option: ChipOption; selected: boolean; onClick: () => void }) => {
+    const Chip = ({
+        option,
+        selected,
+        onClick,
+    }: {
+        option: ChipOption;
+        selected: boolean;
+        onClick: () => void;
+    }) => {
         return (
             <button
                 type="button"
                 onClick={onClick}
                 className={[
                     "flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition",
-                    selected ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]" : "border-white/10 bg-white/5 hover:bg-white/10",
+                    selected
+                        ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                        : "border-white/10 bg-white/5 hover:bg-white/10",
                 ].join(" ")}
             >
                 <Icon icon={option.icon} width={18} height={18} />
@@ -276,14 +344,24 @@ export function VideoUrlInput(props: Props) {
         );
     };
 
-    const VisualCard = ({ option, selected, onClick }: { option: VisualOption; selected: boolean; onClick: () => void }) => {
+    const VisualCard = ({
+        option,
+        selected,
+        onClick,
+    }: {
+        option: VisualOption;
+        selected: boolean;
+        onClick: () => void;
+    }) => {
         return (
             <button
                 type="button"
                 onClick={onClick}
                 className={[
                     "relative overflow-hidden rounded-xl border aspect-square text-left transition",
-                    selected ? "border-cyan-400/70 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]" : "border-white/10 hover:border-white/20",
+                    selected
+                        ? "border-cyan-400/70 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                        : "border-white/10 hover:border-white/20",
                 ].join(" ")}
             >
                 <img src={option.previewUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
@@ -292,7 +370,9 @@ export function VideoUrlInput(props: Props) {
                 <div className="absolute bottom-0 left-0 right-0 p-3">
                     <div className="flex items-center justify-between gap-2">
                         <div className="text-white font-semibold">{option.label}</div>
-                        {selected ? <div className="rounded-full bg-cyan-400/20 px-2 py-1 text-xs text-cyan-200">Selected</div> : null}
+                        {selected ? (
+                            <div className="rounded-full bg-cyan-400/20 px-2 py-1 text-xs text-cyan-200">Selected</div>
+                        ) : null}
                     </div>
                     <div className="mt-1 text-xs text-white/80">{option.sub}</div>
                 </div>
@@ -304,6 +384,7 @@ export function VideoUrlInput(props: Props) {
         <div className="w-full">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur">
                 <div className="space-y-8">
+                    {/* Platform */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Select Platform</div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -316,7 +397,9 @@ export function VideoUrlInput(props: Props) {
                                         onClick={() => setPlatform(p.id)}
                                         className={[
                                             "flex items-center justify-center gap-2 rounded-xl border px-4 py-4 transition",
-                                            selected ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]" : "border-white/10 bg-white/5 hover:bg-white/10",
+                                            selected
+                                                ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                                                : "border-white/10 bg-white/5 hover:bg-white/10",
                                         ].join(" ")}
                                     >
                                         {p.icon}
@@ -327,6 +410,7 @@ export function VideoUrlInput(props: Props) {
                         </div>
                     </div>
 
+                    {/* URL or Upload */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Video URL</div>
 
@@ -368,17 +452,38 @@ export function VideoUrlInput(props: Props) {
                                         placeholder="Paste your video URL here..."
                                     />
                                     <div className="text-xs text-white/60">
-                                        Videos longer than 5 minutes will be automatically summarized to fit within the 5 minute maximum output length.
+                                        Videos longer than 5 minutes will be automatically summarized to fit within the 5 minute maximum output
+                                        length.
                                     </div>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
-                                    <VideoUpload bucket={bucket} folder="uploads" onUploaded={onUploaded} onCleared={onCleared} label="Choose File" />
+                                    <VideoUpload bucket={bucket} folder="uploads" onUploaded={onUploaded} label="Choose File" />
+
+                                    {/* IMPORTANT: do not show the full public URL. Show filename + red X */}
+                                    {uploadedVideoUrl ? (
+                                        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                                            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                                            <div className="text-xs text-white/80 truncate">{uploadedFileName || "Uploaded"}</div>
+
+                                            <button
+                                                type="button"
+                                                onClick={removeUpload}
+                                                disabled={isRemovingUpload}
+                                                className="ml-auto inline-flex items-center justify-center rounded-md p-1 text-red-400 hover:bg-white/10 disabled:opacity-50"
+                                                aria-label="Remove uploaded file"
+                                                title="Remove uploaded file"
+                                            >
+                                                {isRemovingUpload ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
+                                            </button>
+                                        </div>
+                                    ) : null}
                                 </div>
                             )}
                         </div>
                     </div>
 
+                    {/* Video Dimensions */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Video Dimensions</div>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -391,7 +496,9 @@ export function VideoUrlInput(props: Props) {
                                         onClick={() => setAspectRatio(a.id)}
                                         className={[
                                             "rounded-xl border p-4 text-left transition",
-                                            selected ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]" : "border-white/10 bg-white/5 hover:bg-white/10",
+                                            selected
+                                                ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                                                : "border-white/10 bg-white/5 hover:bg-white/10",
                                         ].join(" ")}
                                     >
                                         <div className="text-white/90 font-medium">{a.label}</div>
@@ -402,6 +509,7 @@ export function VideoUrlInput(props: Props) {
                         </div>
                     </div>
 
+                    {/* Visual Aesthetic */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Visual Aesthetic for Generated Scenes</div>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -411,6 +519,7 @@ export function VideoUrlInput(props: Props) {
                         </div>
                     </div>
 
+                    {/* Video Type */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Video Type</div>
                         <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
@@ -420,6 +529,7 @@ export function VideoUrlInput(props: Props) {
                         </div>
                     </div>
 
+                    {/* Instructions */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Video Content Instructions</div>
                         <Textarea
@@ -435,6 +545,7 @@ export function VideoUrlInput(props: Props) {
                         </div>
                     </div>
 
+                    {/* Tone and Duration */}
                     <div>
                         <div className="text-sm text-white/80 mb-3">Tone and Duration</div>
 
@@ -456,7 +567,9 @@ export function VideoUrlInput(props: Props) {
                                         onClick={() => setDuration(d.value)}
                                         className={[
                                             "rounded-xl border px-3 py-3 text-sm transition",
-                                            selected ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]" : "border-white/10 bg-white/5 hover:bg-white/10",
+                                            selected
+                                                ? "border-cyan-400/70 bg-cyan-500/10 shadow-[0_0_0_1px_rgba(34,211,238,0.25)]"
+                                                : "border-white/10 bg-white/5 hover:bg-white/10",
                                         ].join(" ")}
                                     >
                                         <span className="text-white/90">{d.label}</span>
@@ -466,6 +579,7 @@ export function VideoUrlInput(props: Props) {
                         </div>
                     </div>
 
+                    {/* Analyze */}
                     <div className="pt-2">
                         <div className="flex items-center gap-3">
                             <Button type="button" disabled={!canAnalyze} onClick={analyze} className="w-full gap-2">
