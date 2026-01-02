@@ -28,7 +28,7 @@ export async function uploadToStorage(
 
     const { data } = supabase.storage.from(bucket).getPublicUrl(path);
     const publicUrl = ensurePublicUrl(data.publicUrl, bucket);
-    
+
     return { path, publicUrl };
 }
 
@@ -57,7 +57,7 @@ export async function uploadImageFromUrl(
 
     const { data } = supabase.storage.from(bucket).getPublicUrl(path);
     const publicUrl = ensurePublicUrl(data.publicUrl, bucket);
-    
+
     return { path, publicUrl };
 }
 
