@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@alexfrih/social-icons": "^0.2.0",
+    "@distube/ytdl-core": "^4.16.12",
     "@ffmpeg-installer/ffmpeg": "^1.1.0",
     "@google-ai/generativelanguage": "^3.5.0",
     "@hookform/resolvers": "^3.10.0",

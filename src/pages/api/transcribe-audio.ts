@@ -60,7 +60,7 @@ async function downloadMedia(url: string, outPath: string): Promise<{ bytes: num
         console.log("[download] Detected YouTube URL");
         return new Promise((resolve, reject) => {
             const stream = ytdl(url, {
-                quality: "lowestaudio", // Download audio only for speed
+                quality: "lowestaudio",
                 filter: "audioonly",
             });
 
@@ -74,7 +74,7 @@ async function downloadMedia(url: string, outPath: string): Promise<{ bytes: num
             stream.pipe(fileStream);
 
             fileStream.on("finish", () => {
-                resolve({ bytes, contentType: "audio/webm", isYouTube: true }); // ytdl usually sends webm/opus for audioonly
+                resolve({ bytes, contentType: "audio/webm", isYouTube: true });
             });
 
             stream.on("error", (err) => {
@@ -129,9 +129,9 @@ function runFfmpegToWav(inputPath: string, outputWav: string): Promise<void> {
             "-y",
             "-i",
             inputPath,
-            "-vn",          // No video
-            "-ac", "1",     // Mono audio
-            "-ar", "16000", // 16kHz sample rate
+            "-vn",
+            "-ac", "1",
+            "-ar", "16000",
             "-f", "wav",
             outputWav,
         ];
@@ -146,7 +146,7 @@ function runFfmpegToWav(inputPath: string, outputWav: string): Promise<void> {
         p.on("error", (e) => reject(e));
         p.on("close", (code) => {
             if (code === 0) return resolve();
-            reject(new Error(`ffmpeg failed code ${code}. ${stderr.slice(0, 500)}`)); // Log first 500 chars of error
+            reject(new Error(`ffmpeg failed code ${code}. ${stderr.slice(0, 500)}`));
         });
     });
 }
@@ -182,7 +182,6 @@ export default async function handler(
     }
 
     const jobDir = makeJobDir();
-    // We use a generic input name because it might be mp4 (fetch) or webm/m4a (ytdl)
     const inputPath = path.join(jobDir, "input_media");
     const wavPath = path.join(jobDir, "audio.wav");
 
@@ -216,7 +215,7 @@ export default async function handler(
         const wavStat = fs.statSync(wavPath);
         console.log("[transcribe] ffmpeg complete", { wavBytes: wavStat.size });
 
-        // 3. Get Duration (optional but good for validation)
+        // 3. Get Duration
         const detectedDuration = await getAudioDurationSeconds(wavPath);
         const finalDuration = detectedDuration ?? safeNumber(duration, 60);
 
@@ -226,14 +225,11 @@ export default async function handler(
 
         const tr = await openai.audio.transcriptions.create({
             file: audioStream as any,
-            model: "whisper-1", // Standard Whisper model
-            response_format: "text", // Request plain text directly
+            model: "whisper-1",
+            response_format: "text",
         });
 
-        // The SDK response type depends on 'response_format'. 
-        // With 'text', it returns a string directly in some versions, or an object with text.
-        // We handle both just in case.
-        const transcriptText = typeof tr === 'string' ? tr : (tr as any).text;
+        const transcriptText = typeof tr === "string" ? tr : (tr as any).text;
 
         if (!transcriptText || transcriptText.trim().length < 5) {
             throw new Error("Transcription returned empty text. Audio may be silent or unclear.");
@@ -241,7 +237,7 @@ export default async function handler(
 
         console.log("[transcribe] success", { transcriptLength: transcriptText.length });
 
-        // Cleanup (Async, don't wait)
+        // Cleanup
         fs.rm(jobDir, { recursive: true, force: true }, () => {});
 
         return res.status(200).json({
@@ -251,7 +247,6 @@ export default async function handler(
         });
 
     } catch (err) {
-        // Cleanup on error too
         fs.rm(jobDir, { recursive: true, force: true }, () => {});
 
         const message = err instanceof Error ? err.message : "Unknown error";
