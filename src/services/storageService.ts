@@ -119,3 +119,45 @@ export async function uploadVideoFile(
     const publicUrl = getPublicUrl(path, bucket);
     return { path, publicUrl };
 }
+
+export async function uploadToStorage(
+    file: File | Blob, 
+    bucket: string, 
+    path?: string,
+    contentType?: string
+): Promise<{ path: string; publicUrl: string }> {
+    const fileName = path || `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+    
+    const { error } = await supabase.storage.from(bucket).upload(fileName, file, {
+        contentType: contentType || (file instanceof File ? file.type : 'application/octet-stream'),
+        upsert: false
+    });
+
+    if (error) throw error;
+
+    const { data: { publicUrl } } = supabase.storage.from(bucket).getPublicUrl(fileName);
+
+    return {
+        path: fileName,
+        publicUrl
+    };
+}
+
+export async function uploadImageFromUrl(
+    imageUrl: string, 
+    bucket: string, 
+    folder: string = 'images'
+): Promise<{ path: string; publicUrl: string }> {
+    try {
+        const response = await fetch(imageUrl);
+        const blob = await response.blob();
+        const ext = imageUrl.split('.').pop()?.split(/[?#]/)[0] || 'jpg';
+        const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+        const path = `${folder}/${filename}`;
+
+        return await uploadToStorage(blob, bucket, path, blob.type);
+    } catch (error) {
+        console.error('Error uploading image from URL:', error);
+        throw error;
+    }
+}

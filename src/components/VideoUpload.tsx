@@ -9,7 +9,8 @@ import { uploadVideoFileWithProgress, deleteFromStorage } from "@/services/stora
 type Props = {
     bucket: string;
     folder?: string;
-    onUploaded: (args: { publicUrl: string; storagePath: string }) => void;
+    onUploaded: (args: { publicUrl: string; storagePath: string; originalName: string }) => void;
+    onCleared?: () => void;
     maxSizeMB?: number;
     accept?: string;
     label?: string;
@@ -19,6 +20,7 @@ export default function VideoUpload({
     bucket,
     folder = "videos",
     onUploaded,
+    onCleared,
     maxSizeMB = 200,
     accept = "video/*",
     label = "Choose File",
@@ -74,7 +76,7 @@ export default function VideoUpload({
             setUploadedName(file.name);
             setUploadedPath(result.path);
 
-            onUploaded({ publicUrl: result.publicUrl, storagePath: result.path });
+            onUploaded({ publicUrl: result.publicUrl, storagePath: result.path, originalName: file.name });
 
             toast({ title: "Upload complete", description: "Video uploaded successfully." });
         } catch (e: any) {
@@ -89,6 +91,7 @@ export default function VideoUpload({
     const removeUpload = async () => {
         if (!uploadedPath) {
             reset();
+            onCleared?.();
             return;
         }
 
@@ -97,6 +100,7 @@ export default function VideoUpload({
             await deleteFromStorage(uploadedPath, bucket);
             toast({ title: "Removed", description: "Upload removed." });
             reset();
+            onCleared?.();
         } catch (e: any) {
             const msg = e?.message || "Delete failed";
             toast({ title: "Delete failed", description: msg, variant: "destructive" });

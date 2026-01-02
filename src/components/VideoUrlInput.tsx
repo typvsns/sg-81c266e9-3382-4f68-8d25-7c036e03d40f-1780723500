@@ -202,6 +202,16 @@ export function VideoUrlInput(props: Props) {
 
     const bucket = props.bucket || "general";
 
+    const parseDuration = (d: string): number => {
+        if (d.includes("30")) return 30;
+        if (d.includes("45")) return 45;
+        if (d.includes("1.5")) return 90;
+        if (d.includes("1 min")) return 60;
+        if (d.includes("3 mins")) return 180;
+        if (d.includes("5 mins")) return 300;
+        return 60;
+    };
+
     const effectiveUrl = useMemo(() => {
         if (activeMode === "upload") return uploadedVideoUrl || "";
         return videoUrl || "";
@@ -248,7 +258,7 @@ export function VideoUrlInput(props: Props) {
                 style,
                 videoType,
                 tone,
-                duration,
+                duration: parseDuration(duration),
                 instructions,
                 aspectRatio,
             });

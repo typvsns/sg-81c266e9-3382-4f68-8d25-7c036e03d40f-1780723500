@@ -50,7 +50,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse<
             });
         }
 
-        const data = await Tiktok(url, { parse: true });
+        const data: any = await Tiktok(url, { parse: true });
 
         const videoUrl =
             data?.video?.hdplay ||
