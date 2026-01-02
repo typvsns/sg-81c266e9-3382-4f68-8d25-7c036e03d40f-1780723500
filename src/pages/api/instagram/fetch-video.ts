@@ -1,7 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-// @ts-expect-error - instagram-url-direct lacks proper typescript definitions
 const instagramGetUrl = require("instagram-url-direct");
 
 interface InstagramVideoData {

@@ -4,7 +4,6 @@ import path from "path";
 import OpenAI from "openai";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-// @ts-expect-error - pdf-parse lacks types in this context
 const pdf = require("pdf-parse");
 
 const openai = new OpenAI({
