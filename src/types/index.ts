@@ -80,6 +80,8 @@ export interface ScriptVersion {
   content: string;
   wordCount: number;
   readTime: number;
+  approach?: string;
+  selectedHookIndex?: number;
 }
 
 export interface VideoMetadata {

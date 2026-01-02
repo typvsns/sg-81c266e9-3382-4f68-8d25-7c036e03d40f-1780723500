@@ -2,7 +2,9 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import fs from "fs";
 import path from "path";
 import OpenAI from "openai";
-// @ts-ignore
+
+/* eslint-disable @typescript-eslint/no-require-imports */
+// @ts-expect-error - pdf-parse lacks types in this context
 const pdf = require("pdf-parse");
 
 const openai = new OpenAI({

@@ -60,6 +60,7 @@
     "get-video-duration": "^5.0.0",
     "google-auth-library": "^10.5.0",
     "input-otp": "^1.4.2",
+    "instagram-url-direct": "^2.0.7",
     "lucide-react": "^0.474.0",
     "micro": "^10.0.1",
     "next": "15.5.9",
