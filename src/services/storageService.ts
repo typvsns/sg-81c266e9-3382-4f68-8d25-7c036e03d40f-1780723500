@@ -1,136 +1,142 @@
+// src/services/storageService.ts
 import { supabase } from "@/integrations/supabase/client";
 
-// Helper to ensure the URL always contains /public/ for accessible files
-function ensurePublicUrl(url: string, bucket: string): string {
-    if (url.includes("/object/public/")) return url;
-    // If the SDK returns a URL missing /public/, we insert it
-    return url.replace(`/object/${bucket}/`, `/object/public/${bucket}/`);
+function mustEnv(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Missing env var ${name}`);
+  return v;
 }
 
-export async function uploadToStorage(
-    file: File,
-    bucket: string = "general",
-    folder: string = "uploads"
-): Promise<{ path: string; publicUrl: string }> {
-    const ext = file.name.split(".").pop() || "bin";
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const path = `${folder}/${filename}`;
-
-    const { error } = await supabase.storage.from(bucket).upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type || undefined,
-    });
-
-    if (error) {
-        throw new Error(error.message);
-    }
-
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-    const publicUrl = ensurePublicUrl(data.publicUrl, bucket);
-
-    return { path, publicUrl };
+function encodePath(path: string): string {
+  return path
+    .split("/")
+    .map((seg) => encodeURIComponent(seg))
+    .join("/");
 }
 
-export async function uploadImageFromUrl(
-    imageUrl: string,
-    bucket: string = "general",
-    folder: string = "images"
-): Promise<{ path: string; publicUrl: string }> {
-    const res = await fetch(imageUrl);
-    if (!res.ok) throw new Error(`Failed to fetch image: ${res.status}`);
+async function xhrUploadWithProgress(args: {
+  file: File;
+  bucket: string;
+  path: string;
+  onProgress?: (pct: number) => void;
+}): Promise<void> {
+  const supabaseUrl = mustEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const anonKey = mustEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY");
 
-    const blob = await res.blob();
-    const extFromType = blob.type.split("/").pop() || "png";
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${extFromType}`;
-    const path = `${folder}/${filename}`;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
 
-    const { error } = await supabase.storage.from(bucket).upload(path, blob, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: blob.type || undefined,
-    });
+  const url = `${supabaseUrl}/storage/v1/object/${encodeURIComponent(args.bucket)}/${encodePath(args.path)}`;
 
-    if (error) {
-        throw new Error(error.message);
-    }
+  const emit = (pct: number) => {
+    if (!args.onProgress) return;
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    args.onProgress(clamped);
+  };
 
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-    const publicUrl = ensurePublicUrl(data.publicUrl, bucket);
+  // These three make the bar feel alive immediately.
+  emit(5);
 
-    return { path, publicUrl };
-}
+  // Always move the bar forward while uploading, even if the browser never reports progress.
+  // Stop at 95%, then set 100% only after success.
+  let fake = 5;
+  const fakeTimer = window.setInterval(() => {
+    if (!args.onProgress) return;
+    if (fake >= 95) return;
+    fake += 1;
+    emit(fake);
+  }, 200);
 
-export async function deleteFromStorage(path: string, bucket: string = "general") {
-    const { error } = await supabase.storage.from(bucket).remove([path]);
-    if (error) throw new Error(error.message);
-    return true;
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url, true);
+
+    xhr.setRequestHeader("apikey", anonKey);
+    xhr.setRequestHeader("Authorization", `Bearer ${accessToken || anonKey}`);
+    xhr.setRequestHeader("x-upsert", "false");
+    if (args.file.type) xhr.setRequestHeader("Content-Type", args.file.type);
+
+    // Real progress when the browser provides it.
+    xhr.upload.onprogress = (evt) => {
+      if (!evt) return;
+      if (!evt.total || evt.total <= 0) return;
+
+      const realPct = (evt.loaded / evt.total) * 100;
+
+      // Keep headroom so it does not hit 100% early.
+      const displayPct = Math.min(99, realPct);
+
+      // Only let real progress override the fake if it is ahead.
+      if (args.onProgress) {
+        const next = Math.max(fake, displayPct);
+        fake = next; // keep fake in sync so it does not move backwards
+        emit(next);
+      }
+    };
+
+    xhr.onerror = () => reject(new Error("Upload failed"));
+    xhr.onabort = () => reject(new Error("Upload aborted"));
+
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error(`Upload failed (${xhr.status}) ${xhr.responseText || ""}`.trim()));
+    };
+
+    xhr.send(args.file);
+  }).finally(() => {
+    window.clearInterval(fakeTimer);
+  });
+
+  emit(100);
 }
 
 export function getPublicUrl(path: string, bucket: string = "general"): string {
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-    return ensurePublicUrl(data.publicUrl, bucket);
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+  return data.publicUrl;
+}
+
+export async function deleteFromStorage(path: string, bucket: string = "general") {
+  const { error } = await supabase.storage.from(bucket).remove([path]);
+  if (error) throw new Error(error.message);
+  return true;
 }
 
 export async function uploadVideoFile(
-    file: File,
-    bucket: string = "general",
-    folder: string = "videos"
+  file: File,
+  bucket: string,
+  folder: string = "videos"
 ): Promise<{ path: string; publicUrl: string }> {
-    const ext = file.name.split(".").pop() || "mp4";
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const path = `${folder}/${filename}`;
+  const ext = file.name.split(".").pop() || "mp4";
+  const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  const path = `${folder}/${filename}`;
 
-    const { error } = await supabase.storage.from(bucket).upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type || "video/mp4",
-    });
+  const { error } = await supabase.storage.from(bucket).upload(path, file, {
+    cacheControl: "3600",
+    upsert: false,
+    contentType: file.type || "video/mp4",
+  });
 
-    if (error) {
-        throw new Error(error.message);
-    }
+  if (error) throw new Error(error.message);
 
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-    const publicUrl = ensurePublicUrl(data.publicUrl, bucket);
-
-    return { path, publicUrl };
+  return { path, publicUrl: getPublicUrl(path, bucket) };
 }
 
 export async function uploadVideoFileWithProgress(
-    file: File,
-    bucket: string = "general",
-    folder: string,
-    onProgress?: (pct: number) => void
+  file: File,
+  bucket: string,
+  folder: string,
+  onProgress?: (pct: number) => void
 ): Promise<{ path: string; publicUrl: string }> {
-    if (!onProgress) {
-        return uploadVideoFile(file, bucket, folder);
-    }
+  const ext = file.name.split(".").pop() || "mp4";
+  const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  const path = `${folder}/${filename}`;
 
-    onProgress(5);
+  if (!onProgress) {
+    const res = await uploadVideoFile(file, bucket, folder);
+    return res;
+  }
 
-    const ext = file.name.split(".").pop() || "mp4";
-    const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const path = `${folder}/${filename}`;
+  await xhrUploadWithProgress({ file, bucket, path, onProgress });
 
-    onProgress(20);
-
-    const { error } = await supabase.storage.from(bucket).upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type || "video/mp4",
-    });
-
-    onProgress(90);
-
-    if (error) {
-        throw new Error(error.message);
-    }
-
-    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
-    onProgress(100);
-
-    const publicUrl = ensurePublicUrl(data.publicUrl, bucket);
-
-    return { path, publicUrl };
+  return { path, publicUrl: getPublicUrl(path, bucket) };
 }
