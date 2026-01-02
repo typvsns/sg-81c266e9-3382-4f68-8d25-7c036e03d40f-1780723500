@@ -67,6 +67,7 @@ type AnalysisResult = {
 type Props = {
     onAnalysisComplete: (result: AnalysisResult) => void;
     platform?: string;
+    setPlatform?: (v: string) => void;
     videoUrl?: string;
     setVideoUrl?: (v: string) => void;
     uploadedVideoUrl?: string | null;
@@ -173,7 +174,7 @@ export function VideoUrlInput(props: Props) {
     const [errorMsg, setErrorMsg] = useState < string | null > (null);
 
     const platform = props.platform ?? localPlatform;
-    const setPlatform = (v: string) => setLocalPlatform(v);
+    const setPlatform = props.setPlatform ?? setLocalPlatform;
 
     const videoUrl = props.videoUrl ?? localVideoUrl;
     const setVideoUrl = props.setVideoUrl ?? setLocalVideoUrl;
@@ -209,6 +210,15 @@ export function VideoUrlInput(props: Props) {
     const canAnalyze = useMemo(() => {
         return !!effectiveUrl && !loading;
     }, [effectiveUrl, loading]);
+
+    const detectPlatform = (url: string) => {
+        const lower = url.toLowerCase();
+        if (lower.includes("youtube.com/shorts")) return "youtube_shorts";
+        if (lower.includes("youtube.com") || lower.includes("youtu.be")) return "youtube";
+        if (lower.includes("instagram.com")) return "instagram";
+        if (lower.includes("tiktok.com")) return "tiktok";
+        return null;
+    };
 
     const onUploaded = (args: { publicUrl: string; storagePath: string; originalName: string }) => {
         setUploadedVideoUrl(args.publicUrl);
@@ -361,9 +371,15 @@ export function VideoUrlInput(props: Props) {
                                     <Input
                                         value={videoUrl}
                                         onChange={(e) => {
-                                            setVideoUrl(e.target.value);
+                                            const val = e.target.value;
+                                            setVideoUrl(val);
                                             setStatus("idle");
                                             setErrorMsg(null);
+
+                                            const detected = detectPlatform(val);
+                                            if (detected) {
+                                                setPlatform(detected);
+                                            }
                                         }}
                                         placeholder="Paste your video URL here..."
                                     />
