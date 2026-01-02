@@ -59,13 +59,8 @@ async function downloadMedia(url: string, outPath: string): Promise<{ bytes: num
     if (ytdl.validateURL(url)) {
         console.log("[download] Detected YouTube URL");
         return new Promise((resolve, reject) => {
-            // Add cookies and better options to bypass bot detection
-            const agent = ytdl.createAgent([
-                {
-                    jar: ytdl.createCookieJar(),
-                    localAddress: undefined,
-                }
-            ]);
+            // Fix: createAgent takes an array of cookies (can be empty)
+            const agent = ytdl.createAgent([]);
 
             const stream = ytdl.default(url, {
                 quality: "lowestaudio",
